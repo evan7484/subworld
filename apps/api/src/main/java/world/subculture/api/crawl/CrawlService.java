@@ -90,8 +90,9 @@ public class CrawlService {
 		try {
 			crawler.crawl(item -> {
 				try {
-					ingest.ingest(crawler.id(), item);
-					count.incrementAndGet();
+					if (ingest.ingest(crawler.id(), item)) {
+						count.incrementAndGet();
+					}
 				}
 				catch (RuntimeException e) {
 					log.warn("[{}] 상품 저장 실패 {}: {}", crawler.id(), item.externalId(), e.toString());

@@ -26,7 +26,8 @@ class AnimateKoreaParserTest {
 	@Test
 	void readsProductsAndSplitsLabelFromTitle() {
 		List<CrawledProduct> items = AnimateKoreaParser
-			.parseList(Fixtures.html("animate-list.html", BASE + "/goods/goods_list.php"), BASE, "봇치 더 록!");
+			.parseList(Fixtures.html("animate-list.html", BASE + "/goods/goods_list.php"), BASE, "봇치 더 록!",
+					ProductType.GOODS);
 
 		assertThat(items).hasSize(3);
 		assertThat(items.get(0)).isEqualTo(new CrawledProduct("1000095870", "봇치 더 록! 리유저블 쇼핑백 / 봇치",

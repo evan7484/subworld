@@ -23,11 +23,17 @@ public class CatalogIngestService {
 		this.workResolver = workResolver;
 	}
 
+	/** @return 저장했으면 true. 작품 연결이 필수인데 맞는 작품이 없어 건너뛰었으면 false */
 	@Transactional
-	public void ingest(String source, CrawledProduct item) {
+	public boolean ingest(String source, CrawledProduct item) {
 		Instant now = Instant.now();
 		Work work = item.workTitle() != null ? workResolver.findOrCreate(item.workTitle())
 				: workResolver.matchByProductTitle(item.title()).orElse(null);
+		if (work == null && item.requireWork()) {
+			// 예전 실행에서 잘못 연결돼 들어온 상품이면 치운다.
+			products.findBySourceAndExternalId(source, item.externalId()).ifPresent(products::delete);
+			return false;
+		}
 		if (work != null && work.getImageUrl() == null && item.imageUrl() != null) {
 			work.setImageUrl(item.imageUrl());
 		}
@@ -36,6 +42,7 @@ public class CatalogIngestService {
 		product.update(truncate(item.title(), 500), item.type(), item.subCategory(), item.price(), item.imageUrl(),
 				item.productUrl(), work, now);
 		products.save(product);
+		return true;
 	}
 
 	/** 크롤링이 끝난 뒤: 나중에 생긴 작품에 미분류 상품을 다시 맞춰 보고 작품별 상품 수를 갱신한다. */

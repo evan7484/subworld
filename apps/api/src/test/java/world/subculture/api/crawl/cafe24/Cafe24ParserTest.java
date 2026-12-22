@@ -31,7 +31,7 @@ class Cafe24ParserTest {
 	@Test
 	void readsProductsAcrossSkinVariants() {
 		List<CrawledProduct> items = Cafe24Parser.parseList(Fixtures.html("cafe24-list.html", BASE), BASE,
-				ProductType.ETC, null, null);
+				ProductType.ETC, null, null, false);
 
 		assertThat(items).containsExactly(
 				new CrawledProduct("80968", "[예약상품/26년 1월] 넨도로이드 나카지마 아츠시", ProductType.FIGURE, null, 120300,
@@ -50,7 +50,7 @@ class Cafe24ParserTest {
 				<li id="anchorBoxId_2"><a class="name">[예약상품/27년 7월][로켓보이] 오리지널 바니 1/6</a></li></ul>
 				""", BASE);
 
-		List<CrawledProduct> items = Cafe24Parser.parseList(page, BASE, ProductType.FIGURE, null, pattern);
+		List<CrawledProduct> items = Cafe24Parser.parseList(page, BASE, ProductType.FIGURE, null, pattern, false);
 
 		assertThat(items).extracting(CrawledProduct::workTitle, CrawledProduct::title)
 			.containsExactly(tuple("에반게리온 신극장판", "FIGURIZMα 아스카"), tuple(null, "[예약상품/27년 7월][로켓보이] 오리지널 바니 1/6"));

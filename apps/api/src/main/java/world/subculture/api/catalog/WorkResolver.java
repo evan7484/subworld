@@ -49,9 +49,8 @@ public class WorkResolver {
 	}
 
 	public Optional<Work> matchByProductTitle(String productTitle) {
-		String haystack = TextKeys.normalize(productTitle);
 		for (WorkKey candidate : index()) {
-			if (haystack.contains(candidate.key())) {
+			if (TextKeys.containsWords(productTitle, candidate.key())) {
 				Optional<Work> known = load(candidate);
 				if (known.isPresent()) {
 					return known;

@@ -16,6 +16,12 @@ public final class TypeClassifier {
 
 	private static final Pattern CD = Pattern.compile("(?i)(?<![a-z])cd(?![a-z])|(?<![a-z])ost(?![a-z])|앨범|음반");
 
+	/** "국내서적-코믹스", "일본서적-소설"처럼 앞에 다른 말이 붙는다. */
+	private static final Pattern BOOK_LABEL = Pattern.compile("서적|도서|코믹|만화|소설|잡지|화보|라이트노벨");
+
+	/** LP·CD 어느 쪽도 아닌 음반 매체. 음반몰 기본값(LP)으로 잘못 분류되지 않게 먼저 걸러 낸다. */
+	private static final Pattern OTHER_MEDIA = Pattern.compile("(?i)cassette|카세트|(?<![a-z])tape(?![a-z])");
+
 	private TypeClassifier() {
 	}
 
@@ -43,8 +49,7 @@ public final class TypeClassifier {
 			if (l.startsWith("피규어") || l.startsWith("프라모델")) {
 				return new Result(ProductType.FIGURE, null);
 			}
-			if (l.startsWith("서적") || l.startsWith("도서") || l.startsWith("코믹") || l.startsWith("만화")
-					|| l.startsWith("소설") || l.startsWith("잡지") || l.startsWith("화보")) {
+			if (BOOK_LABEL.matcher(l).find()) {
 				return new Result(ProductType.BOOK, null);
 			}
 		}
@@ -52,6 +57,9 @@ public final class TypeClassifier {
 	}
 
 	private static ProductType fromTitle(String title, ProductType fallback) {
+		if (OTHER_MEDIA.matcher(title).find()) {
+			return ProductType.ETC;
+		}
 		if (LP.matcher(title).find()) {
 			return ProductType.LP;
 		}

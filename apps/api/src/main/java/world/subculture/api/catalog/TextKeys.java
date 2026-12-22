@@ -1,6 +1,7 @@
 package world.subculture.api.catalog;
 
 import java.text.Normalizer;
+import java.util.BitSet;
 import java.util.Locale;
 
 /** 사이트마다 표기가 다른 작품명("하이큐 !!", "하이큐!!")을 같은 키로 맞춘다. */
@@ -18,5 +19,44 @@ public final class TextKeys {
 		StringBuilder sb = new StringBuilder(nfkc.length());
 		nfkc.codePoints().filter(Character::isLetterOrDigit).forEach(sb::appendCodePoint);
 		return sb.toString();
+	}
+
+	/**
+	 * key가 text 안에 "단어 단위로" 들어 있는지 본다. 띄어쓰기 차이는 무시하되("스트레이독스" = "스트레이 독스"),
+	 * 단어 중간에서 시작하거나 끝나는 일치는 버린다("Megadeth" 속 "gad", "울트라맨이야" 속 "울트라맨").
+	 *
+	 * @param key {@link #normalize} 결과
+	 */
+	public static boolean containsWords(String text, String key) {
+		if (text == null || key.isEmpty()) {
+			return false;
+		}
+		String nfkc = Normalizer.normalize(text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
+		StringBuilder joined = new StringBuilder(nfkc.length());
+		BitSet wordStarts = new BitSet();
+		BitSet wordEnds = new BitSet();
+		boolean inWord = false;
+		for (int i = 0; i < nfkc.length();) {
+			int cp = nfkc.codePointAt(i);
+			i += Character.charCount(cp);
+			if (Character.isLetterOrDigit(cp)) {
+				if (!inWord) {
+					wordStarts.set(joined.length());
+					inWord = true;
+				}
+				joined.appendCodePoint(cp);
+			}
+			else if (inWord) {
+				wordEnds.set(joined.length());
+				inWord = false;
+			}
+		}
+		wordEnds.set(joined.length());
+		for (int at = joined.indexOf(key); at >= 0; at = joined.indexOf(key, at + 1)) {
+			if (wordStarts.get(at) && wordEnds.get(at + key.length())) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

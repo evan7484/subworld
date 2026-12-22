@@ -76,7 +76,7 @@ public class Cafe24Crawler implements SiteCrawler {
 			if (shop.maxWorkCategories() > 0 && result.size() >= shop.maxWorkCategories()) {
 				break;
 			}
-			result.add(new Category(entry.getKey(), null, entry.getValue()));
+			result.add(new Category(entry.getKey(), null, entry.getValue(), false));
 		}
 		return result;
 	}
@@ -90,7 +90,7 @@ public class Cafe24Crawler implements SiteCrawler {
 			List<CrawledProduct> items;
 			try {
 				items = Cafe24Parser.parseList(fetcher.get(url), shop.baseUrl(), type, category.work(),
-						workTitlePattern);
+						workTitlePattern, category.requireWork());
 			}
 			catch (IOException e) {
 				log.warn("[{}] {} 실패: {}", id(), url, e.toString());

@@ -84,9 +84,7 @@ public class Product {
 		this.price = price;
 		this.imageUrl = imageUrl;
 		this.productUrl = productUrl;
-		if (work != null) {
-			this.work = work;
-		}
+		this.work = work;
 		this.lastSeenAt = now;
 	}
 

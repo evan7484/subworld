@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import world.subculture.api.catalog.ProductType;
 import world.subculture.api.crawl.CrawlProperties;
 import world.subculture.api.crawl.CrawledProduct;
 import world.subculture.api.crawl.PoliteFetcher;
@@ -58,17 +59,27 @@ public class AnimateKoreaCrawler implements SiteCrawler {
 				break;
 			}
 			crawled++;
-			crawlBrand(brand.getKey(), brand.getValue(), sink);
+			crawlList("brandCd=" + brand.getKey(), brand.getValue(), ProductType.GOODS, sink);
+		}
+		// 브랜드를 먼저 돌아 작품을 만들어 둔 뒤라야 분류 목록의 상품을 상품명으로 작품에 맞출 수 있다.
+		for (CrawlProperties.AnimateCategory category : config.categories()) {
+			crawlList("cateCd=" + category.code(), null, category.type(), sink);
 		}
 	}
 
-	private void crawlBrand(String brandCd, String workTitle, Consumer<CrawledProduct> sink) {
+	/**
+	 * @param listQuery 목록을 고르는 쿼리 (brandCd=120, cateCd=003)
+	 * @param workTitle 목록 전체가 한 작품일 때의 작품명. 아니면 null
+	 */
+	private void crawlList(String listQuery, String workTitle, ProductType fallbackType,
+			Consumer<CrawledProduct> sink) {
 		Set<String> seen = new HashSet<>();
 		for (int page = 1; page <= config.maxPagesPerBrand(); page++) {
-			String url = config.baseUrl() + "/goods/goods_list.php?brandCd=" + brandCd + "&page=" + page;
+			String url = config.baseUrl() + "/goods/goods_list.php?" + listQuery + "&page=" + page;
 			List<CrawledProduct> items;
 			try {
-				items = AnimateKoreaParser.parseList(fetcher.get(url), config.baseUrl(), workTitle);
+				items = AnimateKoreaParser.parseList(fetcher.get(url), config.baseUrl(), workTitle,
+						fallbackType);
 			}
 			catch (IOException e) {
 				log.warn("[{}] {} 실패: {}", id(), url, e.toString());

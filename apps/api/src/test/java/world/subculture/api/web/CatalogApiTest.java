@@ -84,6 +84,24 @@ class CatalogApiTest {
 	}
 
 	@Test
+	void requireWorkSkipsProductsThatMatchNoWork() throws Exception {
+		ingest.ingest("lpland", new CrawledProduct("1", "조용필 베스트 LP", ProductType.LP, null, 40000, null,
+				"https://lp/a", null, true));
+		ingest.ingest("lpland", new CrawledProduct("2", "봇치 더 록! 결속 밴드 LP", ProductType.LP, null, 70000, null,
+				"https://lp/b", null, true));
+
+		// 예전에 잘못 연결돼 들어온 상품이 다음 수집에서 작품과 안 맞으면 지워진다.
+		ingest.ingest("lpland", new CrawledProduct("3", "봇치 더 록! LP", ProductType.LP, null, 1, null, "https://lp/c",
+				null, true));
+		ingest.ingest("lpland", new CrawledProduct("3", "서태지 2집 LP", ProductType.LP, null, 1, null, "https://lp/c",
+				null, true));
+
+		mvc.perform(get("/api/products").param("source", "lpland"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].work.title").value("봇치 더 록!"));
+	}
+
+	@Test
 	void filtersByTypeAndSortsByPrice() throws Exception {
 		mvc.perform(get("/api/products").param("type", "LP").param("sort", "price_desc"))
 			.andExpect(jsonPath("$.totalItems").value(2))

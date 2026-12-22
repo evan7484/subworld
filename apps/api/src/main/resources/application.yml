@@ -38,8 +38,18 @@ crawler:
     name: 애니메이트 코리아
     base-url: https://www.animate-onlineshop.co.kr
     max-brands: ${CRAWLER_MAX_WORKS:0}
-    max-pages-per-brand: ${CRAWLER_MAX_PAGES:3}
+    max-pages-per-brand: ${CRAWLER_MAX_PAGES:50}
     exclude-brands: ["논캐릭", "카와이계", "그라떼 (Gratte)"]
+    # 브랜드 목록에 안 잡히는 상품용. 작품은 상품명으로 맞춘다.
+    categories:
+      - code: "003" # 음악
+        type: CD
+      - code: "002" # Blu-ray
+        type: BLURAY
+      - code: "004" # 국내서적
+        type: BOOK
+      - code: "005" # 일본서적
+        type: BOOK
   cafe24:
     - id: figurepresso
       name: 피규어프레소
@@ -47,7 +57,7 @@ crawler:
       default-type: FIGURE
       # 상품명이 "[입고완료][제조사][작품명] 상품명" 형식이다.
       work-title-pattern: '^\[[^\]]*\]\s*\[[^\]]*\]\s*\[([^\]]+)\]\s*'
-      max-pages-per-category: ${CRAWLER_MAX_PAGES:3}
+      max-pages-per-category: ${CRAWLER_MAX_PAGES:50}
       categories:
         - path: /product/list.html?cate_no=1700 # 넨도로이드
         - path: /product/list.html?cate_no=1701 # 팝업 퍼레이드
@@ -58,7 +68,23 @@ crawler:
       name: 도프레코드
       base-url: https://www.doperecord.com
       default-type: LP
-      max-pages-per-category: ${CRAWLER_MAX_PAGES:3}
+      max-pages-per-category: ${CRAWLER_MAX_PAGES:50}
       categories:
         - path: /category/OST/61/
+        # 아래는 애니와 무관한 음반이 대부분이라, 아는 작품과 맞는 상품만 받는다.
         - path: /category/J-POPCITY-POPASIA/63/
+          require-work: true
+        - path: /category/CD/60/
+          type: CD
+          require-work: true
+    - id: lpland
+      name: LP랜드
+      base-url: https://www.lpland.co.kr
+      default-type: LP
+      max-pages-per-category: ${CRAWLER_MAX_PAGES:50}
+      categories:
+        - path: /category/ost-주제가/71/
+          require-work: true
+        - path: /category/cd/50/
+          type: CD
+          require-work: true

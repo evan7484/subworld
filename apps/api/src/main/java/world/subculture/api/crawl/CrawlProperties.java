@@ -15,11 +15,22 @@ public record CrawlProperties(@DefaultValue("SubcultureWorldBot/0.1") String use
 
 	/**
 	 * @param maxBrands 수집할 작품(브랜드) 수 상한. 0이면 전부
+	 * @param categories 브랜드 목록에 안 잡히는 상품을 위해 추가로 수집할 분류
 	 */
 	public record Animate(@DefaultValue("true") boolean enabled, @DefaultValue("animate-kr") String id,
 			@DefaultValue("애니메이트 코리아") String name,
 			@DefaultValue("https://www.animate-onlineshop.co.kr") String baseUrl, @DefaultValue("0") int maxBrands,
-			@DefaultValue("3") int maxPagesPerBrand, @DefaultValue List<String> excludeBrands) {
+			@DefaultValue("3") int maxPagesPerBrand, @DefaultValue List<String> excludeBrands,
+			@DefaultValue List<AnimateCategory> categories) {
+	}
+
+	/**
+	 * 브랜드(작품) 목록과 별개로 수집할 상품 분류 (음악, Blu-ray 등). 작품은 상품명으로 맞춘다.
+	 *
+	 * @param code 고도몰 cateCd
+	 * @param type 상품명 표기에서 종류를 못 읽었을 때의 기본 종류
+	 */
+	public record AnimateCategory(String code, @DefaultValue("GOODS") ProductType type) {
 	}
 
 	/**
@@ -40,7 +51,8 @@ public record CrawlProperties(@DefaultValue("SubcultureWorldBot/0.1") String use
 	 * @param path 목록 페이지 경로 (예: /category/OST/61/)
 	 * @param type 이 카테고리의 기본 상품 종류. null이면 쇼핑몰 기본값
 	 * @param work 이 카테고리 전체가 한 작품일 때의 작품명. 보통 null
+	 * @param requireWork true면 아는 작품과 맞는 상품만 저장한다. 일반 음반몰의 넓은 카테고리에 쓴다
 	 */
-	public record Category(String path, ProductType type, String work) {
+	public record Category(String path, ProductType type, String work, @DefaultValue("false") boolean requireWork) {
 	}
 }

@@ -45,7 +45,8 @@ final class AnimateKoreaParser {
 		return brands;
 	}
 
-	static List<CrawledProduct> parseList(Document page, String baseUrl, String workTitle) {
+	static List<CrawledProduct> parseList(Document page, String baseUrl, String workTitle,
+			ProductType fallbackType) {
 		List<CrawledProduct> items = new ArrayList<>();
 		for (Element item : page.select("div.item_cont")) {
 			Element link = item.selectFirst("a[href*=goodsNo=]");
@@ -68,7 +69,7 @@ final class AnimateKoreaParser {
 			if (title.isEmpty()) {
 				title = rawTitle;
 			}
-			TypeClassifier.Result type = TypeClassifier.classify(labelText, title, ProductType.GOODS);
+			TypeClassifier.Result type = TypeClassifier.classify(labelText, title, fallbackType);
 			Element img = item.selectFirst(".item_photo_box img");
 			items.add(new CrawledProduct(id.group(1), title, type.type(), type.subCategory(),
 					parsePrice(item.selectFirst(".item_price")), img != null ? emptyToNull(img.absUrl("src")) : null,

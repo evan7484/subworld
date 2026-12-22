@@ -23,6 +23,7 @@ pnpm install
 
 # 1) API (기본: 설정 없이 뜨는 파일 기반 H2, http://localhost:8080)
 #    처음 한 번은 크롤링이 필요하다. 아래는 작품 10개 × 1쪽만 가볍게 수집하는 예.
+#    제한 변수를 빼면 전체를 수집한다 (요청 간격 때문에 20분 안팎).
 CRAWLER_RUN_ON_STARTUP=true CRAWLER_MAX_WORKS=10 CRAWLER_MAX_PAGES=1 pnpm dev:api
 
 # 2) 웹 (http://localhost:3000)
@@ -33,7 +34,7 @@ pnpm dev:web
 | --- | --- | --- |
 | `CRAWLER_RUN_ON_STARTUP` | `false` | DB가 비어 있으면 기동 직후 크롤링 |
 | `CRAWLER_MAX_WORKS` | `0` (전부) | 애니메이트에서 수집할 작품 수 상한 |
-| `CRAWLER_MAX_PAGES` | `3` | 작품·카테고리당 목록 쪽수 상한 |
+| `CRAWLER_MAX_PAGES` | `50` | 작품·카테고리당 목록 쪽수 상한 |
 | `CRAWLER_ADMIN_TOKEN` | 없음 (관리자 API 꺼짐) | 관리자 API의 `X-Admin-Token` 값 |
 | `API_BASE_URL` (web) | `http://localhost:8080` | 웹이 호출할 API 주소 |
 
@@ -53,9 +54,13 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 
 | source | 쇼핑몰 | 종류 | 작품 연결 방식 |
 | --- | --- | --- | --- |
-| `animate-kr` | 애니메이트 코리아 | 굿즈, CD, 블루레이 | 쇼핑몰의 브랜드(=작품) 목록 |
+| `animate-kr` | 애니메이트 코리아 | 굿즈, CD, 블루레이, 도서 | 브랜드(=작품) 목록. 음악·블루레이·도서 분류는 상품명으로 연결 |
 | `figurepresso` | 피규어프레소 | 피규어 | 상품명의 `[상태][제조사][작품명]` |
 | `doperecord` | 도프레코드 | LP, CD | 상품명에 아는 작품명이 들어 있으면 연결 |
+| `lpland` | LP랜드 | LP, CD | 상품명에 아는 작품명이 들어 있으면 연결 |
+
+일반 음반몰은 애니와 무관한 음반이 대부분이라, 넓은 카테고리에는 `require-work: true`를 걸어
+**아는 작품과 맞는 상품만** 저장한다. 그래서 작품을 직접 알려주는 쇼핑몰(애니메이트, 피규어프레소)을 먼저 돈다.
 
 작품명은 글자·숫자만 남긴 키로 맞춘다 ("하이큐 !!" = "하이큐!!"). "주술회전 사멸회유"처럼 부제가
 붙은 표기는 이미 있는 작품으로 모은다.
@@ -65,7 +70,10 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 - 모든 요청은 `PoliteFetcher`를 거친다: robots.txt 준수, 호스트별 요청 간격(기본 1.5초, `Crawl-delay`가 더 길면 그 값).
 - 목록 페이지만 읽고 상품명·가격·썸네일 주소·상품 링크만 저장한다. 이미지는 저장하지 않고 원본 주소를 건다.
 - User-Agent는 봇임을 밝힌다 (`crawler.user-agent`).
-- robots.txt가 막는 곳(알라딘, YES24 등)은 대상에서 뺐다.
+- robots.txt가 막는 곳(알라딘, YES24, HMV 검색 목록, CDJapan 목록 API 등)은 대상에서 뺐다.
+- 주의: 애니메이트 코리아 등 일부 쇼핑몰의 robots.txt는 일반 봇(`*`)은 허용하지만 `ClaudeBot`·`GPTBot` 같은
+  AI 수집 봇은 막는다. 이 크롤러는 가격 비교용 봇이라 `*` 규칙을 따르지만, 수집한 데이터를 AI 학습에 쓰면 안 되고,
+  서비스를 공개하기 전에 각 쇼핑몰 이용약관을 확인하거나 제휴(어필리에이트) 계약으로 바꾸는 편이 안전하다.
 
 ### 쇼핑몰 추가
 

@@ -40,9 +40,10 @@ final class Cafe24Parser {
 	/**
 	 * @param workTitle 카테고리 전체가 한 작품일 때의 작품명. 없으면 null
 	 * @param workTitlePattern 상품명 앞부분에서 작품명을 뽑는 정규식(그룹 1). 없으면 null
+	 * @param requireWork 결과 상품에 그대로 실린다 ({@link CrawledProduct#requireWork()})
 	 */
 	static List<CrawledProduct> parseList(Document page, String baseUrl, ProductType defaultType, String workTitle,
-			Pattern workTitlePattern) {
+			Pattern workTitlePattern, boolean requireWork) {
 		List<CrawledProduct> items = new ArrayList<>();
 		for (Element li : page.select("li[id^=anchorBoxId_]")) {
 			String externalId = li.id().substring("anchorBoxId_".length());
@@ -64,7 +65,7 @@ final class Cafe24Parser {
 			TypeClassifier.Result type = TypeClassifier.classify(null, title, defaultType);
 			items.add(new CrawledProduct(externalId, title, type.type(), type.subCategory(), price(li),
 					img != null ? imageUrl(img) : null, baseUrl + "/product/detail.html?product_no=" + externalId,
-					work));
+					work, requireWork));
 		}
 		return items;
 	}
