@@ -1,0 +1,113 @@
+package world.subculture.api.web;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import world.subculture.api.catalog.CatalogIngestService;
+import world.subculture.api.catalog.ProductRepository;
+import world.subculture.api.catalog.ProductType;
+import world.subculture.api.catalog.WorkRepository;
+import world.subculture.api.crawl.CrawledProduct;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class CatalogApiTest {
+
+	@Autowired
+	MockMvc mvc;
+
+	@Autowired
+	CatalogIngestService ingest;
+
+	@Autowired
+	ProductRepository products;
+
+	@Autowired
+	WorkRepository works;
+
+	@BeforeEach
+	void seed() {
+		products.deleteAll();
+		works.deleteAll();
+		ingest.ingest("animate-kr", new CrawledProduct("1", "봇치 더 록! 캔뱃지", ProductType.GOODS, "뱃지", 5000,
+				"http://img/1.jpg", "https://shop/1", "봇치 더 록!"));
+		ingest.ingest("animate-kr", new CrawledProduct("2", "결속 밴드 앨범", ProductType.CD, null, 33000, null,
+				"https://shop/2", "봇치 더 록!"));
+		// 작품명을 모르는 쇼핑몰 상품: 상품명으로 작품에 연결된다.
+		ingest.ingest("doperecord", new CrawledProduct("9", "봇치 더 록! OST [2LP]", ProductType.LP, null, 89000, null,
+				"https://lp/9", null));
+		ingest.ingest("doperecord", new CrawledProduct("10", "화양연화 OST LP", ProductType.LP, null, 90000, null,
+				"https://lp/10", null));
+		ingest.finishCrawl();
+	}
+
+	@Test
+	void groupsProductsByWorkAcrossShops() throws Exception {
+		mvc.perform(get("/api/works"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items", hasSize(1)))
+			.andExpect(jsonPath("$.items[0].title").value("봇치 더 록!"))
+			.andExpect(jsonPath("$.items[0].productCount").value(3))
+			.andExpect(jsonPath("$.items[0].imageUrl").value("http://img/1.jpg"));
+
+		long workId = works.findAll().get(0).getId();
+		mvc.perform(get("/api/works/" + workId))
+			.andExpect(jsonPath("$.types[?(@.type=='LP')].count").value(1))
+			.andExpect(jsonPath("$.types[?(@.type=='FIGURE')].count").value(0));
+		mvc.perform(get("/api/products").param("workId", String.valueOf(workId)).param("type", "LP"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].productUrl").value("https://lp/9"))
+			.andExpect(jsonPath("$.items[0].source.name").value("도프레코드"));
+	}
+
+	@Test
+	void subtitledWorkNameJoinsExistingWork() throws Exception {
+		ingest.ingest("figurepresso", new CrawledProduct("7", "넨도로이드 고토 히토리", ProductType.FIGURE, null, 60000, null,
+				"https://fig/7", "봇치 더 록! 극장판"));
+		ingest.finishCrawl();
+
+		mvc.perform(get("/api/works"))
+			.andExpect(jsonPath("$.items", hasSize(1)))
+			.andExpect(jsonPath("$.items[0].productCount").value(4));
+	}
+
+	@Test
+	void filtersByTypeAndSortsByPrice() throws Exception {
+		mvc.perform(get("/api/products").param("type", "LP").param("sort", "price_desc"))
+			.andExpect(jsonPath("$.totalItems").value(2))
+			.andExpect(jsonPath("$.items[0].price").value(90000))
+			.andExpect(jsonPath("$.items[0].work").doesNotExist());
+		mvc.perform(get("/api/products").param("q", "앨범")).andExpect(jsonPath("$.totalItems").value(1));
+		mvc.perform(get("/api/products").param("sort", "bogus")).andExpect(status().isBadRequest());
+		mvc.perform(get("/api/types")).andExpect(jsonPath("$[?(@.type=='LP')].count").value(2));
+	}
+
+	@Test
+	void reingestingUpdatesInsteadOfDuplicating() throws Exception {
+		ingest.ingest("animate-kr", new CrawledProduct("1", "봇치 더 록! 캔뱃지", ProductType.GOODS, "뱃지", 5500,
+				"http://img/1.jpg", "https://shop/1", "봇치 더 록!"));
+
+		mvc.perform(get("/api/products").param("source", "animate-kr").param("sort", "price_asc"))
+			.andExpect(jsonPath("$.totalItems").value(2))
+			.andExpect(jsonPath("$.items[0].price").value(5500));
+	}
+
+	@Test
+	void adminApiRequiresToken() throws Exception {
+		mvc.perform(post("/api/admin/crawl")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/admin/crawl/runs").header("X-Admin-Token", "wrong")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/admin/crawl/runs").header("X-Admin-Token", "test-token")).andExpect(status().isOk());
+	}
+}

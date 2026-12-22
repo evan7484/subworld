@@ -1,0 +1,111 @@
+package world.subculture.api.crawl.cafe24;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.regex.Pattern;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import world.subculture.api.catalog.ProductType;
+import world.subculture.api.crawl.CrawlProperties.Cafe24Shop;
+import world.subculture.api.crawl.CrawlProperties.Category;
+import world.subculture.api.crawl.CrawledProduct;
+import world.subculture.api.crawl.PoliteFetcher;
+import world.subculture.api.crawl.SiteCrawler;
+
+/** Cafe24 호스팅 쇼핑몰 하나를 설정({@link Cafe24Shop})대로 수집한다. */
+public class Cafe24Crawler implements SiteCrawler {
+
+	private static final Logger log = LoggerFactory.getLogger(Cafe24Crawler.class);
+
+	private final Cafe24Shop shop;
+
+	private final PoliteFetcher fetcher;
+
+	private final Pattern workTitlePattern;
+
+	public Cafe24Crawler(Cafe24Shop shop, PoliteFetcher fetcher) {
+		this.shop = shop;
+		this.fetcher = fetcher;
+		this.workTitlePattern = shop.workTitlePattern() == null || shop.workTitlePattern().isBlank() ? null
+				: Pattern.compile(shop.workTitlePattern());
+	}
+
+	@Override
+	public String id() {
+		return shop.id();
+	}
+
+	@Override
+	public String displayName() {
+		return shop.name();
+	}
+
+	@Override
+	public void crawl(Consumer<CrawledProduct> sink) {
+		List<Category> categories = new ArrayList<>(shop.categories());
+		if (shop.workCategorySelector() != null && !shop.workCategorySelector().isBlank()) {
+			categories.addAll(discoverWorkCategories());
+		}
+		log.info("[{}] 카테고리 {}개 수집", id(), categories.size());
+		for (Category category : categories) {
+			crawlCategory(category, sink);
+		}
+	}
+
+	private List<Category> discoverWorkCategories() {
+		Map<String, String> found;
+		try {
+			found = Cafe24Parser.parseWorkCategories(fetcher.get(shop.baseUrl() + "/"), shop.workCategorySelector());
+		}
+		catch (IOException e) {
+			log.warn("[{}] 작품별 카테고리 목록 실패: {}", id(), e.toString());
+			return List.of();
+		}
+		List<Category> result = new ArrayList<>();
+		for (Map.Entry<String, String> entry : found.entrySet()) {
+			if (shop.excludeWorks().contains(entry.getValue())) {
+				continue;
+			}
+			if (shop.maxWorkCategories() > 0 && result.size() >= shop.maxWorkCategories()) {
+				break;
+			}
+			result.add(new Category(entry.getKey(), null, entry.getValue()));
+		}
+		return result;
+	}
+
+	private void crawlCategory(Category category, Consumer<CrawledProduct> sink) {
+		ProductType type = category.type() != null ? category.type() : shop.defaultType();
+		Set<String> seen = new HashSet<>();
+		for (int page = 1; page <= shop.maxPagesPerCategory(); page++) {
+			String url = shop.baseUrl() + category.path() + (category.path().contains("?") ? "&" : "?") + "page="
+					+ page;
+			List<CrawledProduct> items;
+			try {
+				items = Cafe24Parser.parseList(fetcher.get(url), shop.baseUrl(), type, category.work(),
+						workTitlePattern);
+			}
+			catch (IOException e) {
+				log.warn("[{}] {} 실패: {}", id(), url, e.toString());
+				return;
+			}
+			boolean anyNew = false;
+			for (CrawledProduct item : items) {
+				if (seen.add(item.externalId())) {
+					anyNew = true;
+					sink.accept(item);
+				}
+			}
+			if (!anyNew) {
+				return;
+			}
+		}
+	}
+}

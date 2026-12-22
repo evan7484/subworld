@@ -1,0 +1,64 @@
+spring:
+  application:
+    name: subculture-world-api
+  datasource:
+    # 기본값: 설정 없이 바로 실행되는 파일 기반 H2. 운영은 postgres 프로필 사용.
+    url: jdbc:h2:file:./data/subculture;MODE=PostgreSQL;AUTO_SERVER=TRUE
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  h2:
+    console:
+      enabled: false
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+crawler:
+  user-agent: "SubcultureWorldBot/0.1"
+  delay-ms: 1500
+  timeout-ms: 20000
+  # true면 DB가 비어 있을 때 기동 직후 한 번 크롤링한다.
+  run-on-startup: ${CRAWLER_RUN_ON_STARTUP:false}
+  cron: "0 0 4 * * *"
+  # 비어 있으면 관리자 API(/api/admin/**)가 비활성화된다.
+  admin-token: ${CRAWLER_ADMIN_TOKEN:}
+  animate:
+    enabled: true
+    id: animate-kr
+    name: 애니메이트 코리아
+    base-url: https://www.animate-onlineshop.co.kr
+    max-brands: ${CRAWLER_MAX_WORKS:0}
+    max-pages-per-brand: ${CRAWLER_MAX_PAGES:3}
+    exclude-brands: ["논캐릭", "카와이계", "그라떼 (Gratte)"]
+  cafe24:
+    - id: figurepresso
+      name: 피규어프레소
+      base-url: https://www.figurepresso.com
+      default-type: FIGURE
+      # 상품명이 "[입고완료][제조사][작품명] 상품명" 형식이다.
+      work-title-pattern: '^\[[^\]]*\]\s*\[[^\]]*\]\s*\[([^\]]+)\]\s*'
+      max-pages-per-category: ${CRAWLER_MAX_PAGES:3}
+      categories:
+        - path: /product/list.html?cate_no=1700 # 넨도로이드
+        - path: /product/list.html?cate_no=1701 # 팝업 퍼레이드
+        - path: /product/list.html?cate_no=1702 # 스케일 피규어
+        - path: /product/list.html?cate_no=1704 # 경품 상품
+        - path: /product/list.html?cate_no=2184 # 미니 피규어
+    - id: doperecord
+      name: 도프레코드
+      base-url: https://www.doperecord.com
+      default-type: LP
+      max-pages-per-category: ${CRAWLER_MAX_PAGES:3}
+      categories:
+        - path: /category/OST/61/
+        - path: /category/J-POPCITY-POPASIA/63/

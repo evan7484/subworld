@@ -1,0 +1,12 @@
+{
+  "name": "subculture-world",
+  "private": true,
+  "packageManager": "pnpm@11.11.0",
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "cd apps/api && ./gradlew bootRun",
+    "build:web": "pnpm --filter web build",
+    "lint:web": "pnpm --filter web lint",
+    "test:api": "cd apps/api && ./gradlew test"
+  }
+}
