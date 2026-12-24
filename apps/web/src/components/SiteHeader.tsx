@@ -5,7 +5,7 @@ import Link from "next/link";
 import styled from "styled-components";
 import { TYPE_LABEL, typeSlug, type ProductType } from "@/lib/types";
 
-const NAV_TYPES: ProductType[] = ["FIGURE", "GOODS", "CD", "LP"];
+const NAV_TYPES: ProductType[] = ["FIGURE", "GOODS", "CD", "LP", "APPAREL"];
 
 const Bar = styled.header`
   position: sticky;

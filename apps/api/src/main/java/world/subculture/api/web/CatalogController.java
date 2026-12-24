@@ -94,7 +94,7 @@ public class CatalogController {
 		Work work = p.getWork();
 		return new ProductItem(p.getId(), p.getTitle(), p.getType(), p.getType().label(), p.getSubCategory(),
 				p.getPrice(), p.getImageUrl(), p.getProductUrl(),
-				new SourceRef(p.getSource(), registry.displayName(p.getSource())),
+				new SourceRef(p.getSource(), p.getSeller() != null ? p.getSeller() : registry.displayName(p.getSource())),
 				work != null ? new WorkRef(work.getId(), work.getTitle()) : null, p.getFirstSeenAt());
 	}
 

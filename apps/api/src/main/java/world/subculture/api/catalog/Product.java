@@ -53,6 +53,10 @@ public class Product {
 	@Column(name = "image_url", length = 1000)
 	private String imageUrl;
 
+	/** 실제 판매처 이름. 여러 판매처를 묶어 주는 소스(네이버쇼핑)에서만 채운다. */
+	@Column(length = 100)
+	private String seller;
+
 	@Column(name = "product_url", nullable = false, length = 1000)
 	private String productUrl;
 
@@ -77,7 +81,8 @@ public class Product {
 	}
 
 	public void update(String title, ProductType type, String subCategory, Integer price, String imageUrl,
-			String productUrl, Work work, Instant now) {
+			String productUrl, String seller, Work work, Instant now) {
+		this.seller = seller;
 		this.title = title;
 		this.type = type;
 		this.subCategory = subCategory;
@@ -122,6 +127,10 @@ public class Product {
 
 	public String getImageUrl() {
 		return imageUrl;
+	}
+
+	public String getSeller() {
+		return seller;
 	}
 
 	public String getProductUrl() {

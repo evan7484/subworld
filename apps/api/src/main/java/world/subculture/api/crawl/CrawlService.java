@@ -66,8 +66,11 @@ public class CrawlService {
 		}
 		executor.submit(() -> {
 			try {
-				targets.forEach(this::runOne);
-				ingest.finishCrawl();
+				// 크롤러마다 마무리한다: 뒤의 크롤러가 "상품 많은 작품" 순위와 작품 색인을 쓴다.
+				for (SiteCrawler crawler : targets) {
+					runOne(crawler);
+					ingest.finishCrawl();
+				}
 			}
 			catch (RuntimeException e) {
 				log.error("크롤링 마무리 실패", e);

@@ -47,6 +47,19 @@ public class PoliteFetcher {
 		return connect(url).get();
 	}
 
+	/**
+	 * 키를 발급받아 쓰는 공식 API 호출. robots.txt는 크롤러용 규칙이라 적용하지 않고, 호출 간격만 둔다.
+	 *
+	 * @return 응답 본문 (HTTP 오류 응답의 본문 포함)
+	 * @throws IOException 연결 실패
+	 */
+	public String getApi(String url, Map<String, String> headers) throws IOException {
+		URI uri = URI.create(url);
+		throttle(uri.getScheme() + "://" + uri.getAuthority(), properties.apiDelayMs());
+		// 오류도 JSON 본문으로 오므로 상태 코드로 끊지 않고 본문을 돌려줘 파서가 오류 내용을 읽게 한다.
+		return connect(url).headers(headers).ignoreContentType(true).ignoreHttpErrors(true).execute().body();
+	}
+
 	private RobotsRules loadRobots(String origin) {
 		try {
 			Connection.Response response = connect(origin + "/robots.txt").ignoreContentType(true)

@@ -40,7 +40,7 @@ public class CatalogIngestService {
 		Product product = products.findBySourceAndExternalId(source, item.externalId())
 			.orElseGet(() -> new Product(source, item.externalId(), now));
 		product.update(truncate(item.title(), 500), item.type(), item.subCategory(), item.price(), item.imageUrl(),
-				item.productUrl(), work, now);
+				item.productUrl(), item.seller(), work, now);
 		products.save(product);
 		return true;
 	}

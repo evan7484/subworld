@@ -102,6 +102,18 @@ class CatalogApiTest {
 	}
 
 	@Test
+	void aggregatorProductShowsItsSellerAsTheShop() throws Exception {
+		ingest.ingest("naver-shopping", new CrawledProduct("1001", "스파오 봇치 더 록! 반팔 티셔츠", ProductType.APPAREL, "스파오",
+				29900, null, "https://smartstore.naver.com/x", null, true, "SPAO"));
+
+		mvc.perform(get("/api/products").param("type", "APPAREL"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].source.name").value("SPAO"))
+			.andExpect(jsonPath("$.items[0].typeLabel").value("의류"))
+			.andExpect(jsonPath("$.items[0].work.title").value("봇치 더 록!"));
+	}
+
+	@Test
 	void filtersByTypeAndSortsByPrice() throws Exception {
 		mvc.perform(get("/api/products").param("type", "LP").param("sort", "price_desc"))
 			.andExpect(jsonPath("$.totalItems").value(2))

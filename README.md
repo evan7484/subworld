@@ -36,6 +36,8 @@ pnpm dev:web
 | `CRAWLER_MAX_WORKS` | `0` (전부) | 애니메이트에서 수집할 작품 수 상한 |
 | `CRAWLER_MAX_PAGES` | `50` | 작품·카테고리당 목록 쪽수 상한 |
 | `CRAWLER_ADMIN_TOKEN` | 없음 (관리자 API 꺼짐) | 관리자 API의 `X-Admin-Token` 값 |
+| `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 없음 (네이버 소스 꺼짐) | 네이버 검색 API 키 |
+| `CRAWLER_API_MAX_WORKS` | `100` | 네이버 검색어로 쓸 작품 수 (상품 많은 순) |
 | `API_BASE_URL` (web) | `http://localhost:8080` | 웹이 호출할 API 주소 |
 
 PostgreSQL로 돌리려면 `docker compose up -d` 후 `SPRING_PROFILES_ACTIVE=postgres pnpm dev:api`.
@@ -58,12 +60,30 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 | `figurepresso` | 피규어프레소 | 피규어 | 상품명의 `[상태][제조사][작품명]` |
 | `doperecord` | 도프레코드 | LP, CD | 상품명에 아는 작품명이 들어 있으면 연결 |
 | `lpland` | LP랜드 | LP, CD | 상품명에 아는 작품명이 들어 있으면 연결 |
+| `naver-shopping` | 네이버쇼핑 검색 API | 의류(브랜드 콜라보), CD, LP | 상품명에 아는 작품명이 들어 있어야 저장 |
+
+`naver-shopping`은 **공식 API**라 키가 있어야 켜진다 (아래 "네이버 쇼핑 API"). 직접 크롤링을 허용하지 않는
+판매처를 이 경로로 가져온다:
+
+- **SPAO 등 의류 콜라보**: SPAO 자사몰 robots.txt는 Googlebot 외 전면 차단이다. `"{brand} 콜라보"`, `"{brand} {작품명}"`으로
+  검색해 브랜드가 일치하는 상품만 받는다. 브랜드는 `crawler.naver.searches[].brands`에 추가한다.
+- **YES24·알라딘 음반**: YES24는 공개 상품 API가 없고, 알라딘 Open API는 2026-10-30에 서비스가 종료됐다
+  (호출하면 `errorCode 999`). 그래서 `"{작품명} OST"`, `"{작품명} LP"` 검색 결과 중 판매처가 두 서점인 것만 받는다.
 
 일반 음반몰은 애니와 무관한 음반이 대부분이라, 넓은 카테고리에는 `require-work: true`를 걸어
 **아는 작품과 맞는 상품만** 저장한다. 그래서 작품을 직접 알려주는 쇼핑몰(애니메이트, 피규어프레소)을 먼저 돈다.
 
 작품명은 글자·숫자만 남긴 키로 맞춘다 ("하이큐 !!" = "하이큐!!"). "주술회전 사멸회유"처럼 부제가
 붙은 표기는 이미 있는 작품으로 모은다.
+
+### 네이버 쇼핑 API
+
+1. [네이버 개발자센터](https://developers.naver.com/apps/#/register)에서 애플리케이션을 등록하고 사용 API로 "검색"을 고른다.
+2. 발급된 Client ID / Secret을 `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` 환경변수로 넘긴다.
+3. 전체 크롤링에 포함되고, 따로 돌리려면 `POST /api/admin/crawl?source=naver-shopping`.
+
+하루 호출 한도는 25,000회. 기본 설정의 호출 수는 약 (브랜드 5 × 작품 100) + (작품 100 × 2) ≈ 700회다.
+"원피스"처럼 옷 이름과 겹치는 작품은 의류 검색에서 뺐다 (`exclude-works`).
 
 ### 크롤링 원칙
 

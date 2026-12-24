@@ -6,8 +6,10 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import world.subculture.api.catalog.WorkCatalog;
 import world.subculture.api.crawl.animate.AnimateKoreaCrawler;
 import world.subculture.api.crawl.cafe24.Cafe24Crawler;
+import world.subculture.api.crawl.naver.NaverShoppingCrawler;
 
 /**
  * 설정으로 켜진 크롤러 목록. 순서가 실행 순서다: 작품명을 직접 알려주는 쇼핑몰을 먼저 돌려야
@@ -18,7 +20,7 @@ public class CrawlerRegistry {
 
 	private final List<SiteCrawler> crawlers;
 
-	public CrawlerRegistry(CrawlProperties properties, PoliteFetcher fetcher) {
+	public CrawlerRegistry(CrawlProperties properties, PoliteFetcher fetcher, WorkCatalog workCatalog) {
 		List<SiteCrawler> list = new ArrayList<>();
 		if (properties.animate().enabled()) {
 			list.add(new AnimateKoreaCrawler(properties.animate(), fetcher));
@@ -28,6 +30,10 @@ public class CrawlerRegistry {
 			.filter(CrawlProperties.Cafe24Shop::enabled)
 			.sorted((a, b) -> Boolean.compare(hasWorkCategories(b), hasWorkCategories(a)))
 			.forEach(shop -> list.add(new Cafe24Crawler(shop, fetcher)));
+		// 공식 API 소스는 앞에서 모은 작품명을 검색어로 쓰므로 맨 뒤에 둔다. 키가 없으면 꺼진다.
+		if (!properties.naver().clientId().isBlank() && !properties.naver().clientSecret().isBlank()) {
+			list.add(new NaverShoppingCrawler(properties.naver(), fetcher, workCatalog));
+		}
 		this.crawlers = List.copyOf(list);
 	}
 
