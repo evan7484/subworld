@@ -1,8 +1,12 @@
 package world.subculture.api.catalog;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
 
@@ -16,17 +20,30 @@ public class WorkResolver {
 	/** 너무 짧은 작품명은 상품명에 우연히 포함되기 쉬워 제목 매칭에서 뺀다. */
 	static final int MIN_MATCH_KEY_LENGTH = 3;
 
+	/** "건담 시리즈", "고질라 시리즈"처럼 쇼핑몰 분류에만 붙는 꼬리말. */
+	private static final Pattern SERIES_SUFFIX = Pattern.compile("\\s*시리즈\\s*$");
+
 	private final WorkRepository works;
+
+	/** 다른 표기의 키 → 대표 작품명 */
+	private final Map<String, String> canonicalTitleByAliasKey = new HashMap<>();
 
 	private volatile List<WorkKey> matchIndex;
 
-	public WorkResolver(WorkRepository works) {
+	public WorkResolver(WorkRepository works, CatalogProperties properties) {
 		this.works = works;
+		for (CatalogProperties.WorkAlias alias : properties.workAliases()) {
+			for (String other : alias.aliases()) {
+				canonicalTitleByAliasKey.put(TextKeys.normalize(other), alias.title());
+			}
+		}
 	}
 
 	/** @return 작품명이 글자·숫자를 하나도 담고 있지 않으면 null */
 	public Work findOrCreate(String workTitle) {
-		String key = TextKeys.normalize(workTitle);
+		String title = SERIES_SUFFIX.matcher(workTitle.strip()).replaceFirst("");
+		title = canonicalTitleByAliasKey.getOrDefault(TextKeys.normalize(title), title);
+		String key = TextKeys.normalize(title);
 		if (key.isEmpty()) {
 			return null;
 		}
@@ -36,21 +53,22 @@ public class WorkResolver {
 		}
 		// "주술회전 사멸회유", "에반게리온 신극장판"처럼 시즌·부제가 붙은 표기는 이미 아는 작품으로 모은다.
 		for (WorkKey candidate : index()) {
-			if (key.startsWith(candidate.key())) {
+			if (!candidate.alias() && key.startsWith(candidate.key())) {
 				Optional<Work> known = load(candidate);
 				if (known.isPresent()) {
 					return known.get();
 				}
 			}
 		}
-		Work created = works.save(new Work(workTitle.strip(), key));
+		Work created = works.save(new Work(title, key));
 		matchIndex = null;
 		return created;
 	}
 
 	public Optional<Work> matchByProductTitle(String productTitle) {
+		TextKeys.Words words = TextKeys.words(productTitle);
 		for (WorkKey candidate : index()) {
-			if (TextKeys.containsWords(productTitle, candidate.key())) {
+			if (words.contains(candidate.key())) {
 				Optional<Work> known = load(candidate);
 				if (known.isPresent()) {
 					return known;
@@ -69,13 +87,27 @@ public class WorkResolver {
 		return work;
 	}
 
-	/** 긴 키부터 본다: "BanG Dream! It's MyGO!!!!!"가 "BanG Dream!"보다 먼저 맞아야 한다. */
+	/**
+	 * 작품의 키와 그 작품의 다른 표기 키를 함께 담는다.
+	 * 긴 키부터 본다: "BanG Dream! It's MyGO!!!!!"가 "BanG Dream!"보다 먼저 맞아야 한다.
+	 */
 	private List<WorkKey> index() {
 		List<WorkKey> current = matchIndex;
 		if (current == null) {
-			current = works.findAll().stream()
-				.filter(w -> w.getNormKey().length() >= MIN_MATCH_KEY_LENGTH)
-				.map(w -> new WorkKey(w.getId(), w.getNormKey()))
+			List<WorkKey> keys = new ArrayList<>();
+			Map<String, Long> idByKey = new HashMap<>();
+			for (Work work : works.findAll()) {
+				idByKey.put(work.getNormKey(), work.getId());
+				keys.add(new WorkKey(work.getId(), work.getNormKey(), false));
+			}
+			canonicalTitleByAliasKey.forEach((aliasKey, title) -> {
+				Long id = idByKey.get(TextKeys.normalize(title));
+				if (id != null) {
+					keys.add(new WorkKey(id, aliasKey, true));
+				}
+			});
+			current = keys.stream()
+				.filter(k -> k.key().length() >= MIN_MATCH_KEY_LENGTH)
 				.sorted(Comparator.comparingInt((WorkKey k) -> k.key().length()).reversed())
 				.toList();
 			matchIndex = current;
@@ -83,6 +115,6 @@ public class WorkResolver {
 		return current;
 	}
 
-	private record WorkKey(Long workId, String key) {
+	private record WorkKey(Long workId, String key, boolean alias) {
 	}
 }

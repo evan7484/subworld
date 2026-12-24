@@ -11,7 +11,8 @@ import world.subculture.api.catalog.ProductType;
 public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 		@DefaultValue("1500") long delayMs, @DefaultValue("20000") int timeoutMs,
 		@DefaultValue("false") boolean runOnStartup, @DefaultValue("0 0 4 * * *") String cron,
-		@DefaultValue("") String adminToken, @DefaultValue Animate animate, @DefaultValue List<Cafe24Shop> cafe24) {
+		@DefaultValue("") String adminToken, @DefaultValue Animate animate, @DefaultValue List<Cafe24Shop> cafe24,
+		@DefaultValue FigureFarm figurefarm) {
 
 	/**
 	 * @param maxBrands 수집할 작품(브랜드) 수 상한. 0이면 전부
@@ -36,15 +37,30 @@ public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 	/**
 	 * Cafe24 호스팅 쇼핑몰 설정. 마크업이 공통이라 설정만 추가하면 새 쇼핑몰을 수집할 수 있다.
 	 *
-	 * @param workCategorySelector 홈 화면에서 "작품별 카테고리" 링크를 고르는 CSS 선택자. 링크 텍스트가 작품명이 된다
+	 * @param workCategorySelector "작품별 카테고리" 링크를 고르는 CSS 선택자. 링크 텍스트가 작품명이 된다
+	 * @param workCategoryPage 작품별 카테고리 메뉴가 있는 페이지 경로
 	 * @param workTitlePattern 상품명 앞부분에서 작품명을 뽑는 정규식(그룹 1이 작품명). 일치한 앞부분은 상품명에서 뗀다
 	 * @param maxWorkCategories 작품별 카테고리 수집 상한. 0이면 전부
 	 * @param categories 작품과 무관하게 고정으로 수집할 카테고리
 	 */
 	public record Cafe24Shop(String id, String name, String baseUrl, @DefaultValue("true") boolean enabled,
-			@DefaultValue("ETC") ProductType defaultType, String workCategorySelector, String workTitlePattern,
+			@DefaultValue("ETC") ProductType defaultType, String workCategorySelector,
+			@DefaultValue("/") String workCategoryPage, String workTitlePattern,
 			@DefaultValue List<String> excludeWorks, @DefaultValue("0") int maxWorkCategories,
 			@DefaultValue("3") int maxPagesPerCategory, @DefaultValue List<Category> categories) {
+	}
+
+	/**
+	 * 피규어팜 (WISA 플랫폼). 초성별 색인 페이지에 작품 목록이 있고, 작품마다 상품 목록이 있다.
+	 *
+	 * @param indexPaths 작품 목록이 실린 초성별 색인 페이지 경로
+	 * @param excludeWorkPattern 작품이 아닌 분류("ㄱ : 기타상품")를 거르는 정규식
+	 * @param maxWorks 수집할 작품 수 상한. 0이면 전부
+	 */
+	public record FigureFarm(@DefaultValue("false") boolean enabled, @DefaultValue("figurefarm") String id,
+			@DefaultValue("피규어팜") String name, @DefaultValue("https://www.figurefarm.net") String baseUrl,
+			@DefaultValue List<String> indexPaths, @DefaultValue("기타상품") String excludeWorkPattern,
+			@DefaultValue("0") int maxWorks, @DefaultValue("3") int maxPagesPerWork) {
 	}
 
 	/**

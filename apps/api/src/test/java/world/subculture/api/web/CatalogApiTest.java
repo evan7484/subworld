@@ -102,6 +102,27 @@ class CatalogApiTest {
 	}
 
 	@Test
+	void aliasAndSeriesSuffixJoinTheSameWork() throws Exception {
+		// "봇치더락"은 설정의 다른 표기, "... 시리즈"는 쇼핑몰 분류에만 붙는 꼬리말.
+		ingest.ingest("maniahouse", new CrawledProduct("m1", "넨도로이드 고토 히토리", ProductType.FIGURE, null, 60000, null,
+				"https://m/1", "봇치더락"));
+		ingest.ingest("comics-art", new CrawledProduct("c1", "봇치더락 아크릴 스탠드 키타", ProductType.GOODS, null, 15000, null,
+				"https://c/1", null));
+		ingest.ingest("figurefarm", new CrawledProduct("f1", "RG 건담", ProductType.FIGURE, null, 30000, null,
+				"https://f/1", "건담 시리즈"));
+		ingest.ingest("maniahouse", new CrawledProduct("m2", "MG 건담", ProductType.FIGURE, null, 50000, null,
+				"https://m/2", "건담"));
+		ingest.finishCrawl();
+
+		mvc.perform(get("/api/works").param("size", "10"))
+			.andExpect(jsonPath("$.items", hasSize(2)))
+			.andExpect(jsonPath("$.items[0].title").value("봇치 더 록!"))
+			.andExpect(jsonPath("$.items[0].productCount").value(5))
+			.andExpect(jsonPath("$.items[1].title").value("건담"))
+			.andExpect(jsonPath("$.items[1].productCount").value(2));
+	}
+
+	@Test
 	void filtersByTypeAndSortsByPrice() throws Exception {
 		mvc.perform(get("/api/products").param("type", "LP").param("sort", "price_desc"))
 			.andExpect(jsonPath("$.totalItems").value(2))

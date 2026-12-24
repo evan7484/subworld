@@ -56,11 +56,17 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 | --- | --- | --- | --- |
 | `animate-kr` | 애니메이트 코리아 | 굿즈, CD, 블루레이, 도서 | 브랜드(=작품) 목록. 음악·블루레이·도서 분류는 상품명으로 연결 |
 | `figurepresso` | 피규어프레소 | 피규어 | 상품명의 `[상태][제조사][작품명]` |
+| `figurefarm` | 피규어팜 | 피규어 | 쇼핑몰의 작품별 분류 |
+| `maniahouse` | 매니아하우스 | 피규어 | 쇼핑몰의 작품별 분류 |
+| `comics-art` | 코믹스아트 | 피규어, 굿즈 | 상품명에 아는 작품명이 들어 있으면 연결 |
 | `doperecord` | 도프레코드 | LP, CD | 상품명에 아는 작품명이 들어 있으면 연결 |
 | `lpland` | LP랜드 | LP, CD | 상품명에 아는 작품명이 들어 있으면 연결 |
 
 일반 음반몰은 애니와 무관한 음반이 대부분이라, 넓은 카테고리에는 `require-work: true`를 걸어
 **아는 작품과 맞는 상품만** 저장한다. 그래서 작품을 직접 알려주는 쇼핑몰(애니메이트, 피규어프레소)을 먼저 돈다.
+
+쇼핑몰마다 표기가 아예 다른 작품("봇치더락" / "봇치 더 록!")은 `application.yml`의 `catalog.work-aliases`에 적어 하나로 묶는다.
+분류명 끝의 "시리즈"("건담 시리즈")는 떼고 맞춘다.
 
 작품명은 글자·숫자만 남긴 키로 맞춘다 ("하이큐 !!" = "하이큐!!"). "주술회전 사멸회유"처럼 부제가
 붙은 표기는 이미 있는 작품으로 모은다.
@@ -85,7 +91,7 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 ### 쇼핑몰 추가
 
 - **Cafe24 쇼핑몰**: 코드 없이 `apps/api/src/main/resources/application.yml`의 `crawler.cafe24`에 항목만 추가.
-- **그 밖**: `SiteCrawler`를 구현하고 `CrawlerRegistry`에 등록. 파서는 네트워크와 분리해 고정 HTML로 테스트한다
+- **그 밖**: `SiteCrawler`를 구현하고 (`FigureFarmCrawler`가 Cafe24가 아닌 쇼핑몰의 예) `CrawlerRegistry`에 등록. 파서는 네트워크와 분리해 고정 HTML로 테스트한다
   (`AnimateKoreaParserTest` 참고).
 
 ## API

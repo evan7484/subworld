@@ -28,10 +28,12 @@ public final class TextKeys {
 	 * @param key {@link #normalize} 결과
 	 */
 	public static boolean containsWords(String text, String key) {
-		if (text == null || key.isEmpty()) {
-			return false;
-		}
-		String nfkc = Normalizer.normalize(text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
+		return words(text).contains(key);
+	}
+
+	/** 같은 text를 여러 key와 비교할 때 정규화를 한 번만 하도록 미리 만들어 두는 형태. */
+	public static Words words(String text) {
+		String nfkc = Normalizer.normalize(text == null ? "" : text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
 		StringBuilder joined = new StringBuilder(nfkc.length());
 		BitSet wordStarts = new BitSet();
 		BitSet wordEnds = new BitSet();
@@ -52,11 +54,21 @@ public final class TextKeys {
 			}
 		}
 		wordEnds.set(joined.length());
-		for (int at = joined.indexOf(key); at >= 0; at = joined.indexOf(key, at + 1)) {
-			if (wordStarts.get(at) && wordEnds.get(at + key.length())) {
-				return true;
+		return new Words(joined.toString(), wordStarts, wordEnds);
+	}
+
+	public record Words(String joined, BitSet wordStarts, BitSet wordEnds) {
+
+		public boolean contains(String key) {
+			if (key.isEmpty()) {
+				return false;
 			}
+			for (int at = joined.indexOf(key); at >= 0; at = joined.indexOf(key, at + 1)) {
+				if (wordStarts.get(at) && wordEnds.get(at + key.length())) {
+					return true;
+				}
+			}
+			return false;
 		}
-		return false;
 	}
 }
