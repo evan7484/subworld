@@ -23,7 +23,7 @@ async function WorkContent({ params, searchParams }: PageProps<"/works/[id]">) {
 
   return (
     <>
-      <title>{`${work.title} 굿즈 모아보기 | 서브컬쳐 월드`}</title>
+      <title>{`${work.title} 굿즈 모아보기 | 서브월드`}</title>
       <PageHead>
         <PageTitle>{work.title}</PageTitle>
         <PageMeta>여러 쇼핑몰에서 모은 상품 {formatCount(work.productCount)}개</PageMeta>

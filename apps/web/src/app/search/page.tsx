@@ -27,7 +27,7 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searc
 
   return (
     <>
-      <title>{`"${q}" 검색 결과 | 서브컬쳐 월드`}</title>
+      <title>{`"${q}" 검색 결과 | 서브월드`}</title>
       <PageHead>
         <PageTitle>“{q}” 검색 결과</PageTitle>
       </PageHead>

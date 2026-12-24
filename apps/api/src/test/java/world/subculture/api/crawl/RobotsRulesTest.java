@@ -18,7 +18,7 @@ class RobotsRulesTest {
 
 				User-agent: Googlebot
 				Disallow: /
-				""", "SubcultureWorldBot");
+				""", "SubworldBot");
 
 		assertThat(rules.isAllowed("/goods/goods_list.php?brandCd=1")).isTrue();
 		assertThat(rules.isAllowed("/goods/private/x")).isFalse();
@@ -33,16 +33,16 @@ class RobotsRulesTest {
 				User-agent: *
 				Allow: /
 
-				User-agent: SubcultureWorldBot
+				User-agent: SubworldBot
 				Disallow: /
-				""", "SubcultureWorldBot");
+				""", "SubworldBot");
 
 		assertThat(rules.isAllowed("/anything")).isFalse();
 	}
 
 	@Test
 	void emptyDisallowMeansAllowAll() {
-		RobotsRules rules = RobotsRules.parse("User-agent: *\nDisallow:\n", "SubcultureWorldBot");
+		RobotsRules rules = RobotsRules.parse("User-agent: *\nDisallow:\n", "SubworldBot");
 
 		assertThat(rules.isAllowed("/x")).isTrue();
 	}

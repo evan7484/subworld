@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import world.subculture.api.catalog.ProductType;
 
 @ConfigurationProperties("crawler")
-public record CrawlProperties(@DefaultValue("SubcultureWorldBot/0.1") String userAgent,
+public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 		@DefaultValue("1500") long delayMs, @DefaultValue("20000") int timeoutMs,
 		@DefaultValue("false") boolean runOnStartup, @DefaultValue("0 0 4 * * *") String cron,
 		@DefaultValue("") String adminToken, @DefaultValue("300") long apiDelayMs, @DefaultValue Animate animate,

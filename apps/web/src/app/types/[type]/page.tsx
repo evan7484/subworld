@@ -19,7 +19,7 @@ async function TypeContent({ params, searchParams }: PageProps<"/types/[type]">)
 
   return (
     <>
-      <title>{`${TYPE_LABEL[type]} 모아보기 | 서브컬쳐 월드`}</title>
+      <title>{`${TYPE_LABEL[type]} 모아보기 | 서브월드`}</title>
       <PageHead>
         <PageTitle>{TYPE_LABEL[type]}</PageTitle>
       </PageHead>

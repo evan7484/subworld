@@ -14,7 +14,7 @@ const plex = IBM_Plex_Sans_KR({
 });
 
 export const metadata: Metadata = {
-  title: { default: "서브컬쳐 월드", template: "%s | 서브컬쳐 월드" },
+  title: { default: "서브월드", template: "%s | 서브월드" },
   description: "애니 굿즈, 피규어, CD, LP를 작품별·종류별로 모아 보고 판매하는 쇼핑몰로 바로 이동하세요.",
 };
 

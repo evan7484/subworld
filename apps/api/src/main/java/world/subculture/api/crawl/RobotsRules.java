@@ -24,7 +24,7 @@ public final class RobotsRules {
 	}
 
 	/**
-	 * @param userAgentToken 제품 토큰 (예: "SubcultureWorldBot"). 이 이름의 그룹이 있으면 그것을, 없으면 "*" 그룹을 쓴다
+	 * @param userAgentToken 제품 토큰 (예: "SubworldBot"). 이 이름의 그룹이 있으면 그것을, 없으면 "*" 그룹을 쓴다
 	 */
 	public static RobotsRules parse(String robotsTxt, String userAgentToken) {
 		String token = userAgentToken.toLowerCase(Locale.ROOT);

@@ -93,7 +93,7 @@ export default function SiteHeader() {
   return (
     <Bar>
       <Inner>
-        <Logo href="/">서브컬쳐 월드</Logo>
+        <Logo href="/">서브월드</Logo>
         <Nav aria-label="주요 메뉴">
           <Link href="/works">작품별</Link>
           {NAV_TYPES.map((type) => (
