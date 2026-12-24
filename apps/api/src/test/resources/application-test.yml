@@ -7,3 +7,7 @@ spring:
 crawler:
   run-on-startup: false
   admin-token: test-token
+nendoroid:
+  sync-with-crawl: false
+internal:
+  api-token: test-internal

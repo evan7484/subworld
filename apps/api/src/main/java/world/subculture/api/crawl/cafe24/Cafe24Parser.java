@@ -17,6 +17,8 @@ import world.subculture.api.crawl.TypeClassifier;
 /** Cafe24 쇼핑몰 공통 마크업 파서. 스킨마다 세부 구조가 달라 느슨하게 읽는다. */
 final class Cafe24Parser {
 
+	private static final Pattern PRODUCT_NO = Pattern.compile("product_no=(\\d+)");
+
 	private static final Pattern WON = Pattern.compile("([0-9][0-9,]*)\\s*원");
 
 	private Cafe24Parser() {
@@ -28,7 +30,8 @@ final class Cafe24Parser {
 	static Map<String, String> parseWorkCategories(Document home, String selector) {
 		Map<String, String> categories = new LinkedHashMap<>();
 		for (Element a : home.select(selector)) {
-			String name = a.text().strip();
+			// 메뉴에 "귀멸의칼날 (129)"처럼 상품 수가 붙는 스킨이 있다.
+			String name = a.text().replaceFirst("\\s*\\(\\d+\\)\\s*$", "").strip();
 			String href = a.attr("href");
 			if (!name.isEmpty() && href.startsWith("/")) {
 				categories.putIfAbsent(href, name);
@@ -45,8 +48,8 @@ final class Cafe24Parser {
 	static List<CrawledProduct> parseList(Document page, String baseUrl, ProductType defaultType, String workTitle,
 			Pattern workTitlePattern, boolean requireWork) {
 		List<CrawledProduct> items = new ArrayList<>();
-		for (Element li : page.select("li[id^=anchorBoxId_]")) {
-			String externalId = li.id().substring("anchorBoxId_".length());
+		for (Element li : productItems(page)) {
+			String externalId = externalId(li);
 			String title = title(li);
 			if (externalId.isEmpty() || title.isEmpty()) {
 				continue;
@@ -70,13 +73,31 @@ final class Cafe24Parser {
 		return items;
 	}
 
+	/** 요즘 스킨은 상품마다 id="anchorBoxId_번호"가 붙는다. 옛 스킨은 표식이 없어 목록 모듈의 직계 항목을 본다. */
+	private static List<Element> productItems(Document page) {
+		List<Element> marked = page.select("li[id^=anchorBoxId_]");
+		return marked.isEmpty() ? page.select(".xans-product-listnormal > ul > li") : marked;
+	}
+
+	private static String externalId(Element li) {
+		if (li.id().startsWith("anchorBoxId_")) {
+			return li.id().substring("anchorBoxId_".length());
+		}
+		Element link = li.selectFirst("a[href*=product_no=]");
+		if (link == null) {
+			return "";
+		}
+		Matcher m = PRODUCT_NO.matcher(link.attr("href"));
+		return m.find() ? m.group(1) : "";
+	}
+
 	/** 썸네일 영역에는 "좋아요" 같은 아이콘 이미지도 섞여 있어, 상품 이미지 표식이 있는 것을 먼저 고른다. */
 	private static Element productImage(Element li) {
 		Element img = li.selectFirst("img[id^=eListPrdImage]");
 		if (img == null) {
 			img = li.selectFirst("img[src*=/web/product/], img[ec-data-src*=/web/product/]");
 		}
-		return img != null ? img : li.selectFirst(".thumbnail a > img, .prdImg a > img");
+		return img != null ? img : li.selectFirst(".thumbnail a > img, .prdImg a > img, a.prdImg > img");
 	}
 
 	/** 상품명 요소에서 숨김 처리된 "상품명 :" 라벨을 뺀 텍스트. */

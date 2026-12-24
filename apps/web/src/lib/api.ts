@@ -1,4 +1,16 @@
-import type { Page, ProductItem, ProductType, SortValue, TypeCount, WorkDetail, WorkSummary } from "./types";
+import type {
+  NendoroidDetail,
+  NendoroidItem,
+  Page,
+  ProductDetail,
+  ProductItem,
+  ProductType,
+  ReleaseMonth,
+  SortValue,
+  TypeCount,
+  WorkDetail,
+  WorkSummary,
+} from "./types";
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
 
@@ -38,9 +50,44 @@ export function fetchProducts(params: {
   workId?: number;
   type?: ProductType;
   q?: string;
-  sort?: SortValue;
+  /** "2027-07" 형식 */
+  releaseMonth?: string;
+  /** 최근 30일 안에 가격이 내린 상품만 */
+  dropped?: boolean;
+  sort?: SortValue | "price_changed";
   page?: number;
   size?: number;
 }) {
-  return getOrThrow<Page<ProductItem>>("/api/products", params);
+  const { dropped, ...rest } = params;
+  return getOrThrow<Page<ProductItem>>("/api/products", { ...rest, dropped: dropped ? "true" : undefined });
+}
+
+export function fetchProduct(id: number) {
+  return get<ProductDetail>(`/api/products/${id}`);
+}
+
+/** 발매 월별 상품 수. from("2027-01")을 생략하면 이번 달부터. */
+export function fetchReleaseMonths(from?: string) {
+  return getOrThrow<ReleaseMonth[]>("/api/releases", { from });
+}
+
+export function fetchNendoroids(params: {
+  q?: string;
+  workId?: number;
+  missingKo?: boolean;
+  sort?: "number_desc" | "number_asc";
+  page?: number;
+  size?: number;
+}) {
+  const { missingKo, ...rest } = params;
+  return getOrThrow<Page<NendoroidItem>>("/api/nendoroids", { ...rest, missingKo: missingKo ? "true" : undefined });
+}
+
+export function fetchNendoroid(number: string) {
+  return get<NendoroidDetail>(`/api/nendoroids/${encodeURIComponent(number)}`);
+}
+
+/** 작품별 넨도로이드 수. 수집률의 분모로 쓴다. */
+export function fetchNendoroidSeries() {
+  return getOrThrow<{ series: string; total: number }[]>("/api/nendoroids/series");
 }

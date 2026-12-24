@@ -55,4 +55,27 @@ class Cafe24ParserTest {
 		assertThat(items).extracting(CrawledProduct::workTitle, CrawledProduct::title)
 			.containsExactly(tuple("에반게리온 신극장판", "FIGURIZMα 아스카"), tuple(null, "[예약상품/27년 7월][로켓보이] 오리지널 바니 1/6"));
 	}
+
+	@Test
+	void readsOldSkinWithoutAnchorIdsAndStripsMenuCounts() {
+		Document page = Jsoup.parse("""
+				<ul class="subCategory"><li><a href="/product/list.html?cate_no=196">귀멸의칼날 <span>(129)</span></a></li></ul>
+				<div class="xans-element- xans-product xans-product-listnormal"><ul>
+				<li class="xans-record-">
+				  <a href="/product/detail.html?product_no=26944&cate_no=196&display_group=1" class="prdImg"><img src="//www.shop.example/web/product/medium/a.jpg"/></a>
+				  <a href="/product/detail.html?product_no=26944&cate_no=196&display_group=1" class="name"><span>[예약판매] 귀멸의칼날 아카자 크레넬 4106</span></a>
+				  <ul class="xans-element- xans-product xans-product-listitem">
+				    <li class=" xans-record-"><strong class="title "><span>판매가</span><span>:</span></strong> <span>62,400원</span></li>
+				    <li class=" xans-record-"><strong class="title "><span>제조사</span><span>:</span></strong> <span>Claynel</span></li>
+				  </ul>
+				</li></ul></div>
+				""", BASE);
+
+		assertThat(Cafe24Parser.parseWorkCategories(page, "ul.subCategory > li > a"))
+			.containsExactly(Map.entry("/product/list.html?cate_no=196", "귀멸의칼날"));
+		assertThat(Cafe24Parser.parseList(page, BASE, ProductType.FIGURE, "귀멸의칼날", null, false))
+			.containsExactly(new CrawledProduct("26944", "[예약판매] 귀멸의칼날 아카자 크레넬 4106", ProductType.FIGURE, null, 62400,
+					"https://www.shop.example/web/product/medium/a.jpg", BASE + "/product/detail.html?product_no=26944",
+					"귀멸의칼날", false));
+	}
 }

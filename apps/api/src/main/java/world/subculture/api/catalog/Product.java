@@ -23,7 +23,10 @@ import jakarta.persistence.UniqueConstraint;
 		indexes = {
 				@Index(name = "idx_product_work_type", columnList = "work_id, type"),
 				@Index(name = "idx_product_type", columnList = "type"),
-				@Index(name = "idx_product_last_seen", columnList = "last_seen_at") })
+				@Index(name = "idx_product_last_seen", columnList = "last_seen_at"),
+				@Index(name = "idx_product_nendoroid", columnList = "nendoroid_number"),
+				@Index(name = "idx_product_release_month", columnList = "release_month"),
+				@Index(name = "idx_product_price_changed", columnList = "price_changed_at") })
 public class Product {
 
 	@Id
@@ -50,12 +53,26 @@ public class Product {
 	/** 원화 가격. 가격을 못 읽었으면 null. */
 	private Integer price;
 
+	/** 가격이 마지막으로 바뀌기 직전의 가격. 바뀐 적이 없으면 null. */
+	@Column(name = "previous_price")
+	private Integer previousPrice;
+
+	@Column(name = "price_changed_at")
+	private Instant priceChangedAt;
+
+	/** 상품명에서 읽은 발매(입고) 예정 월, "2027-07" 형식. 정렬과 범위 비교가 문자열로 된다. */
+	@Column(name = "release_month", length = 7)
+	private String releaseMonth;
+
+	/** 상품명에 예약 표시가 있는지. 예전에 수집한 행은 null이다. */
+	private Boolean preorder;
+
+	/** 상품명에서 읽은 넨도로이드 번호 ("407", "167b"). 넨도로이드가 아니면 null. */
+	@Column(name = "nendoroid_number", length = 10)
+	private String nendoroidNumber;
+
 	@Column(name = "image_url", length = 1000)
 	private String imageUrl;
-
-	/** 실제 판매처 이름. 여러 판매처를 묶어 주는 소스(네이버쇼핑)에서만 채운다. */
-	@Column(length = 100)
-	private String seller;
 
 	@Column(name = "product_url", nullable = false, length = 1000)
 	private String productUrl;
@@ -80,17 +97,38 @@ public class Product {
 		this.lastSeenAt = now;
 	}
 
-	public void update(String title, ProductType type, String subCategory, Integer price, String imageUrl,
-			String productUrl, String seller, Work work, Instant now) {
-		this.seller = seller;
+	/** @return 가격 기록을 새로 남겨야 하면 true (가격을 처음 읽었거나 지난 수집과 달라졌을 때) */
+	public boolean update(String title, ProductType type, String subCategory, Integer price, String imageUrl,
+			String productUrl, Work work, ReleaseInfo release, Instant now) {
+		boolean priceChanged = price != null && !price.equals(this.price);
+		if (priceChanged && this.price != null) {
+			this.previousPrice = this.price;
+			this.priceChangedAt = now;
+		}
+		applyRelease(release);
 		this.title = title;
 		this.type = type;
 		this.subCategory = subCategory;
-		this.price = price;
+		// 이번에 가격을 못 읽었으면 마지막으로 확인한 가격을 남겨 둔다.
+		this.price = price != null ? price : this.price;
 		this.imageUrl = imageUrl;
 		this.productUrl = productUrl;
 		this.work = work;
 		this.lastSeenAt = now;
+		return priceChanged;
+	}
+
+	public void applyRelease(ReleaseInfo release) {
+		this.releaseMonth = release.month() != null ? release.month().toString() : null;
+		this.preorder = release.preorder();
+	}
+
+	public void setNendoroidNumber(String nendoroidNumber) {
+		this.nendoroidNumber = nendoroidNumber;
+	}
+
+	public String getNendoroidNumber() {
+		return nendoroidNumber;
 	}
 
 	public void setWork(Work work) {
@@ -129,10 +167,6 @@ public class Product {
 		return imageUrl;
 	}
 
-	public String getSeller() {
-		return seller;
-	}
-
 	public String getProductUrl() {
 		return productUrl;
 	}
@@ -147,5 +181,21 @@ public class Product {
 
 	public Instant getLastSeenAt() {
 		return lastSeenAt;
+	}
+
+	public Integer getPreviousPrice() {
+		return previousPrice;
+	}
+
+	public Instant getPriceChangedAt() {
+		return priceChangedAt;
+	}
+
+	public String getReleaseMonth() {
+		return releaseMonth;
+	}
+
+	public boolean isPreorder() {
+		return Boolean.TRUE.equals(preorder);
 	}
 }

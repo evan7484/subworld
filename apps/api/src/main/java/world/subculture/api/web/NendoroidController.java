@@ -1,0 +1,192 @@
+package world.subculture.api.web;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import world.subculture.api.catalog.Product;
+import world.subculture.api.catalog.ProductRepository;
+import world.subculture.api.catalog.Work;
+import world.subculture.api.catalog.WorkRepository;
+import world.subculture.api.crawl.CrawlerRegistry;
+import world.subculture.api.nendoroid.Nendoroid;
+import world.subculture.api.nendoroid.NendoroidLinker;
+import world.subculture.api.nendoroid.NendoroidRepository;
+import world.subculture.api.nendoroid.NendoroidSyncService;
+import world.subculture.api.web.Dtos.SourceRef;
+import world.subculture.api.web.Dtos.WorkRef;
+
+/** 넨도로이드 도감 API. 읽기는 공개, 수집 실행과 한글 정보 수정은 관리자 토큰이 필요하다. */
+@RestController
+@RequestMapping("/api")
+public class NendoroidController {
+
+	private static final int MAX_PAGE_SIZE = 60;
+
+	private final NendoroidRepository nendoroids;
+
+	private final ProductRepository products;
+
+	private final WorkRepository works;
+
+	private final CrawlerRegistry registry;
+
+	private final NendoroidSyncService sync;
+
+	private final NendoroidLinker linker;
+
+	private final AdminGuard admin;
+
+	public NendoroidController(NendoroidRepository nendoroids, ProductRepository products, WorkRepository works,
+			CrawlerRegistry registry, NendoroidSyncService sync, NendoroidLinker linker, AdminGuard admin) {
+		this.nendoroids = nendoroids;
+		this.products = products;
+		this.works = works;
+		this.registry = registry;
+		this.sync = sync;
+		this.linker = linker;
+		this.admin = admin;
+	}
+
+	/** @param name 한글 이름이 있으면 한글, 없으면 일본어 */
+	public record NendoroidItem(String number, String name, String nameKo, String nameJa, String series,
+			WorkRef work, String imageUrl, Integer priceYen, String releaseMonth) {
+
+		public static NendoroidItem of(Nendoroid n) {
+			Work work = n.getWork();
+			return new NendoroidItem(n.getNumber(), n.getNameKo() != null ? n.getNameKo() : n.getNameJa(),
+					n.getNameKo(), n.getNameJa(), n.getSeriesKo() != null ? n.getSeriesKo() : n.getSeriesJa(),
+					work != null ? new WorkRef(work.getId(), work.getTitle()) : null, n.getImageUrl(),
+					n.getPriceYen(), n.getReleaseMonth());
+		}
+	}
+
+	/** 이 넨도로이드를 지금 파는 국내 쇼핑몰 상품. */
+	public record Offer(Long productId, String title, Integer price, String productUrl, SourceRef source,
+			boolean preorder) {
+	}
+
+	public record NendoroidDetail(NendoroidItem nendoroid, String seriesJa, String seriesKo, boolean koManual,
+			String rerelease, String sculptor, String officialUrl, List<Offer> offers) {
+	}
+
+	public record KoreanEdit(String nameKo, String seriesKo, Long workId) {
+	}
+
+	public record SeriesCount(String series, long total) {
+	}
+
+	/** 작품별 넨도로이드 수. */
+	@GetMapping("/nendoroids/series")
+	@Transactional(readOnly = true)
+	public List<SeriesCount> series() {
+		return nendoroids.seriesTotals().stream().map(s -> new SeriesCount(s.getSeries(), s.getTotal())).toList();
+	}
+
+	@GetMapping("/nendoroids")
+	@Transactional(readOnly = true)
+	public PageResponse<NendoroidItem> list(@RequestParam(required = false) String q,
+			@RequestParam(required = false) Long workId, @RequestParam(defaultValue = "false") boolean missingKo,
+			@RequestParam(defaultValue = "number_desc") String sort, @RequestParam(defaultValue = "1") int page,
+			@RequestParam(defaultValue = "48") int size) {
+		Sort order = switch (sort) {
+			case "number_desc" -> Sort.by(Sort.Order.desc("numberValue"), Sort.Order.desc("number"));
+			case "number_asc" -> Sort.by(Sort.Order.asc("numberValue"), Sort.Order.asc("number"));
+			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sort: number_desc|number_asc");
+		};
+		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+				order);
+		return PageResponse.of(nendoroids.search(likePattern(q), workId, missingKo, pageable), NendoroidItem::of);
+	}
+
+	@GetMapping("/nendoroids/{number}")
+	@Transactional(readOnly = true)
+	public NendoroidDetail detail(@PathVariable String number) {
+		return toDetail(find(number));
+	}
+
+	@PostMapping("/admin/nendoroids/sync")
+	public ResponseEntity<NendoroidSyncService.Status> startSync(
+			@RequestHeader(name = "X-Admin-Token", required = false) String token,
+			@RequestParam(defaultValue = "0") int limit) {
+		admin.authorize(token);
+		boolean started = sync.start(limit);
+		return ResponseEntity.status(started ? HttpStatus.ACCEPTED : HttpStatus.CONFLICT).body(sync.status());
+	}
+
+	@GetMapping("/admin/nendoroids/status")
+	public NendoroidSyncService.Status status(@RequestHeader(name = "X-Admin-Token", required = false) String token) {
+		admin.authorize(token);
+		return sync.status();
+	}
+
+	/** 쇼핑몰 상품명으로 한글 이름을 다시 맞춘다 (수집 없이). */
+	@PostMapping("/admin/nendoroids/relink")
+	public Map<String, Integer> relink(@RequestHeader(name = "X-Admin-Token", required = false) String token) {
+		admin.authorize(token);
+		return Map.of("changed", linker.relink());
+	}
+
+	/** 한글 이름·작품을 직접 적는다. 이후 자동 매칭이 덮어쓰지 않는다. */
+	@PatchMapping("/admin/nendoroids/{number}")
+	@Transactional
+	public NendoroidDetail edit(@RequestHeader(name = "X-Admin-Token", required = false) String token,
+			@PathVariable String number, @RequestBody KoreanEdit edit) {
+		admin.authorize(token);
+		Nendoroid nendoroid = find(number);
+		Work work = edit.workId() == null ? null
+				: works.findById(edit.workId())
+					.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 작품"));
+		String seriesKo = blankToNull(edit.seriesKo());
+		nendoroid.editKorean(blankToNull(edit.nameKo()), seriesKo != null ? seriesKo : work != null ? work.getTitle() : null,
+				work);
+		return toDetail(nendoroid);
+	}
+
+	private Nendoroid find(String number) {
+		return nendoroids.findByNumber(number.toLowerCase(Locale.ROOT))
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	private NendoroidDetail toDetail(Nendoroid n) {
+		List<Offer> offers = products.findByNendoroidNumberOrderByPriceAsc(n.getNumber())
+			.stream()
+			.map(this::toOffer)
+			.toList();
+		return new NendoroidDetail(NendoroidItem.of(n), n.getSeriesJa(), n.getSeriesKo(), n.isKoManual(),
+				n.getRerelease(), n.getSculptor(), n.getOfficialUrl(), offers);
+	}
+
+	private Offer toOffer(Product p) {
+		return new Offer(p.getId(), p.getTitle(), p.getPrice(), p.getProductUrl(),
+				new SourceRef(p.getSource(), registry.displayName(p.getSource())), p.isPreorder());
+	}
+
+	private static String blankToNull(String s) {
+		return s == null || s.isBlank() ? null : s.strip();
+	}
+
+	private static String likePattern(String q) {
+		if (q == null) {
+			return null;
+		}
+		String cleaned = q.replace("%", " ").replace("_", " ").strip().toLowerCase(Locale.ROOT);
+		return cleaned.isEmpty() ? null : "%" + cleaned + "%";
+	}
+}

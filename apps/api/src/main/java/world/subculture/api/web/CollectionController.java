@@ -1,0 +1,206 @@
+package world.subculture.api.web;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import world.subculture.api.collection.AppUser;
+import world.subculture.api.collection.AppUserRepository;
+import world.subculture.api.collection.NendoroidRecord;
+import world.subculture.api.collection.NendoroidRecord.Status;
+import world.subculture.api.collection.NendoroidRecordRepository;
+import world.subculture.api.nendoroid.Nendoroid;
+import world.subculture.api.nendoroid.NendoroidRepository;
+import world.subculture.api.web.NendoroidController.NendoroidItem;
+
+/**
+ * 사용자별 넨도로이드 기록. 웹 서버만 부르는 내부 API다: 로그인은 웹(Next.js)이 처리하고, 확인된 사용자 ID를 경로에
+ * 실어 보낸다. 그래서 모든 요청에 X-Internal-Token이 있어야 하고, 이 경로는 외부에 노출하면 안 된다.
+ */
+@RestController
+@RequestMapping("/api/internal")
+public class CollectionController {
+
+	private static final int MAX_PAGE_SIZE = 60;
+
+	private final String internalToken;
+
+	private final AppUserRepository users;
+
+	private final NendoroidRecordRepository records;
+
+	private final NendoroidRepository nendoroids;
+
+	public CollectionController(@Value("${internal.api-token:}") String internalToken, AppUserRepository users,
+			NendoroidRecordRepository records, NendoroidRepository nendoroids) {
+		this.internalToken = internalToken;
+		this.users = users;
+		this.records = records;
+		this.nendoroids = nendoroids;
+	}
+
+	public record Login(String provider, String providerId, String nickname) {
+	}
+
+	public record UserRef(Long id, String nickname) {
+	}
+
+	/** @param pricePaid 개당 구매가(원) */
+	public record RecordEdit(Status status, Integer quantity, Integer pricePaid, LocalDate purchasedOn, String memo) {
+	}
+
+	public record RecordItem(NendoroidItem nendoroid, Status status, int quantity, Integer pricePaid,
+			LocalDate purchasedOn, String memo, Instant updatedAt) {
+
+		static RecordItem of(NendoroidRecord r) {
+			return new RecordItem(NendoroidItem.of(r.getNendoroid()), r.getStatus(), r.getQuantity(), r.getPricePaid(),
+					r.getPurchasedOn(), r.getMemo(), r.getUpdatedAt());
+		}
+	}
+
+	public record SeriesProgress(String series, long owned, long total) {
+	}
+
+	/**
+	 * @param ownedKinds 보유한 종류 수
+	 * @param ownedQuantity 보유 수량 합 (같은 것을 여러 개 가진 경우 포함)
+	 * @param totalSpent 보유분의 구매가 × 수량 합. 구매가를 적지 않은 기록은 빠진다
+	 */
+	public record Stats(long ownedKinds, long ownedQuantity, long wish, long preorder, long totalSpent,
+			long catalogSize, List<SeriesProgress> series) {
+	}
+
+	/** 모든 요청에 앞서 내부 토큰을 확인한다. */
+	@ModelAttribute
+	void authorize(@RequestHeader(name = "X-Internal-Token", required = false) String token) {
+		if (internalToken == null || internalToken.isBlank()) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내부 API가 비활성화됨 (internal.api-token 미설정)");
+		}
+		if (token == null || !MessageDigest.isEqual(internalToken.getBytes(StandardCharsets.UTF_8),
+				token.getBytes(StandardCharsets.UTF_8))) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+		}
+	}
+
+	/** 로그인한 사용자를 찾거나 만든다. */
+	@PostMapping("/users")
+	@Transactional
+	public UserRef login(@RequestBody Login login) {
+		if (login.provider() == null || !login.provider().matches("[a-z]{2,20}") || login.providerId() == null
+				|| login.providerId().isBlank() || login.providerId().length() > 100) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "provider, providerId");
+		}
+		AppUser user = users.findByProviderAndProviderId(login.provider(), login.providerId())
+			.orElseGet(() -> new AppUser(login.provider(), login.providerId(), Instant.now()));
+		String nickname = login.nickname() == null || login.nickname().isBlank() ? null : login.nickname().strip();
+		user.setNickname(nickname != null && nickname.length() > 100 ? nickname.substring(0, 100) : nickname);
+		user = users.save(user);
+		return new UserRef(user.getId(), user.getNickname());
+	}
+
+	@GetMapping("/users/{userId}/records")
+	@Transactional(readOnly = true)
+	public PageResponse<RecordItem> list(@PathVariable Long userId, @RequestParam(required = false) Status status,
+			@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "48") int size) {
+		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+				Sort.by(Sort.Order.desc("nendoroid.numberValue"), Sort.Order.desc("nendoroid.number")));
+		return PageResponse.of(records.findByUser(userId, status, pageable), RecordItem::of);
+	}
+
+	/** 목록 화면의 표시용: 주어진 번호들 중 기록이 있는 것의 상태. */
+	@GetMapping("/users/{userId}/records/status")
+	@Transactional(readOnly = true)
+	public Map<String, Status> statuses(@PathVariable Long userId, @RequestParam String numbers) {
+		List<String> list = Arrays.stream(numbers.split(",")).map(String::strip).filter(s -> !s.isEmpty()).limit(100).toList();
+		if (list.isEmpty()) {
+			return Map.of();
+		}
+		return records.findStatuses(userId, list)
+			.stream()
+			.collect(Collectors.toMap(NendoroidRecordRepository.NumberStatus::getNumber,
+					NendoroidRecordRepository.NumberStatus::getStatus));
+	}
+
+	@GetMapping("/users/{userId}/records/{number}")
+	@Transactional(readOnly = true)
+	public RecordItem one(@PathVariable Long userId, @PathVariable String number) {
+		return records.findOne(userId, number.toLowerCase(Locale.ROOT))
+			.map(RecordItem::of)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	@PutMapping("/users/{userId}/records/{number}")
+	@Transactional
+	public RecordItem save(@PathVariable Long userId, @PathVariable String number, @RequestBody RecordEdit edit) {
+		int quantity = edit.quantity() == null ? 1 : edit.quantity();
+		String memo = edit.memo() == null || edit.memo().isBlank() ? null : edit.memo().strip();
+		if (edit.status() == null || quantity < 1 || quantity > 99
+				|| (edit.pricePaid() != null && (edit.pricePaid() < 0 || edit.pricePaid() > 100_000_000))
+				|| (memo != null && memo.length() > 500)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"status 필수, quantity 1~99, pricePaid 0~1억, memo 500자 이하");
+		}
+		String key = number.toLowerCase(Locale.ROOT);
+		NendoroidRecord record = records.findOne(userId, key).orElseGet(() -> {
+			AppUser user = users.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			Nendoroid nendoroid = nendoroids.findByNumber(key)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			return new NendoroidRecord(user, nendoroid);
+		});
+		record.update(edit.status(), quantity, edit.pricePaid(), edit.purchasedOn(), memo, Instant.now());
+		return RecordItem.of(records.save(record));
+	}
+
+	@DeleteMapping("/users/{userId}/records/{number}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Transactional
+	public void delete(@PathVariable Long userId, @PathVariable String number) {
+		records.findOne(userId, number.toLowerCase(Locale.ROOT)).ifPresent(records::delete);
+	}
+
+	@GetMapping("/users/{userId}/stats")
+	@Transactional(readOnly = true)
+	public Stats stats(@PathVariable Long userId) {
+		Map<Status, NendoroidRecordRepository.StatusTotal> totals = records.totalsByStatus(userId)
+			.stream()
+			.collect(Collectors.toMap(NendoroidRecordRepository.StatusTotal::getStatus, t -> t));
+		NendoroidRecordRepository.StatusTotal owned = totals.get(Status.OWNED);
+		List<SeriesProgress> series = records.ownedBySeries(userId, PageRequest.of(0, 10))
+			.stream()
+			.map(s -> new SeriesProgress(s.getSeries(), s.getOwned(), nendoroids.countBySeries(s.getSeries())))
+			.toList();
+		return new Stats(owned != null ? owned.getKinds() : 0, owned != null ? owned.getQuantity() : 0,
+				kinds(totals, Status.WISH), kinds(totals, Status.PREORDER), owned != null ? owned.getSpent() : 0,
+				nendoroids.count(), series);
+	}
+
+	private static long kinds(Map<Status, NendoroidRecordRepository.StatusTotal> totals, Status status) {
+		NendoroidRecordRepository.StatusTotal total = totals.get(status);
+		return total != null ? total.getKinds() : 0;
+	}
+}

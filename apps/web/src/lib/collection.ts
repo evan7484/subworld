@@ -1,0 +1,52 @@
+import type { NendoroidRecord, Page, RecordStatus } from "./types";
+
+/**
+ * 계정에 백업한 기록의 API. 기록의 원본은 브라우저에 있고(records-store.ts), 로그인한 사용자만 여기에 올린다. Spring의 /api/internal/** 은 로그인 검사를 하지 않고 내부 토큰만 본다.
+ * 그래서 여기 함수에 넘기는 userId는 반드시 getSession()으로 확인한 값이어야 한다.
+ */
+const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
+
+async function call(path: string, init: RequestInit = {}): Promise<Response> {
+  const token = process.env.INTERNAL_API_TOKEN;
+  if (!token) throw new Error("INTERNAL_API_TOKEN이 설정되지 않았습니다");
+  return fetch(new URL(`/api/internal${path}`, API_BASE_URL), {
+    ...init,
+    headers: { "X-Internal-Token": token, "Content-Type": "application/json", ...init.headers },
+  });
+}
+
+async function json<T>(res: Response, what: string): Promise<T> {
+  if (!res.ok) throw new Error(`${what} 실패 ${res.status}`);
+  return (await res.json()) as T;
+}
+
+export async function upsertUser(provider: string, providerId: string, nickname: string | null) {
+  const res = await call("/users", { method: "POST", body: JSON.stringify({ provider, providerId, nickname }) });
+  return json<{ id: number; nickname: string | null }>(res, "사용자 등록");
+}
+
+export async function fetchRecords(userId: number, params: { status?: RecordStatus; page?: number; size?: number }) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) if (value !== undefined) query.set(key, String(value));
+  return json<Page<NendoroidRecord>>(await call(`/users/${userId}/records?${query}`), "기록 목록");
+}
+
+export interface RecordEdit {
+  status: RecordStatus;
+  quantity: number;
+  pricePaid: number | null;
+  purchasedOn: string | null;
+  memo: string | null;
+}
+
+export async function saveRecord(userId: number, number: string, edit: RecordEdit): Promise<boolean> {
+  const res = await call(`/users/${userId}/records/${encodeURIComponent(number)}`, {
+    method: "PUT",
+    body: JSON.stringify(edit),
+  });
+  return res.ok;
+}
+
+export async function deleteRecord(userId: number, number: string): Promise<void> {
+  await call(`/users/${userId}/records/${encodeURIComponent(number)}`, { method: "DELETE" });
+}

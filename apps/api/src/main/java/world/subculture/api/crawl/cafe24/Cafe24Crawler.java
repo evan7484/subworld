@@ -62,7 +62,8 @@ public class Cafe24Crawler implements SiteCrawler {
 	private List<Category> discoverWorkCategories() {
 		Map<String, String> found;
 		try {
-			found = Cafe24Parser.parseWorkCategories(fetcher.get(shop.baseUrl() + "/"), shop.workCategorySelector());
+			found = Cafe24Parser.parseWorkCategories(fetcher.get(shop.baseUrl() + shop.workCategoryPage()),
+					shop.workCategorySelector());
 		}
 		catch (IOException e) {
 			log.warn("[{}] 작품별 카테고리 목록 실패: {}", id(), e.toString());

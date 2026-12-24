@@ -1,0 +1,75 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { NendoroidHeader, OfferList, RecordPanel } from "@/components/NendoroidViews";
+import UsedMarketLinks from "@/components/UsedMarketLinks";
+import { Main, Notice, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
+import { fetchNendoroid } from "@/lib/api";
+import { formatMonth, formatYen, nendoroidNumberLabel } from "@/lib/format";
+
+async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]">, "params">) {
+  const number = decodeURIComponent((await params).number).toLowerCase();
+  if (!/^[0-9a-z-]{1,10}$/.test(number)) notFound();
+  const detail = await fetchNendoroid(number);
+  if (!detail) notFound();
+  const n = detail.nendoroid;
+  const label = nendoroidNumberLabel(n.number);
+
+  const facts: { term: string; value: React.ReactNode }[] = [];
+  if (n.series) {
+    facts.push({
+      term: "작품",
+      value: n.work ? <Link href={`/works/${n.work.id}`}>{n.series}</Link> : <span lang={detail.seriesKo ? undefined : "ja"}>{n.series}</span>,
+    });
+  }
+  if (n.priceYen !== null) facts.push({ term: "일본 정가", value: formatYen(n.priceYen) });
+  if (n.releaseMonth) facts.push({ term: "첫 발매", value: formatMonth(n.releaseMonth) });
+  if (detail.rerelease) facts.push({ term: "재판", value: <span lang="ja">{detail.rerelease}</span> });
+  if (detail.sculptor) facts.push({ term: "원형", value: <span lang="ja">{detail.sculptor}</span> });
+  facts.push({
+    term: "공식 페이지",
+    value: (
+      <a href={detail.officialUrl} target="_blank" rel="noopener noreferrer nofollow">
+        굿스마일컴퍼니 ↗
+      </a>
+    ),
+  });
+
+  return (
+    <>
+      <title>{`넨도로이드 ${label} ${n.name} | 서브월드`}</title>
+      <NendoroidHeader numberLabel={label} name={n.name} nameJa={n.nameKo ? n.nameJa : null} imageUrl={n.imageUrl} facts={facts}>
+        <div style={{ marginTop: 24 }}>
+          <UsedMarketLinks query={`넨도로이드 ${n.nameKo ?? n.number}`} />
+        </div>
+      </NendoroidHeader>
+      <Section id="record">
+        <SectionHead>
+          <SectionTitle>내 기록</SectionTitle>
+          <Link href="/nendoroids/mine">내 넨도 전체 보기</Link>
+        </SectionHead>
+        <RecordPanel item={n} />
+      </Section>
+      <Section>
+        <SectionHead>
+          <SectionTitle>국내 판매처</SectionTitle>
+        </SectionHead>
+        {detail.offers.length > 0 ? (
+          <OfferList offers={detail.offers} />
+        ) : (
+          <Notice>지금 수집 중인 쇼핑몰에는 이 넨도로이드를 파는 곳이 없습니다. 위의 중고 장터 링크로 찾아보세요.</Notice>
+        )}
+      </Section>
+    </>
+  );
+}
+
+export default function NendoroidPage({ params }: PageProps<"/nendoroids/[number]">) {
+  return (
+    <Main>
+      <Suspense fallback={<Skeleton $height={480} style={{ marginTop: 48 }} />}>
+        <NendoroidContent params={params} />
+      </Suspense>
+    </Main>
+  );
+}

@@ -1,7 +1,5 @@
 package world.subculture.api.web;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.List;
 import java.util.Map;
 
@@ -15,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import world.subculture.api.crawl.CrawlProperties;
 import world.subculture.api.crawl.CrawlRun;
 import world.subculture.api.crawl.CrawlRunRepository;
 import world.subculture.api.crawl.CrawlService;
@@ -29,19 +26,19 @@ public class AdminCrawlController {
 
 	private final CrawlRunRepository runs;
 
-	private final CrawlProperties properties;
+	private final AdminGuard admin;
 
-	public AdminCrawlController(CrawlService crawlService, CrawlRunRepository runs, CrawlProperties properties) {
+	public AdminCrawlController(CrawlService crawlService, CrawlRunRepository runs, AdminGuard admin) {
 		this.crawlService = crawlService;
 		this.runs = runs;
-		this.properties = properties;
+		this.admin = admin;
 	}
 
 	@PostMapping
 	public ResponseEntity<Map<String, Object>> start(
 			@RequestHeader(name = "X-Admin-Token", required = false) String token,
 			@RequestParam(required = false) String source) {
-		authorize(token);
+		admin.authorize(token);
 		boolean started;
 		try {
 			started = crawlService.start(source);
@@ -55,19 +52,8 @@ public class AdminCrawlController {
 
 	@GetMapping("/runs")
 	public Map<String, Object> runs(@RequestHeader(name = "X-Admin-Token", required = false) String token) {
-		authorize(token);
+		admin.authorize(token);
 		List<CrawlRun> recent = runs.findTop30ByOrderByIdDesc();
 		return Map.of("running", crawlService.isRunning(), "runs", recent);
-	}
-
-	private void authorize(String token) {
-		String expected = properties.adminToken();
-		if (expected == null || expected.isBlank()) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 API가 비활성화됨 (crawler.admin-token 미설정)");
-		}
-		if (token == null || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
-				token.getBytes(StandardCharsets.UTF_8))) {
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-		}
 	}
 }

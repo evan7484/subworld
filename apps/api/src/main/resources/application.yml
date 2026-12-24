@@ -1,6 +1,9 @@
 spring:
   application:
     name: subworld-api
+  config:
+    # 로컬 비밀값: apps/api/.env (없어도 된다). 환경변수가 있으면 그쪽이 우선한다.
+    import: optional:file:.env[.properties]
   datasource:
     # 기본값: 설정 없이 바로 실행되는 파일 기반 H2. 운영은 postgres 프로필 사용.
     url: jdbc:h2:file:./data/subculture;MODE=PostgreSQL;AUTO_SERVER=TRUE
@@ -64,6 +67,26 @@ crawler:
         - path: /product/list.html?cate_no=1702 # 스케일 피규어
         - path: /product/list.html?cate_no=1704 # 경품 상품
         - path: /product/list.html?cate_no=2184 # 미니 피규어
+    - id: maniahouse
+      name: 매니아하우스
+      base-url: https://www.maniahouse.co.kr
+      default-type: FIGURE
+      # 왼쪽 메뉴의 "작품별 모아보기 > 초성 > 작품" 중 가장 안쪽 단계가 작품이다.
+      work-category-page: /product/list.html?cate_no=137
+      work-category-selector: "ul.subCategory > li > a"
+      max-work-categories: ${CRAWLER_MAX_WORKS:0}
+      max-pages-per-category: ${CRAWLER_MAX_PAGES:50}
+    - id: comics-art
+      name: 코믹스아트
+      base-url: https://comics-art.co.kr
+      default-type: FIGURE
+      max-pages-per-category: ${CRAWLER_MAX_PAGES:50}
+      categories:
+        - path: /goods/goods_pd_list.html?cate_no=2710 # 굿즈샵
+          type: GOODS
+        - path: /msf/msf_pd_list.html?cate_no=3208 # 미소녀 피규어
+        - path: /prize/prize_pd_list.html?cate_no=248 # 경품 피규어
+        - path: /product/list.html?cate_no=2977 # 액션·로봇 피규어
     - id: doperecord
       name: 도프레코드
       base-url: https://www.doperecord.com
@@ -88,22 +111,40 @@ crawler:
         - path: /category/cd/50/
           type: CD
           require-work: true
-  # ---- 공식 API 소스. 키가 없으면 꺼진다. ----
-  api-delay-ms: 300
-  naver:
-    client-id: ${NAVER_CLIENT_ID:}
-    client-secret: ${NAVER_CLIENT_SECRET:}
-    max-works: ${CRAWLER_API_MAX_WORKS:100}
-    searches:
-      # 의류 브랜드 콜라보. 자사몰이 크롤링을 막아 둔 브랜드(SPAO 등)도 여기로 들어온다.
-      - type: APPAREL
-        classify-by-title: false
-        brands: ["스파오", "SPAO", "유니클로", "에잇세컨즈", "탑텐"]
-        queries: ["{brand} 콜라보", "{brand} {work}"]
-        # 옷 이름과 겹치는 작품명
-        exclude-works: ["원피스", "블리치"]
-      # YES24는 공개 상품 API가 없고 알라딘 Open API는 2026-10-30에 종료돼,
-      # 네이버쇼핑에 등록된 두 서점의 음반을 가져온다.
-      - type: CD
-        malls: ["YES24", "예스24", "알라딘"]
-        queries: ["{work} OST", "{work} LP"]
+  figurefarm:
+    enabled: true
+    max-works: ${CRAWLER_MAX_WORKS:0}
+    max-pages-per-work: ${CRAWLER_MAX_PAGES:50}
+    # "작품별" 아래 초성 색인: ㄱ ㄴ ㄷ ㄹ ㅁ ㅂ ㅅ ㅇ ㅈ~ㅋ ㅌ~ㅎ 숫자 A~Z
+    index-paths:
+      - /shop/big_section.php?cno1=1230
+      - /shop/big_section.php?cno1=1231
+      - /shop/big_section.php?cno1=1232
+      - /shop/big_section.php?cno1=1236
+      - /shop/big_section.php?cno1=1482
+      - /shop/big_section.php?cno1=1237
+      - /shop/big_section.php?cno1=1238
+      - /shop/big_section.php?cno1=1239
+      - /shop/big_section.php?cno1=1235
+      - /shop/big_section.php?cno1=1241
+      - /shop/big_section.php?cno1=1645
+      - /shop/big_section.php?cno1=1634
+
+internal:
+  # 웹 서버가 사용자 기록 API(/api/internal/**)를 부를 때 쓰는 토큰. 비어 있으면 그 API가 꺼진다.
+  api-token: ${INTERNAL_API_TOKEN:}
+
+nendoroid:
+  # 매일 크롤링이 끝난 뒤 공식 목록에서 새 번호를 확인한다.
+  sync-with-crawl: ${NENDOROID_SYNC:true}
+  # 한 번 실행에서 새로 읽을 공식 상품 페이지 수 상한 (0 = 전부). 처음 전체 수집은 한 시간 넘게 걸린다.
+  max-per-run: ${NENDOROID_MAX_PER_RUN:0}
+  list-pages: 6
+
+catalog:
+  # 쇼핑몰마다 표기가 달라 자동으로는 못 맞추는 작품명. 새로 발견하면 여기에 추가한다.
+  work-aliases:
+    - title: "승리의 여신: 니케"
+      aliases: ["니케 승리의여신", "니케 승리의 여신"]
+    - title: "봇치 더 록!"
+      aliases: ["봇치더락", "봇치 더 락", "봇치 더 락!"]

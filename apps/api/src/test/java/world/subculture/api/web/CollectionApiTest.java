@@ -1,0 +1,150 @@
+package world.subculture.api.web;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import tools.jackson.databind.ObjectMapper;
+import world.subculture.api.collection.AppUserRepository;
+import world.subculture.api.collection.NendoroidRecordRepository;
+import world.subculture.api.nendoroid.Nendoroid;
+import world.subculture.api.nendoroid.NendoroidRepository;
+import world.subculture.api.nendoroid.OfficialProduct;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class CollectionApiTest {
+
+	@Autowired
+	MockMvc mvc;
+
+	@Autowired
+	ObjectMapper json;
+
+	@Autowired
+	NendoroidRepository nendoroids;
+
+	@Autowired
+	NendoroidRecordRepository records;
+
+	@Autowired
+	AppUserRepository users;
+
+	long userId;
+
+	@Autowired
+	world.subculture.api.DbCleaner db;
+
+	@BeforeEach
+	void seed() throws Exception {
+		db.clear();
+		save("407", "キルラキル");
+		save("408", "キルラキル");
+		save("1560", "チェンソーマン");
+		userId = loginAs("kakao", "111");
+	}
+
+	private void save(String number, String series) {
+		Nendoroid n = new Nendoroid(number, 1, Nendoroid.Site.INFO);
+		n.applyOfficial(new OfficialProduct(null, "ねんどろいど " + number, series, 5000, null, null, null, null),
+				Instant.now());
+		nendoroids.save(n);
+	}
+
+	private MockHttpServletRequestBuilder internal(MockHttpServletRequestBuilder request) {
+		return request.header("X-Internal-Token", "test-internal").contentType(MediaType.APPLICATION_JSON);
+	}
+
+	private long loginAs(String provider, String providerId) throws Exception {
+		String body = mvc
+			.perform(internal(post("/api/internal/users"))
+				.content("{\"provider\":\"%s\",\"providerId\":\"%s\",\"nickname\":\"덕후\"}".formatted(provider, providerId)))
+			.andExpect(status().isOk())
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+		return json.readTree(body).get("id").asLong();
+	}
+
+	@Test
+	void rejectsCallsWithoutInternalToken() throws Exception {
+		mvc.perform(get("/api/internal/users/" + userId + "/stats")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/internal/users/" + userId + "/stats").header("X-Internal-Token", "wrong"))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void sameProviderAccountMapsToSameUser() throws Exception {
+		org.assertj.core.api.Assertions.assertThat(loginAs("kakao", "111")).isEqualTo(userId);
+		org.assertj.core.api.Assertions.assertThat(loginAs("google", "111")).isNotEqualTo(userId);
+	}
+
+	@Test
+	void savesUpdatesAndDeletesARecord() throws Exception {
+		String base = "/api/internal/users/" + userId + "/records";
+		mvc.perform(internal(put(base + "/407")).content(
+				"{\"status\":\"OWNED\",\"quantity\":2,\"pricePaid\":62000,\"purchasedOn\":\"2026-12-01\",\"memo\":\"코믹월드에서\"}"))
+			.andExpect(jsonPath("$.quantity").value(2))
+			.andExpect(jsonPath("$.nendoroid.number").value("407"));
+		// 같은 번호에 다시 저장하면 덮어쓴다.
+		mvc.perform(internal(put(base + "/407")).content("{\"status\":\"WISH\"}"))
+			.andExpect(jsonPath("$.status").value("WISH"))
+			.andExpect(jsonPath("$.quantity").value(1));
+		mvc.perform(internal(get(base))).andExpect(jsonPath("$.totalItems").value(1));
+		mvc.perform(internal(get(base + "/status")).param("numbers", "407,408"))
+			.andExpect(jsonPath("$.407").value("WISH"))
+			.andExpect(jsonPath("$.408").doesNotExist());
+
+		mvc.perform(internal(put(base + "/407")).content("{\"status\":\"OWNED\",\"quantity\":0}"))
+			.andExpect(status().isBadRequest());
+		mvc.perform(internal(put(base + "/9999")).content("{\"status\":\"OWNED\"}")).andExpect(status().isNotFound());
+
+		mvc.perform(internal(delete(base + "/407"))).andExpect(status().isNoContent());
+		mvc.perform(internal(get(base + "/407"))).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void recordsAreSeparatePerUser() throws Exception {
+		long other = loginAs("google", "222");
+		mvc.perform(internal(put("/api/internal/users/" + userId + "/records/407")).content("{\"status\":\"OWNED\"}"));
+
+		mvc.perform(internal(get("/api/internal/users/" + other + "/records"))).andExpect(jsonPath("$.totalItems").value(0));
+	}
+
+	@Test
+	void statsCountQuantitySpendingAndSeriesProgress() throws Exception {
+		String base = "/api/internal/users/" + userId + "/records";
+		mvc.perform(internal(put(base + "/407")).content("{\"status\":\"OWNED\",\"quantity\":2,\"pricePaid\":60000}"));
+		mvc.perform(internal(put(base + "/1560")).content("{\"status\":\"OWNED\"}"));
+		mvc.perform(internal(put(base + "/408")).content("{\"status\":\"PREORDER\",\"pricePaid\":70000}"));
+
+		mvc.perform(internal(get("/api/internal/users/" + userId + "/stats")))
+			.andExpect(jsonPath("$.ownedKinds").value(2))
+			.andExpect(jsonPath("$.ownedQuantity").value(3))
+			.andExpect(jsonPath("$.preorder").value(1))
+			.andExpect(jsonPath("$.wish").value(0))
+			// 구매가를 적은 보유분만: 60,000 × 2. 예약분은 지출에 넣지 않는다.
+			.andExpect(jsonPath("$.totalSpent").value(120000))
+			.andExpect(jsonPath("$.catalogSize").value(3))
+			.andExpect(jsonPath("$.series", hasSize(2)))
+			.andExpect(jsonPath("$.series[?(@.series=='キルラキル')].owned").value(1))
+			.andExpect(jsonPath("$.series[?(@.series=='キルラキル')].total").value(2));
+	}
+}
