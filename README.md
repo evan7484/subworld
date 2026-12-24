@@ -78,6 +78,10 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 
 ### 네이버 쇼핑 API
 
+> **주의 (2026-12 확인):** 네이버 개발자센터의 애플리케이션 등록 화면에서 "검색" API를 더 이상 고를 수 없다.
+> 보도에 따르면 검색 API는 NAVER API HUB로 이관됐고 쇼핑 검색은 2026-07-31에 종료됐다고 한다 (공식 공지 원문은 미확인).
+> 엔드포인트 자체는 아직 응답하지만, **새 키를 발급받을 수 없으면 이 소스는 켤 수 없다.** 이전에 발급받은 키가 있을 때만 쓸 수 있다.
+
 1. [네이버 개발자센터](https://developers.naver.com/apps/#/register)에서 애플리케이션을 등록하고 사용 API로 "검색"을 고른다.
 2. 발급된 Client ID / Secret을 `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` 환경변수로 넘긴다.
 3. 전체 크롤링에 포함되고, 따로 돌리려면 `POST /api/admin/crawl?source=naver-shopping`.
