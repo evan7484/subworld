@@ -3,6 +3,11 @@
 애니 굿즈, 피규어, CD, LP를 여러 쇼핑몰에서 수집해 **작품별·종류별**로 모아 보여주고,
 상품을 누르면 파는 쇼핑몰로 바로 보내주는 웹사이트.
 
+- **작품 페이지**: 쇼핑몰에서 모은 굿즈·피규어·음반에 더해 YES24의 원작 도서·음반·블루레이를 함께 보여준다.
+- **발매 일정** (`/releases`): 상품명에 적힌 발매 월과 YES24 예약·신간을 월별로 모은다.
+- **가격 변동** (`/products/{id}`, `/deals`): 수집할 때마다 가격을 비교해 이력을 남기고, 최근 30일 안에 내린 상품을 모은다.
+- **중고 찾기**: 작품·상품 화면에서 번개장터·당근·중고나라 검색 결과로 보낸다 (수집하지 않고 링크만 건다).
+
 ## 구조
 
 ```
@@ -37,6 +42,15 @@ pnpm dev:web
 | `CRAWLER_MAX_PAGES` | `50` | 작품·카테고리당 목록 쪽수 상한 |
 | `CRAWLER_ADMIN_TOKEN` | 없음 (관리자 API 꺼짐) | 관리자 API의 `X-Admin-Token` 값 |
 | `API_BASE_URL` (web) | `http://localhost:8080` | 웹이 호출할 API 주소 |
+| `YES24_API_KEY` (web) | 없음 (YES24 진열 꺼짐) | YES24 Open API 키. `apps/web/.env`에 둔다 |
+| `NENDOROID_SYNC` | `true` | 크롤링이 끝날 때마다 넨도로이드 도감도 갱신 |
+| `INTERNAL_API_TOKEN` (api, web) | 없음 (계정 백업 꺼짐) | 웹 서버가 사용자 기록 API를 부를 때 쓰는 값. 양쪽이 같아야 한다 |
+| `AUTH_URL`, `AUTH_SECRET` (web) | `http://localhost:3000`, 없음 | 로그인 리디렉션의 기준 주소, 세션 쿠키 서명 키(32자 이상) |
+| `KAKAO_CLIENT_ID`·`KAKAO_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET` (web) | 없음 (로그인 꺼짐) | 소셜 로그인 키 |
+| `ADMIN_API_TOKEN`, `ADMIN_USER_IDS` (web) | 없음 | 한글 이름 관리자 화면용. 토큰은 `CRAWLER_ADMIN_TOKEN`과 같은 값 |
+
+비밀값은 `apps/api/.env`와 `apps/web/.env`에 둔다 (둘 다 git에서 제외, 각 폴더의 `.env.example` 참고).
+API는 기동할 때 `apps/api/.env`를 읽는다.
 
 PostgreSQL로 돌리려면 `docker compose up -d` 후 `SPRING_PROFILES_ACTIVE=postgres pnpm dev:api`.
 
@@ -76,23 +90,81 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 - 모든 요청은 `PoliteFetcher`를 거친다: robots.txt 준수, 호스트별 요청 간격(기본 1.5초, `Crawl-delay`가 더 길면 그 값).
 - 목록 페이지만 읽고 상품명·가격·썸네일 주소·상품 링크만 저장한다. 이미지는 저장하지 않고 원본 주소를 건다.
 - User-Agent는 봇임을 밝힌다 (`crawler.user-agent`).
-- robots.txt가 막는 곳(알라딘, YES24, HMV 검색 목록, CDJapan 목록 API 등)은 대상에서 뺐다.
+- robots.txt가 막는 곳(알라딘, YES24, HMV 검색 목록, CDJapan 목록 API 등)은 크롤링 대상에서 뺐다. YES24는 Open API로 붙였다 (아래).
 - 주의: 애니메이트 코리아 등 일부 쇼핑몰의 robots.txt는 일반 봇(`*`)은 허용하지만 `ClaudeBot`·`GPTBot` 같은
   AI 수집 봇은 막는다. 이 크롤러는 가격 비교용 봇이라 `*` 규칙을 따르지만, 수집한 데이터를 AI 학습에 쓰면 안 되고,
   서비스를 공개하기 전에 각 쇼핑몰 이용약관을 확인하거나 제휴(어필리에이트) 계약으로 바꾸는 편이 안전하다.
 
 ### 수집하지 못하는 곳 (2026-12 기준)
 
-- **YES24**: 공개 상품 API가 없고 robots.txt가 상품 경로를 막는다.
 - **알라딘**: Open API가 2026-10-30에 종료됐고 robots.txt는 전면 차단이다.
 - **SPAO 등 의류 콜라보**: 자사몰 robots.txt가 Googlebot 외 전면 차단이다.
 - **네이버 쇼핑 검색 API**: 위 세 곳을 우회할 경로로 붙였다가 뺐다. 개발자센터에서 검색 API 키를 새로 발급받을 수 없다.
+
+### YES24 Open API
+
+크롤링 대신 [YES24 Open API](https://developers.yes24.com/docs)를 웹(`apps/web/src/lib/yes24.ts`)에서 직접 호출한다.
+
+- 이용약관(제6조)이 응답을 모아 별도 DB를 만드는 것을 금지하고 일시적 캐싱만 허용한다. 그래서 **DB에 적재하지 않고**
+  화면을 그릴 때 조회해 메모리에 몇 시간만 둔다 (`"use cache"` + `cacheLife("hours")`). 크롤러 쪽으로 옮겨 저장하면 안 된다.
+- 데이터를 보여주는 화면에는 YES24 출처 표기와 상품 상세 링크가 있어야 한다 (`Yes24Shelf`가 붙인다).
+- 기본키 한도는 하루 20,000건, 초당 10건. 작품 페이지 하나가 캐시가 없을 때 3건(도서·음반·영상), 발매 일정이 5건을 쓴다.
+- 음반은 한글 작품명 검색이 약해 결과가 적다. 검색어와 무관한 결과가 섞여서 제목에 작품명이 든 것만 보여준다.
+
+### 발매 월과 가격 이력
+
+- 발매 월은 상품명에서 읽는다 (`ReleaseInfo`): "[예약상품/27년 1월]", "(27년 02월 발매)", "[27년2-3월입고]"(시작 월).
+  연도가 없거나 "27년 상반기", "1분기" 같은 표기는 월을 정할 수 없어 일정에 넣지 않는다.
+- 가격은 처음 확인했을 때와 바뀔 때만 `price_point`에 한 줄씩 쌓는다. 수집이 하루 한 번이라 하루 안의 변동은 잡지 못한다.
 
 ### 쇼핑몰 추가
 
 - **Cafe24 쇼핑몰**: 코드 없이 `apps/api/src/main/resources/application.yml`의 `crawler.cafe24`에 항목만 추가.
 - **그 밖**: `SiteCrawler`를 구현하고 (`FigureFarmCrawler`가 Cafe24가 아닌 쇼핑몰의 예) `CrawlerRegistry`에 등록. 파서는 네트워크와 분리해 고정 HTML로 테스트한다
   (`AnimateKoreaParserTest` 참고).
+
+## 넨도로이드 도감
+
+번호가 붙은 넨도로이드 전체를 모은 도감(`/nendoroids`)과, 보유·찜·예약 기록(`/nendoroids/mine`).
+
+- **정보 출처**: 굿스마일컴퍼니 공식 사이트의 상품 페이지(일본어 이름, 작품, 정가, 발매 월, 원형사, 대표 사진).
+  사진은 저장하지 않고 공식 주소를 그대로 건다. 상세 화면에는 공식 페이지 링크를 단다.
+- **번호 목록**: 새 번호는 공식 사이트의 넨도로이드 목록에서, 예전 번호는
+  `apps/api/src/main/resources/nendoroid-index.csv`(번호, 공식 상품 ID)에서 얻는다.
+  이 색인은 [silvershort/NewNendoroidDB](https://github.com/silvershort/NewNendoroidDB)의 번호–상품 ID 대응만 추린 것이고,
+  그쪽의 한글 표기는 가져오지 않았다. 저장소에 라이선스가 없으므로 **서비스를 공개하기 전에 작성자에게 허락을 구해야 한다.**
+- **한글 이름**: 우리가 수집한 쇼핑몰 상품명("넨도로이드 No.407 마토이 류코")에서 번호로 맞춰 자동으로 채운다.
+  못 찾은 것은 관리자 화면 `/admin/nendoroids`에서 직접 적고, 직접 적은 값은 자동 매칭이 덮어쓰지 않는다.
+  같은 번호의 쇼핑몰 상품은 상세 화면의 "국내 판매처"에 가격순으로 나온다.
+- **수집**: 크롤링이 끝날 때마다 새 번호만 이어서 받는다. 처음 한 번은 약 3,000건이라 1시간 반쯤 걸리고, 중간에 꺼도 다음에 이어진다.
+
+```bash
+curl -X POST -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/nendoroids/sync"     # 수집 (?limit=50 으로 일부만)
+curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/nendoroids/status"            # 진행 상황
+curl -X POST -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/nendoroids/relink"   # 한글 이름·판매처 다시 맞추기
+```
+
+알려진 한계: 공식 새 사이트(2024년 이후 상품)는 발매 월을 정적 HTML에 싣지 않아 비어 있다. 넨도로이드 돌 등 번호 없는 상품은 없다.
+공식 페이지가 사라진 일부 DX판은 받지 못하고 매번 다시 시도한다.
+
+### 기록과 백업용 로그인
+
+기록(보유·찜·예약, 수량, 구매가, 구매일, 메모)은 **로그인 없이** 브라우저의 localStorage에 저장한다
+(`apps/web/src/lib/records-store.ts`). 통계와 "내 넨도" 목록도 브라우저에 있는 기록으로 그린다.
+
+로그인은 백업을 원할 때만 하는 선택 사항이다. 로그인해 있는 동안에는 `RecordSync`가 바뀐 기록을 계정에 올리고,
+계정에 있는 기록을 받아 온다. 그래서 다른 기기에서 로그인하면 같은 기록이 보인다. 양쪽이 다르면 아직 올리지 않은
+브라우저 쪽 변경이 이긴다.
+
+카카오·구글 로그인은 라이브러리 없이 OAuth 인가 코드 흐름으로 처리한다 (`apps/web/src/lib/auth.ts`).
+제공자에게서는 식별자와 별명만 받고 이메일은 받지 않는다. 세션은 서명한 쿠키 하나(30일)다.
+
+제공자 콘솔에 등록할 리디렉션 주소: `{AUTH_URL}/auth/callback/kakao`, `{AUTH_URL}/auth/callback/google`.
+카카오는 동의 항목에서 닉네임(`profile_nickname`)을 켜야 한다. 구글은 앱을 게시하기 전까지 테스트 사용자로
+등록한 계정만 로그인할 수 있다.
+
+백업은 Spring의 `/api/internal/**`에 저장한다. 이 API는 `X-Internal-Token`만 확인하므로 **외부에 노출하면 안 되고**,
+웹 서버만 세션에서 확인한 사용자 ID로 호출한다.
 
 ## API
 
@@ -101,7 +173,14 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 | `GET /api/works?q=&page=&size=` | 작품 목록 (상품 많은 순) |
 | `GET /api/works/{id}` | 작품 + 종류별 상품 수 |
 | `GET /api/types` | 종류별 상품 수 |
-| `GET /api/products?workId=&type=&source=&q=&sort=&page=&size=` | 상품 목록. `sort`: `latest`, `price_asc`, `price_desc` |
+| `GET /api/products?workId=&type=&source=&q=&releaseMonth=&dropped=&sort=&page=&size=` | 상품 목록. `sort`: `latest`, `price_asc`, `price_desc`, `price_changed`. `releaseMonth`는 `2027-07` 형식, `dropped=true`는 최근 30일 안에 가격이 내린 상품 |
+| `GET /api/products/{id}` | 상품 + 가격 변동 이력 |
+| `GET /api/releases?from=` | 발매 월별 상품 수 (`from` 생략 시 이번 달부터) |
+| `GET /api/nendoroids?q=&workId=&missingKo=&sort=&page=&size=` | 넨도로이드 목록. `sort`: `number_desc`, `number_asc` |
+| `GET /api/nendoroids/{number}` | 넨도로이드 + 국내 판매처 |
+| `GET /api/nendoroids/series` | 작품별 넨도로이드 수 |
+| `PATCH /api/admin/nendoroids/{number}` | 한글 이름·작품 수정 (관리자) |
+| `/api/internal/users/{id}/records` | 계정에 백업한 기록 (내부 토큰) |
 
 ## 검사
 

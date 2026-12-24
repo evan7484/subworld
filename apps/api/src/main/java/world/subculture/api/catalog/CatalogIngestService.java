@@ -1,7 +1,11 @@
 package world.subculture.api.catalog;
 
 import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneId;
 
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +21,13 @@ public class CatalogIngestService {
 
 	private final WorkResolver workResolver;
 
-	public CatalogIngestService(ProductRepository products, WorkRepository works, WorkResolver workResolver) {
+	private final PricePointRepository pricePoints;
+
+	private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+	public CatalogIngestService(ProductRepository products, WorkRepository works, WorkResolver workResolver,
+			PricePointRepository pricePoints) {
+		this.pricePoints = pricePoints;
 		this.products = products;
 		this.works = works;
 		this.workResolver = workResolver;
@@ -31,7 +41,10 @@ public class CatalogIngestService {
 				: workResolver.matchByProductTitle(item.title()).orElse(null);
 		if (work == null && item.requireWork()) {
 			// 예전 실행에서 잘못 연결돼 들어온 상품이면 치운다.
-			products.findBySourceAndExternalId(source, item.externalId()).ifPresent(products::delete);
+			products.findBySourceAndExternalId(source, item.externalId()).ifPresent(stale -> {
+				pricePoints.deleteByProductId(stale.getId());
+				products.delete(stale);
+			});
 			return false;
 		}
 		if (work != null && work.getImageUrl() == null && item.imageUrl() != null) {
@@ -39,10 +52,27 @@ public class CatalogIngestService {
 		}
 		Product product = products.findBySourceAndExternalId(source, item.externalId())
 			.orElseGet(() -> new Product(source, item.externalId(), now));
-		product.update(truncate(item.title(), 500), item.type(), item.subCategory(), item.price(), item.imageUrl(),
-				item.productUrl(), work, now);
-		products.save(product);
+		boolean priceChanged = product.update(truncate(item.title(), 500), item.type(), item.subCategory(),
+				item.price(), item.imageUrl(), item.productUrl(), work,
+				ReleaseInfo.parse(item.title(), YearMonth.now(SEOUL)), now);
+		product = products.save(product);
+		if (priceChanged) {
+			pricePoints.save(new PricePoint(product.getId(), product.getPrice(), now));
+		}
 		return true;
+	}
+
+	/**
+	 * 발매 정보와 가격 이력이 생기기 전에 수집된 상품을 다음 수집을 기다리지 않고 채운다. 한 번 채우면 대상이 없어진다.
+	 */
+	@EventListener(ApplicationReadyEvent.class)
+	@Transactional
+	public void backfill() {
+		pricePoints.seedMissing();
+		YearMonth now = YearMonth.now(SEOUL);
+		for (Product product : products.findByPreorderIsNull()) {
+			product.applyRelease(ReleaseInfo.parse(product.getTitle(), now));
+		}
 	}
 
 	/** 크롤링이 끝난 뒤: 나중에 생긴 작품에 미분류 상품을 다시 맞춰 보고 작품별 상품 수를 갱신한다. */

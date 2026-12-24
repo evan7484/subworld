@@ -30,3 +30,37 @@ export function pageFrom(value: string | undefined): number {
   const n = Number(value);
   return Number.isInteger(n) && n > 0 ? n : 1;
 }
+
+/** "2027-07" → "2027년 7월" */
+export function formatMonth(month: string): string {
+  const [year, m] = month.split("-");
+  return `${year}년 ${Number(m)}월`;
+}
+
+const dateFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" });
+
+export function formatDate(iso: string): string {
+  return dateFormat.format(new Date(iso));
+}
+
+/** 지금이 속한 월을 서울 시간 기준 "2027-07"로. */
+export function seoulMonth(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit" }).formatToParts(date);
+  const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${pick("year")}-${pick("month")}`;
+}
+
+/** 가격이 내렸으면 내린 비율(%)을, 아니면 null을 돌려준다. */
+export function dropPercent(price: number | null, previousPrice: number | null): number | null {
+  if (price === null || previousPrice === null || previousPrice <= 0 || price >= previousPrice) return null;
+  return Math.max(1, Math.round(((previousPrice - price) / previousPrice) * 100));
+}
+
+export function formatYen(price: number | null): string {
+  return price === null ? "가격 미상" : `${won.format(price)}엔`;
+}
+
+/** "1118-dx" → "No.1118-DX" */
+export function nendoroidNumberLabel(number: string): string {
+  return `No.${number.toUpperCase()}`;
+}

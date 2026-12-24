@@ -31,6 +31,18 @@ public final class Dtos {
 	}
 
 	public record ProductItem(Long id, String title, ProductType type, String typeLabel, String subCategory,
-			Integer price, String imageUrl, String productUrl, SourceRef source, WorkRef work, Instant firstSeenAt) {
+			Integer price, Integer previousPrice, Instant priceChangedAt, String releaseMonth, boolean preorder,
+			String imageUrl, String productUrl, SourceRef source, WorkRef work, Instant firstSeenAt,
+			Instant lastSeenAt) {
+	}
+
+	public record PriceRecord(int price, Instant at) {
+	}
+
+	/** @param prices 가격이 바뀐 시점들, 오래된 순 */
+	public record ProductDetail(ProductItem product, List<PriceRecord> prices) {
+	}
+
+	public record ReleaseMonth(String month, long count) {
 	}
 }

@@ -37,10 +37,12 @@ class CatalogApiTest {
 	@Autowired
 	WorkRepository works;
 
+	@Autowired
+	world.subculture.api.DbCleaner db;
+
 	@BeforeEach
 	void seed() {
-		products.deleteAll();
-		works.deleteAll();
+		db.clear();
 		ingest.ingest("animate-kr", new CrawledProduct("1", "봇치 더 록! 캔뱃지", ProductType.GOODS, "뱃지", 5000,
 				"http://img/1.jpg", "https://shop/1", "봇치 더 록!"));
 		ingest.ingest("animate-kr", new CrawledProduct("2", "결속 밴드 앨범", ProductType.CD, null, 33000, null,
@@ -141,6 +143,49 @@ class CatalogApiTest {
 		mvc.perform(get("/api/products").param("source", "animate-kr").param("sort", "price_asc"))
 			.andExpect(jsonPath("$.totalItems").value(2))
 			.andExpect(jsonPath("$.items[0].price").value(5500));
+	}
+
+	@Test
+	void recordsPriceHistoryAndListsDrops() throws Exception {
+		// 같은 가격으로 다시 수집되면 기록이 늘지 않고, 내려가면 이전 가격과 함께 "가격 내린 상품"에 잡힌다.
+		ingest.ingest("animate-kr", new CrawledProduct("2", "결속 밴드 앨범", ProductType.CD, null, 33000, null,
+				"https://shop/2", "봇치 더 록!"));
+		ingest.ingest("animate-kr", new CrawledProduct("2", "결속 밴드 앨범", ProductType.CD, null, 29000, null,
+				"https://shop/2", "봇치 더 록!"));
+		// 오른 가격은 이력에는 남지만 인하 목록에는 안 나온다.
+		ingest.ingest("animate-kr", new CrawledProduct("1", "봇치 더 록! 캔뱃지", ProductType.GOODS, "뱃지", 6000,
+				"http://img/1.jpg", "https://shop/1", "봇치 더 록!"));
+
+		mvc.perform(get("/api/products").param("dropped", "true").param("sort", "price_changed"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].price").value(29000))
+			.andExpect(jsonPath("$.items[0].previousPrice").value(33000));
+
+		long id = products.findBySourceAndExternalId("animate-kr", "2").orElseThrow().getId();
+		mvc.perform(get("/api/products/" + id))
+			.andExpect(jsonPath("$.product.title").value("결속 밴드 앨범"))
+			.andExpect(jsonPath("$.prices", hasSize(2)))
+			.andExpect(jsonPath("$.prices[0].price").value(33000))
+			.andExpect(jsonPath("$.prices[1].price").value(29000));
+		mvc.perform(get("/api/products/999999")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void groupsPreordersByReleaseMonth() throws Exception {
+		ingest.ingest("figurepresso", new CrawledProduct("r1", "[예약상품/28년 1월] 넨도로이드 고토 히토리",
+				ProductType.FIGURE, null, 60000, null, "https://fig/r1", "봇치 더 록!"));
+		ingest.ingest("figurepresso", new CrawledProduct("r2", "[28년 02월 발매] 팝업 퍼레이드 키타 이쿠요",
+				ProductType.FIGURE, null, 50000, null, "https://fig/r2", "봇치 더 록!"));
+
+		mvc.perform(get("/api/releases").param("from", "2028-01"))
+			.andExpect(jsonPath("$", hasSize(2)))
+			.andExpect(jsonPath("$[0].month").value("2028-01"))
+			.andExpect(jsonPath("$[0].count").value(1));
+		mvc.perform(get("/api/products").param("releaseMonth", "2028-01"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].preorder").value(true))
+			.andExpect(jsonPath("$.items[0].releaseMonth").value("2028-01"));
+		mvc.perform(get("/api/products").param("releaseMonth", "bogus")).andExpect(status().isBadRequest());
 	}
 
 	@Test

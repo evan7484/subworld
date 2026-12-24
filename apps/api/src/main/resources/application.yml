@@ -1,6 +1,9 @@
 spring:
   application:
     name: subworld-api
+  config:
+    # 로컬 비밀값: apps/api/.env (없어도 된다). 환경변수가 있으면 그쪽이 우선한다.
+    import: optional:file:.env[.properties]
   datasource:
     # 기본값: 설정 없이 바로 실행되는 파일 기반 H2. 운영은 postgres 프로필 사용.
     url: jdbc:h2:file:./data/subculture;MODE=PostgreSQL;AUTO_SERVER=TRUE
@@ -126,6 +129,17 @@ crawler:
       - /shop/big_section.php?cno1=1241
       - /shop/big_section.php?cno1=1645
       - /shop/big_section.php?cno1=1634
+
+internal:
+  # 웹 서버가 사용자 기록 API(/api/internal/**)를 부를 때 쓰는 토큰. 비어 있으면 그 API가 꺼진다.
+  api-token: ${INTERNAL_API_TOKEN:}
+
+nendoroid:
+  # 매일 크롤링이 끝난 뒤 공식 목록에서 새 번호를 확인한다.
+  sync-with-crawl: ${NENDOROID_SYNC:true}
+  # 한 번 실행에서 새로 읽을 공식 상품 페이지 수 상한 (0 = 전부). 처음 전체 수집은 한 시간 넘게 걸린다.
+  max-per-run: ${NENDOROID_MAX_PER_RUN:0}
+  list-pages: 6
 
 catalog:
   # 쇼핑몰마다 표기가 달라 자동으로는 못 맞추는 작품명. 새로 발견하면 여기에 추가한다.

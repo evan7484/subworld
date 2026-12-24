@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
-import { formatPrice } from "@/lib/format";
+import { dropPercent, formatMonth, formatPrice } from "@/lib/format";
 import { TYPE_COLOR, type ProductItem } from "@/lib/types";
 
 const Card = styled.li`
@@ -73,6 +73,20 @@ const PriceTag = styled.span`
   }
 `;
 
+/** 가격이 내렸거나 발매 예정일 때 사진 왼쪽 위에 붙는 표시. */
+const Flag = styled.span<{ $tone: "drop" | "release" }>`
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: ${(p) => (p.$tone === "drop" ? "var(--sign)" : "var(--ink)")};
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.6;
+`;
+
 const TypeLine = styled.p<{ $color: string }>`
   display: flex;
   align-items: center;
@@ -118,10 +132,17 @@ const Meta = styled.p`
   a:hover {
     text-decoration-color: var(--ink);
   }
+
+  s {
+    margin-right: 6px;
+    font-variant-numeric: tabular-nums;
+  }
 `;
 
 export default function ProductCard({ product, showWork = true }: { product: ProductItem; showWork?: boolean }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const drop = dropPercent(product.price, product.previousPrice);
+  const release = product.releaseMonth ? `${formatMonth(product.releaseMonth)} 발매` : product.preorder ? "예약" : null;
   const typeText = product.subCategory ? `${product.typeLabel} ${product.subCategory}` : product.typeLabel;
 
   return (
@@ -130,7 +151,7 @@ export default function ProductCard({ product, showWork = true }: { product: Pro
         href={product.productUrl}
         target="_blank"
         rel="noopener noreferrer nofollow"
-        aria-label={`${product.title}, ${formatPrice(product.price)}, ${product.source.name}에서 새 창으로 열기`}
+        aria-label={`${product.title}, ${formatPrice(product.price)}${drop ? `, ${drop}% 내림` : ""}, ${product.source.name}에서 새 창으로 열기`}
       >
         <Photo>
           {product.imageUrl && !imageFailed ? (
@@ -144,6 +165,7 @@ export default function ProductCard({ product, showWork = true }: { product: Pro
           ) : (
             <NoPhoto>이미지 없음</NoPhoto>
           )}
+          {drop ? <Flag $tone="drop">{drop}% 내림</Flag> : release && <Flag $tone="release">{release}</Flag>}
           <PriceTag>{formatPrice(product.price)}</PriceTag>
         </Photo>
         <TypeLine $color={TYPE_COLOR[product.type]}>{typeText}</TypeLine>
@@ -156,7 +178,10 @@ export default function ProductCard({ product, showWork = true }: { product: Pro
             <br />
           </>
         )}
+        {drop && product.previousPrice !== null && <s>{formatPrice(product.previousPrice)}</s>}
         {product.source.name}에서 판매
+        <br />
+        <Link href={`/products/${product.id}`}>가격 변동·중고 찾기</Link>
       </Meta>
     </Card>
   );

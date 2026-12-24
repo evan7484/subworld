@@ -1,0 +1,129 @@
+package world.subculture.api.web;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import world.subculture.api.catalog.CatalogIngestService;
+import world.subculture.api.catalog.ProductRepository;
+import world.subculture.api.catalog.ProductType;
+import world.subculture.api.catalog.WorkRepository;
+import world.subculture.api.crawl.CrawledProduct;
+import world.subculture.api.nendoroid.Nendoroid;
+import world.subculture.api.nendoroid.NendoroidLinker;
+import world.subculture.api.nendoroid.NendoroidRepository;
+import world.subculture.api.nendoroid.OfficialProduct;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class NendoroidApiTest {
+
+	@Autowired
+	MockMvc mvc;
+
+	@Autowired
+	NendoroidRepository nendoroids;
+
+	@Autowired
+	NendoroidLinker linker;
+
+	@Autowired
+	CatalogIngestService ingest;
+
+	@Autowired
+	ProductRepository products;
+
+	@Autowired
+	WorkRepository works;
+
+	@Autowired
+	world.subculture.api.DbCleaner db;
+
+	@BeforeEach
+	void seed() {
+		db.clear();
+		save("407", "ねんどろいど 纏流子", "キルラキル", 4000);
+		save("1560", "ねんどろいど デンジ", "チェンソーマン", 5500);
+		save("001", "ねんどろいど ネコアルク", "ネコアルク", 3143);
+		ingest.ingest("figurepresso", new CrawledProduct("a", "킬라킬 넨도로이드 No.407 마토이 류코", ProductType.FIGURE, null,
+				62000, null, "https://fp/a", "킬라킬"));
+		ingest.ingest("maniahouse", new CrawledProduct("b", "[예약판매] 넨도로이드 407 킬라킬 마토이류코 재판",
+				ProductType.FIGURE, null, 58000, null, "https://mh/b", "킬라킬"));
+		ingest.finishCrawl();
+		linker.relink();
+	}
+
+	private void save(String number, String name, String series, int price) {
+		Nendoroid n = new Nendoroid(number, 1, Nendoroid.Site.INFO);
+		n.applyOfficial(new OfficialProduct(null, name, series, price, "2014-05", null, null, "https://img/" + number),
+				Instant.now());
+		nendoroids.save(n);
+	}
+
+	@Test
+	void listsNewestFirstWithKoreanNameFromShopTitles() throws Exception {
+		mvc.perform(get("/api/nendoroids"))
+			.andExpect(jsonPath("$.totalItems").value(3))
+			.andExpect(jsonPath("$.items[0].number").value("1560"))
+			// 맞는 쇼핑몰 상품이 없으면 일본어 이름이 그대로 나온다.
+			.andExpect(jsonPath("$.items[0].name").value("ねんどろいど デンジ"))
+			.andExpect(jsonPath("$.items[1].name").value("마토이 류코"))
+			.andExpect(jsonPath("$.items[1].series").value("킬라킬"))
+			.andExpect(jsonPath("$.items[1].work.title").value("킬라킬"));
+		mvc.perform(get("/api/nendoroids").param("q", "류코")).andExpect(jsonPath("$.totalItems").value(1));
+		mvc.perform(get("/api/nendoroids").param("q", "デンジ")).andExpect(jsonPath("$.totalItems").value(1));
+		mvc.perform(get("/api/nendoroids").param("missingKo", "true").param("sort", "number_asc"))
+			.andExpect(jsonPath("$.totalItems").value(2))
+			.andExpect(jsonPath("$.items[0].number").value("001"));
+	}
+
+	@Test
+	void seriesEndpointCountsEveryNendoroidOnce() throws Exception {
+		mvc.perform(get("/api/nendoroids/series"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[*].total", org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.greaterThan(0))))
+			.andExpect(jsonPath("$[*].series").isNotEmpty());
+	}
+
+	@Test
+	void detailListsShopOffersCheapestFirst() throws Exception {
+		mvc.perform(get("/api/nendoroids/407"))
+			.andExpect(jsonPath("$.nendoroid.priceYen").value(4000))
+			.andExpect(jsonPath("$.officialUrl").value("https://www.goodsmile.info/ja/product/1/"))
+			.andExpect(jsonPath("$.offers", hasSize(2)))
+			.andExpect(jsonPath("$.offers[0].price").value(58000))
+			.andExpect(jsonPath("$.offers[0].source.name").value("매니아하우스"))
+			.andExpect(jsonPath("$.offers[0].preorder").value(true));
+		mvc.perform(get("/api/nendoroids/9999")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void manualKoreanNameSurvivesRelinking() throws Exception {
+		mvc.perform(patch("/api/admin/nendoroids/407").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"nameKo\":\"마토이 류코 (직접 수정)\"}")).andExpect(status().isUnauthorized());
+		mvc.perform(patch("/api/admin/nendoroids/407").header("X-Admin-Token", "test-token")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"nameKo\":\"마토이 류코 (직접 수정)\",\"seriesKo\":\"킬라킬\"}"))
+			.andExpect(jsonPath("$.koManual").value(true));
+
+		mvc.perform(post("/api/admin/nendoroids/relink").header("X-Admin-Token", "test-token"))
+			.andExpect(jsonPath("$.changed").value(0));
+		mvc.perform(get("/api/nendoroids/407"))
+			.andExpect(jsonPath("$.nendoroid.name").value("마토이 류코 (직접 수정)"));
+	}
+}

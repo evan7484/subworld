@@ -23,13 +23,19 @@ export default async function ProductListing({
 }: {
   basePath: string;
   query: Record<string, string | undefined>;
-  filter: { workId?: number; type?: ProductType; q?: string };
+  filter: { workId?: number; type?: ProductType; q?: string; releaseMonth?: string; dropped?: boolean };
   sort: SortValue;
   page: number;
   showWork?: boolean;
   empty: React.ReactNode;
 }) {
-  const result = await fetchProducts({ ...filter, sort, page, size: 24 });
+  // 가격 내린 상품 목록에서는 기본 정렬이 "최근에 내린 순"이다.
+  const result = await fetchProducts({
+    ...filter,
+    sort: filter.dropped && sort === "latest" ? "price_changed" : sort,
+    page,
+    size: 24,
+  });
 
   if (result.totalItems === 0) return <Notice style={{ marginTop: 24 }}>{empty}</Notice>;
 
@@ -47,7 +53,7 @@ export default async function ProductListing({
                 $active={s.value === sort}
                 aria-current={s.value === sort ? "true" : undefined}
               >
-                {s.label}
+                {filter.dropped && s.value === "latest" ? "최근에 내린 순" : s.label}
               </SortLink>
             </li>
           ))}

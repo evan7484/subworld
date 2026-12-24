@@ -1,0 +1,63 @@
+package world.subculture.api.nendoroid;
+
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import world.subculture.api.catalog.Product;
+import world.subculture.api.catalog.ProductRepository;
+
+/**
+ * 쇼핑몰 상품과 넨도로이드를 번호로 잇는다. 상품에는 번호를 적어 두고(판매처 목록용), 넨도로이드에는 상품명에서 읽은
+ * 한글 이름과 작품을 채운다.
+ */
+@Service
+public class NendoroidLinker {
+
+	private record Candidate(ShopTitle title, Product product) {
+	}
+
+	/** 깔끔한 표기, 작품이 연결된 상품, 짧은 이름 순으로 고른다. */
+	private static final Comparator<Candidate> BEST = Comparator
+		.comparing((Candidate c) -> !c.title().clean())
+		.thenComparing(c -> c.product().getWork() == null)
+		.thenComparing(c -> c.title().nameKo().length())
+		.thenComparing(c -> c.product().getId());
+
+	private final ProductRepository products;
+
+	private final NendoroidRepository nendoroids;
+
+	public NendoroidLinker(ProductRepository products, NendoroidRepository nendoroids) {
+		this.products = products;
+		this.nendoroids = nendoroids;
+	}
+
+	/** @return 한글 이름을 새로 채우거나 바꾼 넨도로이드 수 */
+	@Transactional
+	public int relink() {
+		Map<String, Candidate> bestByNumber = new HashMap<>();
+		for (Product product : products.findByTitleContaining("넨도로이드")) {
+			Optional<ShopTitle> parsed = ShopTitle.parse(product.getTitle());
+			product.setNendoroidNumber(parsed.map(ShopTitle::number).orElse(null));
+			parsed.ifPresent(title -> bestByNumber.merge(title.number(), new Candidate(title, product),
+					(a, b) -> BEST.compare(a, b) <= 0 ? a : b));
+		}
+		int changed = 0;
+		List<Nendoroid> all = nendoroids.findAll();
+		for (Nendoroid nendoroid : all) {
+			Candidate best = bestByNumber.get(nendoroid.getNumber());
+			if (best != null && !nendoroid.isKoManual()
+					&& !best.title().nameKo().equals(nendoroid.getNameKo())) {
+				nendoroid.applyMatchedKorean(best.title().nameKo(), best.product().getWork());
+				changed++;
+			}
+		}
+		return changed;
+	}
+}

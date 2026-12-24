@@ -1,0 +1,108 @@
+import { io } from "next/cache";
+import { Suspense } from "react";
+import MonthTabs from "@/components/MonthTabs";
+import ProductListing from "@/components/ProductListing";
+import Yes24Shelf from "@/components/Yes24Shelf";
+import { Main, Notice, PageHead, PageMeta, PageTitle, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
+import { fetchReleaseMonths } from "@/lib/api";
+import { first, formatMonth, pageFrom, seoulMonth } from "@/lib/format";
+import { sortFrom } from "@/lib/types";
+import { fetchYes24Releases, type Yes24Item } from "@/lib/yes24";
+
+const MAX_MONTHS = 12;
+
+const inMonth = (month: string) => (item: Yes24Item) => item.date?.startsWith(month) ?? false;
+
+/** "2027-01-15" → "1월 15일" */
+function dayLabel(date: string): string {
+  const [, m, d] = date.split("-");
+  return `${Number(m)}월 ${Number(d)}일`;
+}
+
+async function ReleasesContent({ searchParams }: Pick<PageProps<"/releases">, "searchParams">) {
+  const query = await searchParams;
+  // 이번 달은 요청 시점에 정해야 한다: 미리 그려 둔 화면에 지난달이 남으면 안 된다.
+  await io();
+  const thisMonth = seoulMonth(new Date());
+  const [shopMonths, yes24] = await Promise.all([fetchReleaseMonths(thisMonth), fetchYes24Releases()]);
+
+  // 쇼핑몰 예약 상품과 YES24 예약·신간을 월별로 합쳐 센다.
+  const counts = new Map<string, number>(shopMonths.map((m) => [m.month, m.count]));
+  for (const item of [...yes24.figures, ...yes24.books]) {
+    const month = item.date!.slice(0, 7);
+    if (month >= thisMonth) counts.set(month, (counts.get(month) ?? 0) + 1);
+  }
+  const months = [...counts]
+    .map(([month, count]) => ({ month, count }))
+    .sort((a, b) => a.month.localeCompare(b.month))
+    .slice(0, MAX_MONTHS);
+
+  if (months.length === 0) {
+    return (
+      <Notice style={{ marginTop: 24 }}>
+        <strong>잡힌 발매 일정이 없습니다</strong>
+        쇼핑몰 상품명에 발매 월이 적힌 예약 상품이 수집되면 여기에 월별로 모입니다.
+      </Notice>
+    );
+  }
+
+  const requested = first(query.month);
+  const month = months.find((m) => m.month === requested)?.month ?? months[0].month;
+  const shopCount = shopMonths.find((m) => m.month === month)?.count ?? 0;
+  const figures = yes24.figures.filter(inMonth(month));
+  const books = yes24.books.filter(inMonth(month));
+
+  return (
+    <>
+      <title>{`${formatMonth(month)} 발매 일정 | 서브월드`}</title>
+      <MonthTabs months={months} active={month} />
+      {shopCount > 0 && (
+        <Section style={{ marginTop: 40 }}>
+          <SectionHead>
+            <SectionTitle>{formatMonth(month)} 발매 예약 상품</SectionTitle>
+          </SectionHead>
+          <ProductListing
+            basePath="/releases"
+            query={{ month }}
+            filter={{ releaseMonth: month }}
+            sort={sortFrom(first(query.sort))}
+            page={pageFrom(first(query.page))}
+            empty="이 달에 발매되는 예약 상품이 없습니다."
+          />
+        </Section>
+      )}
+      {figures.length > 0 && (
+        <Section style={{ marginTop: shopCount > 0 ? 64 : 40 }}>
+          <SectionHead>
+            <SectionTitle>YES24 예약 피규어</SectionTitle>
+          </SectionHead>
+          <Yes24Shelf items={figures} />
+        </Section>
+      )}
+      {books.length > 0 && (
+        <Section style={{ marginTop: shopCount > 0 || figures.length > 0 ? 64 : 40 }}>
+          <SectionHead>
+            <SectionTitle>만화·라이트노벨 신간</SectionTitle>
+          </SectionHead>
+          <Yes24Shelf items={books} notes={Object.fromEntries(books.map((b) => [b.id, dayLabel(b.date!)]))} />
+        </Section>
+      )}
+    </>
+  );
+}
+
+export default function ReleasesPage({ searchParams }: PageProps<"/releases">) {
+  return (
+    <Main>
+      <PageHead>
+        <PageTitle>발매 일정</PageTitle>
+        <PageMeta>예약 상품과 신간을 발매 월별로 모았습니다. 발매일은 판매처 사정으로 바뀔 수 있습니다.</PageMeta>
+      </PageHead>
+      <Section style={{ marginTop: 24 }}>
+        <Suspense fallback={<Skeleton $height={480} />}>
+          <ReleasesContent searchParams={searchParams} />
+        </Suspense>
+      </Section>
+    </Main>
+  );
+}

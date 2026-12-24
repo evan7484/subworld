@@ -89,7 +89,7 @@ const Search = styled(Form)`
   }
 `;
 
-export default function SiteHeader() {
+export default function SiteHeader({ account }: { account?: React.ReactNode }) {
   return (
     <Bar>
       <Inner>
@@ -101,11 +101,15 @@ export default function SiteHeader() {
               {TYPE_LABEL[type]}
             </Link>
           ))}
+          <Link href="/nendoroids">넨도로이드</Link>
+          <Link href="/releases">발매 일정</Link>
+          <Link href="/deals">가격 인하</Link>
         </Nav>
         <Search action="/search" role="search">
           <input type="search" name="q" placeholder="작품명, 상품명" aria-label="검색어" required />
           <button type="submit">검색</button>
         </Search>
+        {account}
       </Inner>
     </Bar>
   );

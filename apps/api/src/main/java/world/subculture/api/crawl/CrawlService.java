@@ -41,6 +41,13 @@ public class CrawlService {
 
 	private final AtomicBoolean running = new AtomicBoolean();
 
+	/** 크롤링이 끝날 때마다 이어서 할 일 (넨도로이드 번호 연결 등). 순환 의존을 피하려고 등록받는다. */
+	private final List<Runnable> afterCrawl = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+	public void onCrawlFinished(Runnable task) {
+		afterCrawl.add(task);
+	}
+
 	public CrawlService(CrawlerRegistry registry, CatalogIngestService ingest, CrawlRunRepository runs,
 			ProductRepository products, CrawlProperties properties) {
 		this.registry = registry;
@@ -68,6 +75,7 @@ public class CrawlService {
 			try {
 				targets.forEach(this::runOne);
 				ingest.finishCrawl();
+				afterCrawl.forEach(Runnable::run);
 			}
 			catch (RuntimeException e) {
 				log.error("크롤링 마무리 실패", e);

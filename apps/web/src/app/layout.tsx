@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { Black_Han_Sans, IBM_Plex_Sans_KR } from "next/font/google";
+import { Suspense } from "react";
 import GlobalStyle from "@/components/GlobalStyle";
+import { AccountMenu } from "@/components/NendoroidViews";
+import RecordSync from "@/components/RecordSync";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { enabledProviders, getSession } from "@/lib/auth";
 import StyledComponentsRegistry from "@/lib/registry";
 
 const hanSans = Black_Han_Sans({ weight: "400", subsets: ["latin"], variable: "--font-hansans", display: "swap" });
@@ -18,13 +22,30 @@ export const metadata: Metadata = {
   description: "애니 굿즈, 피규어, CD, LP를 작품별·종류별로 모아 보고 판매하는 쇼핑몰로 바로 이동하세요.",
 };
 
+/** 기록은 로그인 없이도 쓴다. 로그인해 있을 때만 계정 백업(RecordSync)이 돈다. */
+async function Account() {
+  const session = await getSession();
+  return (
+    <>
+      <AccountMenu loggedIn={session !== null} canLogin={enabledProviders().length > 0} />
+      {session && <RecordSync userId={session.userId} />}
+    </>
+  );
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${hanSans.variable} ${plex.variable}`}>
       <body>
         <StyledComponentsRegistry>
           <GlobalStyle />
-          <SiteHeader />
+          <SiteHeader
+            account={
+              <Suspense fallback={<AccountMenu loggedIn={false} canLogin={false} />}>
+                <Account />
+              </Suspense>
+            }
+          />
           {children}
           <SiteFooter />
         </StyledComponentsRegistry>

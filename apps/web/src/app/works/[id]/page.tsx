@@ -2,10 +2,34 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import ProductListing from "@/components/ProductListing";
 import TypeTabs from "@/components/TypeTabs";
-import { Main, PageHead, PageMeta, PageTitle, Section, Skeleton } from "@/components/ui";
+import UsedMarketLinks from "@/components/UsedMarketLinks";
+import Yes24Shelf from "@/components/Yes24Shelf";
+import { Main, PageHead, PageMeta, PageTitle, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
+import { fetchYes24ForWork, isYes24Enabled, yes24SearchUrl, type Yes24Item } from "@/lib/yes24";
 import { fetchWork } from "@/lib/api";
 import { first, formatCount, hrefWith, pageFrom } from "@/lib/format";
 import { PRODUCT_TYPES, sortFrom, typeFromSlug, typeSlug, type ProductType } from "@/lib/types";
+
+const SHELF_SIZE = 12;
+
+/** 쇼핑몰 크롤링으로는 못 모으는 원작 도서·음반·영상을 YES24에서 찾아 붙인다. */
+async function Yes24Sections({ title }: { title: string }) {
+  const shelf = await fetchYes24ForWork(title);
+  const sections: { name: string; items: Yes24Item[] }[] = [
+    { name: "원작·도서", items: shelf.books },
+    { name: "음반", items: shelf.music },
+    { name: "블루레이·DVD", items: shelf.video },
+  ].filter((section) => section.items.length > 0);
+
+  return sections.map((section) => (
+    <Section key={section.name}>
+      <SectionHead>
+        <SectionTitle>{section.name}</SectionTitle>
+      </SectionHead>
+      <Yes24Shelf items={section.items.slice(0, SHELF_SIZE)} moreHref={yes24SearchUrl(title)} />
+    </Section>
+  ));
+}
 
 async function WorkContent({ params, searchParams }: PageProps<"/works/[id]">) {
   const id = Number((await params).id);
@@ -27,6 +51,9 @@ async function WorkContent({ params, searchParams }: PageProps<"/works/[id]">) {
       <PageHead>
         <PageTitle>{work.title}</PageTitle>
         <PageMeta>여러 쇼핑몰에서 모은 상품 {formatCount(work.productCount)}개</PageMeta>
+        <div style={{ marginTop: 16 }}>
+          <UsedMarketLinks query={work.title} />
+        </div>
       </PageHead>
       <Section style={{ marginTop: 24 }}>
         <TypeTabs types={work.types} active={type} hrefs={typeHrefs} allHref={basePath} />
@@ -40,6 +67,11 @@ async function WorkContent({ params, searchParams }: PageProps<"/works/[id]">) {
           empty="이 작품에는 해당 종류의 상품이 아직 없습니다."
         />
       </Section>
+      {isYes24Enabled() && (
+        <Suspense fallback={<Skeleton $height={280} style={{ marginTop: 64 }} />}>
+          <Yes24Sections title={work.title} />
+        </Suspense>
+      )}
     </>
   );
 }
