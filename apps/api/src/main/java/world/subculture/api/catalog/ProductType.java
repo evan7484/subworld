@@ -8,7 +8,6 @@ public enum ProductType {
 	LP("LP"),
 	BLURAY("블루레이·DVD"),
 	BOOK("도서"),
-	APPAREL("의류"),
 	ETC("기타");
 
 	private final String label;

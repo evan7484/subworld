@@ -88,22 +88,3 @@ crawler:
         - path: /category/cd/50/
           type: CD
           require-work: true
-  # ---- 공식 API 소스. 키가 없으면 꺼진다. ----
-  api-delay-ms: 300
-  naver:
-    client-id: ${NAVER_CLIENT_ID:}
-    client-secret: ${NAVER_CLIENT_SECRET:}
-    max-works: ${CRAWLER_API_MAX_WORKS:100}
-    searches:
-      # 의류 브랜드 콜라보. 자사몰이 크롤링을 막아 둔 브랜드(SPAO 등)도 여기로 들어온다.
-      - type: APPAREL
-        classify-by-title: false
-        brands: ["스파오", "SPAO", "유니클로", "에잇세컨즈", "탑텐"]
-        queries: ["{brand} 콜라보", "{brand} {work}"]
-        # 옷 이름과 겹치는 작품명
-        exclude-works: ["원피스", "블리치"]
-      # YES24는 공개 상품 API가 없고 알라딘 Open API는 2026-10-30에 종료돼,
-      # 네이버쇼핑에 등록된 두 서점의 음반을 가져온다.
-      - type: CD
-        malls: ["YES24", "예스24", "알라딘"]
-        queries: ["{work} OST", "{work} LP"]
