@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/subculture}
+    username: ${DB_USERNAME:subculture}
+    password: ${DB_PASSWORD:subculture}

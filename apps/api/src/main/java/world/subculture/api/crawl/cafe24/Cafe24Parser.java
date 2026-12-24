@@ -1,0 +1,115 @@
+package world.subculture.api.crawl.cafe24;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+
+import world.subculture.api.catalog.ProductType;
+import world.subculture.api.crawl.CrawledProduct;
+import world.subculture.api.crawl.TypeClassifier;
+
+/** Cafe24 쇼핑몰 공통 마크업 파서. 스킨마다 세부 구조가 달라 느슨하게 읽는다. */
+final class Cafe24Parser {
+
+	private static final Pattern WON = Pattern.compile("([0-9][0-9,]*)\\s*원");
+
+	private Cafe24Parser() {
+	}
+
+	/**
+	 * @return 카테고리 경로 → 작품명
+	 */
+	static Map<String, String> parseWorkCategories(Document home, String selector) {
+		Map<String, String> categories = new LinkedHashMap<>();
+		for (Element a : home.select(selector)) {
+			String name = a.text().strip();
+			String href = a.attr("href");
+			if (!name.isEmpty() && href.startsWith("/")) {
+				categories.putIfAbsent(href, name);
+			}
+		}
+		return categories;
+	}
+
+	/**
+	 * @param workTitle 카테고리 전체가 한 작품일 때의 작품명. 없으면 null
+	 * @param workTitlePattern 상품명 앞부분에서 작품명을 뽑는 정규식(그룹 1). 없으면 null
+	 * @param requireWork 결과 상품에 그대로 실린다 ({@link CrawledProduct#requireWork()})
+	 */
+	static List<CrawledProduct> parseList(Document page, String baseUrl, ProductType defaultType, String workTitle,
+			Pattern workTitlePattern, boolean requireWork) {
+		List<CrawledProduct> items = new ArrayList<>();
+		for (Element li : page.select("li[id^=anchorBoxId_]")) {
+			String externalId = li.id().substring("anchorBoxId_".length());
+			String title = title(li);
+			if (externalId.isEmpty() || title.isEmpty()) {
+				continue;
+			}
+			String work = workTitle;
+			if (workTitlePattern != null) {
+				Matcher m = workTitlePattern.matcher(title);
+				if (m.lookingAt() && m.end() < title.length()) {
+					if (work == null) {
+						work = m.group(1).strip();
+					}
+					title = title.substring(m.end()).strip();
+				}
+			}
+			Element img = productImage(li);
+			TypeClassifier.Result type = TypeClassifier.classify(null, title, defaultType);
+			items.add(new CrawledProduct(externalId, title, type.type(), type.subCategory(), price(li),
+					img != null ? imageUrl(img) : null, baseUrl + "/product/detail.html?product_no=" + externalId,
+					work, requireWork));
+		}
+		return items;
+	}
+
+	/** 썸네일 영역에는 "좋아요" 같은 아이콘 이미지도 섞여 있어, 상품 이미지 표식이 있는 것을 먼저 고른다. */
+	private static Element productImage(Element li) {
+		Element img = li.selectFirst("img[id^=eListPrdImage]");
+		if (img == null) {
+			img = li.selectFirst("img[src*=/web/product/], img[ec-data-src*=/web/product/]");
+		}
+		return img != null ? img : li.selectFirst(".thumbnail a > img, .prdImg a > img");
+	}
+
+	/** 상품명 요소에서 숨김 처리된 "상품명 :" 라벨을 뺀 텍스트. */
+	private static String title(Element li) {
+		Element name = li.selectFirst("a.name, .name a, .name");
+		if (name == null) {
+			return "";
+		}
+		Element copy = name.clone();
+		copy.select(".displaynone, .title").remove();
+		return copy.text().replaceFirst("^\\s*:\\s*", "").strip();
+	}
+
+	private static Integer price(Element li) {
+		Element withAttr = li.selectFirst("[ec-data-price]");
+		String raw = withAttr != null ? withAttr.attr("ec-data-price") : "";
+		if (raw.isBlank()) {
+			Element spec = li.selectFirst("ul.xans-product-listitem, ul.spec");
+			Matcher m = WON.matcher(spec != null ? spec.text() : li.text());
+			raw = m.find() ? m.group(1) : "";
+		}
+		String digits = raw.replaceAll("[^0-9]", "");
+		if (digits.isEmpty() || digits.length() > 9) {
+			return null;
+		}
+		return Integer.valueOf(digits);
+	}
+
+	private static String imageUrl(Element img) {
+		String src = img.hasAttr("ec-data-src") ? img.attr("ec-data-src") : img.attr("src");
+		if (src.isBlank() || src.startsWith("data:")) {
+			return null;
+		}
+		return src.startsWith("//") ? "https:" + src : img.absUrl(img.hasAttr("ec-data-src") ? "ec-data-src" : "src");
+	}
+}

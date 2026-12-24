@@ -1,0 +1,49 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import ProductListing from "@/components/ProductListing";
+import TypeTabs from "@/components/TypeTabs";
+import { Main, PageHead, PageTitle, Section, Skeleton } from "@/components/ui";
+import { fetchTypes } from "@/lib/api";
+import { first, pageFrom } from "@/lib/format";
+import { PRODUCT_TYPES, sortFrom, TYPE_LABEL, typeFromSlug, typeSlug, type ProductType } from "@/lib/types";
+
+const TYPE_HREFS = Object.fromEntries(PRODUCT_TYPES.map((t) => [t, `/types/${typeSlug(t)}`])) as Record<
+  ProductType,
+  string
+>;
+
+async function TypeContent({ params, searchParams }: PageProps<"/types/[type]">) {
+  const type = typeFromSlug((await params).type);
+  if (!type) notFound();
+  const [types, query] = await Promise.all([fetchTypes(), searchParams]);
+
+  return (
+    <>
+      <title>{`${TYPE_LABEL[type]} 모아보기 | 서브월드`}</title>
+      <PageHead>
+        <PageTitle>{TYPE_LABEL[type]}</PageTitle>
+      </PageHead>
+      <Section style={{ marginTop: 24 }}>
+        <TypeTabs types={types} active={type} hrefs={TYPE_HREFS} />
+        <ProductListing
+          basePath={`/types/${typeSlug(type)}`}
+          query={{}}
+          filter={{ type }}
+          sort={sortFrom(first(query.sort))}
+          page={pageFrom(first(query.page))}
+          empty={`${TYPE_LABEL[type]} 상품이 아직 없습니다.`}
+        />
+      </Section>
+    </>
+  );
+}
+
+export default function TypePage(props: PageProps<"/types/[type]">) {
+  return (
+    <Main>
+      <Suspense fallback={<Skeleton $height={480} style={{ marginTop: 48 }} />}>
+        <TypeContent {...props} />
+      </Suspense>
+    </Main>
+  );
+}

@@ -1,0 +1,16 @@
+# 운영과 같은 PostgreSQL로 API를 돌려 보고 싶을 때:
+#   docker compose up -d && SPRING_PROFILES_ACTIVE=postgres pnpm dev:api
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: subculture
+      POSTGRES_USER: subculture
+      POSTGRES_PASSWORD: subculture
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
