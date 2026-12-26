@@ -2,6 +2,8 @@ package world.subculture.api.catalog;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -28,6 +30,15 @@ public class Work {
 
 	@Column(name = "product_count", nullable = false)
 	private int productCount;
+
+	/** 장르 대분류. 아직 정하지 않았으면 null. */
+	@Enumerated(EnumType.STRING)
+	@Column(length = 20)
+	private WorkGenre genre;
+
+	/** 관리자가 장르를 직접 정했는지(지운 것 포함). 그러면 추정값으로 덮어쓰지 않는다. 예전 행은 null이다. */
+	@Column(name = "genre_manual")
+	private Boolean genreManual;
 
 	protected Work() {
 	}
@@ -59,5 +70,27 @@ public class Work {
 
 	public int getProductCount() {
 		return productCount;
+	}
+
+	public WorkGenre getGenre() {
+		return genre;
+	}
+
+	/** 관리자가 직접 정한다. null이면 장르 없음으로 두고, 추정값도 다시 채우지 않는다. */
+	public void editGenre(WorkGenre genre) {
+		this.genre = genre;
+		this.genreManual = true;
+	}
+
+	/** 작품명으로 추정한 값. 관리자가 정한 값이 있으면 건드리지 않는다. */
+	public void applyGuessedGenre(WorkGenre guess) {
+		if (!Boolean.TRUE.equals(genreManual) && guess != null) {
+			this.genre = guess;
+		}
+	}
+
+	/** 장르가 추정값인지. 관리자가 확인하기 전까지는 틀릴 수 있다. */
+	public boolean isGenreGuessed() {
+		return genre != null && !Boolean.TRUE.equals(genreManual);
 	}
 }

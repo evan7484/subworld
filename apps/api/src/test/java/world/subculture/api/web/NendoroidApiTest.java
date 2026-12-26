@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -126,4 +127,42 @@ class NendoroidApiTest {
 		mvc.perform(get("/api/nendoroids/407"))
 			.andExpect(jsonPath("$.nendoroid.name").value("마토이 류코 (직접 수정)"));
 	}
+	@Test
+	void adminSetsGenderAndTheListFiltersByIt() throws Exception {
+		mvc.perform(get("/api/nendoroids/407")).andExpect(jsonPath("$.nendoroid.gender").doesNotExist());
+		mvc.perform(put("/api/admin/nendoroids/407/gender").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"gender\":\"FEMALE\"}")).andExpect(status().isUnauthorized());
+		mvc.perform(put("/api/admin/nendoroids/407/gender").header("X-Admin-Token", "test-token")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"gender\":\"FEMALE\"}"))
+			.andExpect(jsonPath("$.gender").value("FEMALE"))
+			.andExpect(jsonPath("$.genderGuessed").value(false));
+
+		long all = nendoroids.count();
+		mvc.perform(get("/api/nendoroids").param("gender", "FEMALE"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].number").value("407"));
+		mvc.perform(get("/api/nendoroids").param("gender", "MALE")).andExpect(jsonPath("$.totalItems").value(0));
+		mvc.perform(get("/api/nendoroids").param("missingGender", "true"))
+			.andExpect(jsonPath("$.totalItems").value(all - 1));
+		mvc.perform(get("/api/nendoroids").param("gender", "bogus")).andExpect(status().isBadRequest());
+
+		// 추정값은 관리자가 정하지 않은 것에만 들어가고, 검토 목록에 나온다.
+		Nendoroid other = nendoroids.findAll().stream().filter(n -> !n.getNumber().equals("407")).findFirst().orElseThrow();
+		other.applyGuessedGender(Nendoroid.Gender.MALE);
+		Nendoroid fixed = nendoroids.findByNumber("407").orElseThrow();
+		fixed.applyGuessedGender(Nendoroid.Gender.MALE);
+		nendoroids.saveAll(java.util.List.of(other, fixed));
+		mvc.perform(get("/api/nendoroids").param("guessedGender", "true"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].number").value(other.getNumber()))
+			.andExpect(jsonPath("$.items[0].genderGuessed").value(true));
+		mvc.perform(get("/api/nendoroids/407")).andExpect(jsonPath("$.nendoroid.gender").value("FEMALE"));
+
+		// 지우기
+		mvc.perform(put("/api/admin/nendoroids/407/gender").header("X-Admin-Token", "test-token")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"gender\":null}")).andExpect(jsonPath("$.gender").doesNotExist());
+	}
+
 }

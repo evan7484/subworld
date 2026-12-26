@@ -15,6 +15,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import world.subculture.api.catalog.FigureClass;
+import world.subculture.api.catalog.WorkGenre;
+import world.subculture.api.web.Dtos.Facets;
+import world.subculture.api.web.Dtos.Option;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -58,10 +65,16 @@ public class CatalogController {
 
 	private final CrawlerRegistry registry;
 
+	private final ProductItems items;
+
+	private final AdminGuard admin;
+
 	private final PricePointRepository pricePoints;
 
 	public CatalogController(WorkRepository works, ProductRepository products, CrawlerRegistry registry,
-			PricePointRepository pricePoints) {
+			PricePointRepository pricePoints, ProductItems items, AdminGuard admin) {
+		this.admin = admin;
+		this.items = items;
 		this.pricePoints = pricePoints;
 		this.works = works;
 		this.products = products;
@@ -70,17 +83,20 @@ public class CatalogController {
 
 	@GetMapping("/works")
 	public PageResponse<WorkSummary> works(@RequestParam(required = false) String q,
+			@RequestParam(required = false) WorkGenre genre,
+			@RequestParam(defaultValue = "false") boolean missingGenre,
+			@RequestParam(defaultValue = "false") boolean guessedGenre,
 			@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "24") int size) {
 		PageRequest pageable = PageRequest.of(pageIndex(page), pageSize(size),
 				Sort.by(Sort.Order.desc("productCount"), Sort.Order.asc("title")));
-		return PageResponse.of(works.search(likePattern(q), pageable), WorkSummary::of);
+		return PageResponse.of(works.search(likePattern(q), genre, missingGenre, guessedGenre, pageable), WorkSummary::of);
 	}
 
 	@GetMapping("/works/{id}")
 	public WorkDetail work(@PathVariable Long id) {
 		Work work = works.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		return new WorkDetail(work.getId(), work.getTitle(), work.getImageUrl(), work.getProductCount(),
-				typeCounts(id));
+				work.getGenre(), work.isGenreGuessed(), typeCounts(id));
 	}
 
 	@GetMapping("/types")
@@ -93,13 +109,47 @@ public class CatalogController {
 			@RequestParam(required = false) ProductType type, @RequestParam(required = false) String source,
 			@RequestParam(required = false) String q, @RequestParam(required = false) String releaseMonth,
 			@RequestParam(defaultValue = "false") boolean dropped,
+			@RequestParam(required = false) Boolean nendoroid,
+			@RequestParam(required = false) WorkGenre genre, @RequestParam(required = false) String maker,
+			@RequestParam(required = false) FigureClass figureClass,
+			@RequestParam(required = false) Integer minPrice, @RequestParam(required = false) Integer maxPrice,
 			@RequestParam(defaultValue = "latest") String sort, @RequestParam(defaultValue = "1") int page,
 			@RequestParam(defaultValue = "24") int size) {
 		PageRequest pageable = PageRequest.of(pageIndex(page), pageSize(size), productSort(sort));
 		String month = blankToNull(releaseMonth);
 		Instant droppedSince = dropped ? Instant.now().minus(DROP_WINDOW) : null;
 		return PageResponse.of(products.search(workId, type, blankToNull(source), likePattern(q),
-				month != null ? parseMonth(month).toString() : null, droppedSince, pageable), this::toItem);
+				month != null ? parseMonth(month).toString() : null, droppedSince, nendoroid, genre,
+				blankToNull(maker), figureClass, minPrice, maxPrice, pageable), items::of);
+	}
+
+	/** 상품 목록 필터의 선택지. 작품이나 종류를 주면 그 안에 상품이 있는 것만 나온다. */
+	@GetMapping("/products/facets")
+	public Facets facets(@RequestParam(required = false) Long workId,
+			@RequestParam(required = false) ProductType type) {
+		return new Facets(
+				products.countByMaker(workId, type)
+					.stream()
+					.map(m -> new Option(m.getName(), m.getName(), m.getCount()))
+					.toList(),
+				products.countBySource(workId, type)
+					.stream()
+					.map(s -> new Option(s.getName(), registry.displayName(s.getName()), s.getCount()))
+					.toList());
+	}
+
+	/** 관리자: 작품의 장르를 정한다. genre가 null이면 지운다. */
+	@PutMapping("/admin/works/{id}/genre")
+	@Transactional
+	public WorkSummary editGenre(@RequestHeader(name = "X-Admin-Token", required = false) String token,
+			@PathVariable Long id, @RequestBody GenreEdit edit) {
+		admin.authorize(token);
+		Work work = works.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		work.editGenre(edit.genre());
+		return WorkSummary.of(work);
+	}
+
+	public record GenreEdit(WorkGenre genre) {
 	}
 
 	@GetMapping("/products/{id}")
@@ -110,7 +160,7 @@ public class CatalogController {
 			.stream()
 			.map(p -> new PriceRecord(p.getPrice(), p.getRecordedAt()))
 			.toList();
-		return new ProductDetail(toItem(product), prices);
+		return new ProductDetail(items.of(product), prices);
 	}
 
 	/** 발매 월별 상품 수. {@code from}을 생략하면 이번 달부터. */
@@ -140,16 +190,6 @@ public class CatalogController {
 		return Arrays.stream(ProductType.values())
 			.map(t -> new TypeCount(t, t.label(), counts.getOrDefault(t, 0L)))
 			.toList();
-	}
-
-	private ProductItem toItem(Product p) {
-		Work work = p.getWork();
-		return new ProductItem(p.getId(), p.getTitle(), p.getType(), p.getType().label(), p.getSubCategory(),
-				p.getPrice(), p.getPreviousPrice(), p.getPriceChangedAt(), p.getReleaseMonth(), p.isPreorder(),
-				p.getImageUrl(), p.getProductUrl(),
-				new SourceRef(p.getSource(), registry.displayName(p.getSource())),
-				work != null ? new WorkRef(work.getId(), work.getTitle()) : null, p.getFirstSeenAt(),
-				p.getLastSeenAt());
 	}
 
 	private static Sort productSort(String sort) {

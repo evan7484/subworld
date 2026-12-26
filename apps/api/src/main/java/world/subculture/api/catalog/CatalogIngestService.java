@@ -25,8 +25,11 @@ public class CatalogIngestService {
 
 	private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
+	private final WorkGenreGuesses genreGuesses;
+
 	public CatalogIngestService(ProductRepository products, WorkRepository works, WorkResolver workResolver,
-			PricePointRepository pricePoints) {
+			PricePointRepository pricePoints, WorkGenreGuesses genreGuesses) {
+		this.genreGuesses = genreGuesses;
 		this.pricePoints = pricePoints;
 		this.products = products;
 		this.works = works;
@@ -55,6 +58,7 @@ public class CatalogIngestService {
 		boolean priceChanged = product.update(truncate(item.title(), 500), item.type(), item.subCategory(),
 				item.price(), item.imageUrl(), item.productUrl(), work,
 				ReleaseInfo.parse(item.title(), YearMonth.now(SEOUL)), now);
+		product.classify(item.maker());
 		product = products.save(product);
 		if (priceChanged) {
 			pricePoints.save(new PricePoint(product.getId(), product.getPrice(), now));
@@ -73,6 +77,15 @@ public class CatalogIngestService {
 		for (Product product : products.findByPreorderIsNull()) {
 			product.applyRelease(ReleaseInfo.parse(product.getTitle(), now));
 		}
+		// 제조사·피규어 분류 규칙은 자주 고치므로, 켤 때마다 상품명에서 다시 읽는다.
+		products.findAll().forEach(product -> product.classify(null));
+		applyGenreGuesses();
+	}
+
+	private void applyGenreGuesses() {
+		for (Work work : works.findAll()) {
+			work.applyGuessedGenre(genreGuesses.of(work.getNormKey()));
+		}
 	}
 
 	/** 크롤링이 끝난 뒤: 나중에 생긴 작품에 미분류 상품을 다시 맞춰 보고 작품별 상품 수를 갱신한다. */
@@ -86,6 +99,7 @@ public class CatalogIngestService {
 				}
 			});
 		}
+		applyGenreGuesses();
 		products.flush();
 		works.refreshProductCounts();
 	}

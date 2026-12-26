@@ -103,6 +103,24 @@ public class Nendoroid {
 	@Column(name = "fetched_at", nullable = false)
 	private Instant fetchedAt;
 
+	/**
+	 * 캐릭터의 성별. 공식 페이지에는 없는 정보라 관리자가 직접 적는다. 아직 적지 않았으면 null.
+	 * OTHER는 성별이 없거나(로봇·동물), 알 수 없거나, 남녀가 함께 든 세트다.
+	 */
+	public enum Gender {
+
+		MALE, FEMALE, OTHER
+
+	}
+
+	@Enumerated(EnumType.STRING)
+	@Column(length = 10)
+	private Gender gender;
+
+	/** 관리자가 성별을 직접 정했는지(지운 것 포함). 그러면 추정값으로 덮어쓰지 않는다. 예전 행은 null이다. */
+	@Column(name = "gender_manual")
+	private Boolean genderManual;
+
 	protected Nendoroid() {
 	}
 
@@ -139,6 +157,32 @@ public class Nendoroid {
 			this.work = work;
 			this.seriesKo = work.getTitle();
 		}
+	}
+
+	/** 관리자가 직접 적는다. null이면 성별 없음으로 두고, 추정값도 다시 채우지 않는다. */
+	public void editGender(Gender gender) {
+		this.gender = gender;
+		this.genderManual = true;
+	}
+
+	/** 이름으로 추정한 값. 관리자가 정한 값이 있으면 건드리지 않는다. */
+	public void applyGuessedGender(Gender guess) {
+		if (!isGenderManual() && guess != null) {
+			this.gender = guess;
+		}
+	}
+
+	public boolean isGenderManual() {
+		return Boolean.TRUE.equals(genderManual);
+	}
+
+	/** 성별이 추정값인지. 관리자가 확인하기 전까지는 틀릴 수 있다. */
+	public boolean isGenderGuessed() {
+		return gender != null && !isGenderManual();
+	}
+
+	public Gender getGender() {
+		return gender;
 	}
 
 	public void editKorean(String nameKo, String seriesKo, Work work) {

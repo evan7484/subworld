@@ -1,5 +1,11 @@
 import type {
+  Facets,
+  FigureClass,
+  FigureDetail,
+  FigureItem,
+  FigureKind,
   NendoroidDetail,
+  NendoroidGender,
   NendoroidItem,
   Page,
   ProductDetail,
@@ -9,6 +15,7 @@ import type {
   SortValue,
   TypeCount,
   WorkDetail,
+  WorkGenre,
   WorkSummary,
 } from "./types";
 
@@ -34,8 +41,27 @@ async function getOrThrow<T>(path: string, params?: Params): Promise<T> {
   return data;
 }
 
-export function fetchWorks(params: { q?: string; page?: number; size?: number }) {
-  return getOrThrow<Page<WorkSummary>>("/api/works", params);
+export function fetchWorks(params: {
+  q?: string;
+  genre?: WorkGenre;
+  /** 장르를 아직 정하지 않은 것만 (관리자용) */
+  missingGenre?: boolean;
+  /** 장르가 추정값이고 아직 확인하지 않은 것만 (관리자용) */
+  guessedGenre?: boolean;
+  page?: number;
+  size?: number;
+}) {
+  const { missingGenre, guessedGenre, ...rest } = params;
+  return getOrThrow<Page<WorkSummary>>("/api/works", {
+    ...rest,
+    missingGenre: missingGenre ? "true" : undefined,
+    guessedGenre: guessedGenre ? "true" : undefined,
+  });
+}
+
+/** 상품 목록 필터에 쓸 제조사·쇼핑몰 선택지. */
+export function fetchFacets(params: { workId?: number; type?: ProductType }) {
+  return getOrThrow<Facets>("/api/products/facets", params);
 }
 
 export function fetchWork(id: number) {
@@ -54,12 +80,43 @@ export function fetchProducts(params: {
   releaseMonth?: string;
   /** 최근 30일 안에 가격이 내린 상품만 */
   dropped?: boolean;
+  /** true: 넨도로이드 상품만, false: 넨도로이드를 뺀 나머지 */
+  nendoroid?: boolean;
+  /** 작품의 장르 */
+  genre?: WorkGenre;
+  maker?: string;
+  figureClass?: FigureClass;
+  /** 쇼핑몰 id */
+  source?: string;
+  minPrice?: number;
+  maxPrice?: number;
   sort?: SortValue | "price_changed";
   page?: number;
   size?: number;
 }) {
-  const { dropped, ...rest } = params;
-  return getOrThrow<Page<ProductItem>>("/api/products", { ...rest, dropped: dropped ? "true" : undefined });
+  const { dropped, nendoroid, ...rest } = params;
+  return getOrThrow<Page<ProductItem>>("/api/products", {
+    ...rest,
+    dropped: dropped ? "true" : undefined,
+    nendoroid: nendoroid === undefined ? undefined : String(nendoroid),
+  });
+}
+
+/** 피규어 도감: 같은 피규어를 하나로 묶은 목록. 넨도로이드는 들어 있지 않다. */
+export function fetchFigures(params: {
+  q?: string;
+  workId?: number;
+  /** 기본은 피규어. NENDOROID_DOLL이면 넨도로이드 돌만 */
+  kind?: FigureKind;
+  sort?: SortValue;
+  page?: number;
+  size?: number;
+}) {
+  return getOrThrow<Page<FigureItem>>("/api/figures", params);
+}
+
+export function fetchFigure(id: number) {
+  return get<FigureDetail>(`/api/figures/${id}`);
 }
 
 export function fetchProduct(id: number) {
@@ -75,12 +132,22 @@ export function fetchNendoroids(params: {
   q?: string;
   workId?: number;
   missingKo?: boolean;
+  gender?: NendoroidGender;
+  /** 성별을 아직 적지 않은 것만 (관리자 보정용) */
+  missingGender?: boolean;
+  /** 성별이 추정값이고 아직 확인하지 않은 것만 (관리자 검토용) */
+  guessedGender?: boolean;
   sort?: "number_desc" | "number_asc";
   page?: number;
   size?: number;
 }) {
-  const { missingKo, ...rest } = params;
-  return getOrThrow<Page<NendoroidItem>>("/api/nendoroids", { ...rest, missingKo: missingKo ? "true" : undefined });
+  const { missingKo, missingGender, guessedGender, ...rest } = params;
+  return getOrThrow<Page<NendoroidItem>>("/api/nendoroids", {
+    ...rest,
+    missingKo: missingKo ? "true" : undefined,
+    missingGender: missingGender ? "true" : undefined,
+    guessedGender: guessedGender ? "true" : undefined,
+  });
 }
 
 export function fetchNendoroid(number: string) {

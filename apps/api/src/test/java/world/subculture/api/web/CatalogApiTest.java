@@ -2,6 +2,7 @@ package world.subculture.api.web;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
@@ -122,6 +124,75 @@ class CatalogApiTest {
 			.andExpect(jsonPath("$.items[0].productCount").value(5))
 			.andExpect(jsonPath("$.items[1].title").value("건담"))
 			.andExpect(jsonPath("$.items[1].productCount").value(2));
+	}
+
+	@Test
+	void nendoroidFilterSplitsFiguresFromNendoroids() throws Exception {
+		ingest.ingest("figurepresso", new CrawledProduct("n1", "봇치 더 록! 넨도로이드 No.2069 고토 히토리",
+				ProductType.FIGURE, null, 60000, null, "https://fp/n1", "봇치 더 록!"));
+		ingest.ingest("figurepresso", new CrawledProduct("n2", "넨도로이드 돌 의상 세트", ProductType.FIGURE, null,
+				30000, null, "https://fp/n2", null));
+		ingest.ingest("figurepresso", new CrawledProduct("s1", "봇치 더 록! 고토 히토리 1/7 스케일", ProductType.FIGURE,
+				null, 210000, null, "https://fp/s1", "봇치 더 록!"));
+		ingest.finishCrawl();
+
+		mvc.perform(get("/api/products").param("type", "FIGURE").param("nendoroid", "true"))
+			.andExpect(jsonPath("$.totalItems").value(2))
+			.andExpect(jsonPath("$.items[*].nendoroid", org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.is(true))));
+		mvc.perform(get("/api/products").param("type", "FIGURE").param("nendoroid", "false"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].title").value("봇치 더 록! 고토 히토리 1/7 스케일"))
+			.andExpect(jsonPath("$.items[0].nendoroid").value(false));
+		mvc.perform(get("/api/products").param("type", "FIGURE")).andExpect(jsonPath("$.totalItems").value(3));
+	}
+
+	@Test
+	void filtersByMakerFigureClassShopPriceAndGenre() throws Exception {
+		ingest.ingest("figurepresso", new CrawledProduct("p1", "POP UP PARADE 고토 히토리", ProductType.FIGURE, null,
+				50000, null, "https://fp/p1", "봇치 더 록!"));
+		ingest.ingest("figurepresso", new CrawledProduct("p2", "고토 히토리 1/7", ProductType.FIGURE, null, 210000, null,
+				"https://fp/p2", "봇치 더 록!", "알터", false));
+		ingest.ingest("comics-art", new CrawledProduct("p3", "타이토 (TAITO) 봇치 더 록! Coreful 피규어 이지치 니지카",
+				ProductType.FIGURE, null, 27000, null, "https://ca/p3", "봇치 더 록!"));
+		ingest.ingest("comics-art", new CrawledProduct("p4", "이름 모를 피규어", ProductType.FIGURE, null, 99000, null,
+				"https://ca/p4", null));
+		ingest.finishCrawl();
+
+		mvc.perform(get("/api/products").param("maker", "굿스마일컴퍼니"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].figureClass").value("POP_UP_PARADE"));
+		mvc.perform(get("/api/products").param("maker", "알터"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].figureClass").value("SCALE"));
+		mvc.perform(get("/api/products").param("figureClass", "PRIZE"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].maker").value("타이토"));
+		mvc.perform(get("/api/products").param("source", "comics-art").param("type", "FIGURE"))
+			.andExpect(jsonPath("$.totalItems").value(2));
+		mvc.perform(get("/api/products").param("type", "FIGURE").param("minPrice", "30000").param("maxPrice", "100000"))
+			.andExpect(jsonPath("$.totalItems").value(2));
+		// 가격을 모르는 상품은 가격 조건을 주면 빠진다. 작품 없는 상품은 조건이 없으면 그대로 나온다.
+		mvc.perform(get("/api/products").param("q", "이름 모를")).andExpect(jsonPath("$.totalItems").value(1));
+
+		mvc.perform(get("/api/products/facets").param("type", "FIGURE"))
+			.andExpect(jsonPath("$.makers[?(@.value=='타이토')].count").value(1))
+			.andExpect(jsonPath("$.sources[?(@.value=='comics-art')].count").value(2));
+
+		// 장르는 작품에 붙는다.
+		long workId = works.findAll().stream().filter(w -> w.getTitle().equals("봇치 더 록!")).findFirst().orElseThrow().getId();
+		mvc.perform(get("/api/products").param("genre", "ANIME")).andExpect(jsonPath("$.totalItems").value(0));
+		mvc.perform(put("/api/admin/works/" + workId + "/genre").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"genre\":\"ANIME\"}")).andExpect(status().isUnauthorized());
+		mvc.perform(put("/api/admin/works/" + workId + "/genre").header("X-Admin-Token", "test-token")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"genre\":\"ANIME\"}"))
+			.andExpect(jsonPath("$.genre").value("ANIME"))
+			.andExpect(jsonPath("$.genreGuessed").value(false));
+		mvc.perform(get("/api/products").param("genre", "ANIME").param("type", "FIGURE"))
+			.andExpect(jsonPath("$.totalItems").value(3));
+		mvc.perform(get("/api/works").param("genre", "ANIME")).andExpect(jsonPath("$.totalItems").value(1));
+		mvc.perform(get("/api/works").param("genre", "GAME")).andExpect(jsonPath("$.totalItems").value(0));
+		mvc.perform(get("/api/products").param("genre", "bogus")).andExpect(status().isBadRequest());
 	}
 
 	@Test

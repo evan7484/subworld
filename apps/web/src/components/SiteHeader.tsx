@@ -1,5 +1,6 @@
 "use client";
 
+import logo from "@/assets/logo.png";
 import Form from "next/form";
 import Link from "next/link";
 import styled from "styled-components";
@@ -29,11 +30,20 @@ const Inner = styled.div`
 `;
 
 const Logo = styled(Link)`
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-display);
   font-size: 1.375rem;
   line-height: 1;
   letter-spacing: 0.01em;
+
+  img {
+    display: block;
+    width: 32px;
+    height: 32px;
+  }
 `;
 
 const Nav = styled.nav`
@@ -93,7 +103,10 @@ export default function SiteHeader({ account }: { account?: React.ReactNode }) {
   return (
     <Bar>
       <Inner>
-        <Logo href="/">서브월드</Logo>
+        <Logo href="/">
+          <img src={logo.src} alt="" width={32} height={32} />
+          서브월드
+        </Logo>
         <Nav aria-label="주요 메뉴">
           <Link href="/works">작품별</Link>
           {NAV_TYPES.map((type) => (
@@ -101,7 +114,8 @@ export default function SiteHeader({ account }: { account?: React.ReactNode }) {
               {TYPE_LABEL[type]}
             </Link>
           ))}
-          <Link href="/nendoroids">넨도로이드</Link>
+          <Link href="/figures">피규어 도감</Link>
+          <Link href="/nendoroids">넨도 도감</Link>
           <Link href="/releases">발매 일정</Link>
           <Link href="/deals">가격 인하</Link>
         </Nav>

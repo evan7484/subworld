@@ -182,5 +182,5 @@ export async function getSession(): Promise<Session | null> {
 
 /** 로그인 뒤 돌아갈 경로. 바깥 사이트로 보내는 값은 버린다. */
 export function safeNext(next: string | null | undefined): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/nendoroids/mine";
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/collection";
 }

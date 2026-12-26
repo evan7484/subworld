@@ -60,11 +60,8 @@ const Search = styled(Form)`
 export default function Hero() {
   return (
     <Wrap>
-      <Headline>흩어진 최애 굿즈를 한 선반에</Headline>
-      <Lead>
-        여러 쇼핑몰의 피규어, 굿즈, CD, LP를 작품별로 모았습니다. 마음에 드는 상품을 누르면 파는 곳으로 바로
-        이동합니다.
-      </Lead>
+      <Headline>애니 굿즈 모아보기</Headline>
+      <Lead>여러 쇼핑몰의 피규어, 굿즈, CD, LP를 작품별로.</Lead>
       <Search action="/search" role="search">
         <input type="search" name="q" placeholder="작품명이나 상품명으로 찾기" aria-label="검색어" required />
         <button type="submit">찾기</button>

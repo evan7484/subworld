@@ -3,8 +3,9 @@ import ProductListing from "@/components/ProductListing";
 import WorkCard from "@/components/WorkCard";
 import { Main, Notice, PageHead, PageTitle, Section, SectionHead, SectionTitle, Skeleton, WorkGrid } from "@/components/ui";
 import { fetchWorks } from "@/lib/api";
+import { productFiltersFrom } from "@/lib/filters";
 import { first, pageFrom } from "@/lib/format";
-import { sortFrom } from "@/lib/types";
+import { sortFrom, nendoFilterFrom } from "@/lib/types";
 
 async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searchParams">) {
   const query = await searchParams;
@@ -53,10 +54,11 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searc
           filter={{ q }}
           sort={sortFrom(first(query.sort))}
           page={pageFrom(first(query.page))}
+          nendo={nendoFilterFrom(first(query.nendo))}
+          filters={productFiltersFrom(query)}
           empty={
             <>
               <strong>“{q}”에 맞는 상품이 없습니다</strong>
-              띄어쓰기를 바꾸거나 작품명만 넣어 다시 찾아보세요.
             </>
           }
         />

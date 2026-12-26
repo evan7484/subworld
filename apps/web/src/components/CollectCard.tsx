@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
-import { nendoroidNumberLabel } from "@/lib/format";
+import type { RecordItem } from "@/lib/record-items";
 import { useRecord } from "@/lib/records-store";
-import { RECORD_COLOR, RECORD_LABEL, type NendoroidItem } from "@/lib/types";
+import { RECORD_COLOR, RECORD_LABEL } from "@/lib/types";
 
 const CardLink = styled(Link)`
   display: block;
@@ -88,37 +88,31 @@ const Series = styled.p`
   white-space: nowrap;
 `;
 
-export default function NendoroidCard({
-  nendoroid,
+/** 도감과 "내 컬렉션"의 카드 한 장. 이 브라우저에 기록이 있으면 상태를 표시한다. */
+export default function CollectCard({
+  item,
   note,
 }: {
-  nendoroid: NendoroidItem;
-  /** 작품명 대신 보여줄 말 (내 기록의 수량·구매가 등) */
+  item: RecordItem;
+  /** 작품명 대신 보여줄 말 (가격, 수량·구매가 등) */
   note?: string;
 }) {
   const [failed, setFailed] = useState(false);
-  // 이 브라우저에 적어 둔 기록이 있으면 상태를 표시한다.
-  const status = useRecord(nendoroid.number)?.status;
+  const status = useRecord(item.key)?.status;
   return (
     <li>
-      <CardLink href={`/nendoroids/${nendoroid.number}`}>
+      <CardLink href={item.href}>
         <Photo>
-          {nendoroid.imageUrl && !failed ? (
-            <img
-              src={nendoroid.imageUrl}
-              alt=""
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              onError={() => setFailed(true)}
-            />
+          {item.imageUrl && !failed ? (
+            <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
           ) : (
             <NoPhoto>이미지 없음</NoPhoto>
           )}
-          <NumberTag>{nendoroidNumberLabel(nendoroid.number)}</NumberTag>
+          {item.tag && <NumberTag>{item.tag}</NumberTag>}
           {status && <StatusTag $color={RECORD_COLOR[status]}>{RECORD_LABEL[status]}</StatusTag>}
         </Photo>
-        <Name lang={nendoroid.nameKo ? undefined : "ja"}>{nendoroid.name}</Name>
-        <Series>{note ?? nendoroid.series ?? ""}</Series>
+        <Name lang={item.ja ? "ja" : undefined}>{item.name}</Name>
+        <Series>{note ?? item.series ?? ""}</Series>
       </CardLink>
     </li>
   );

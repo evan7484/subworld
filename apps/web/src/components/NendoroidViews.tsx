@@ -3,11 +3,26 @@
 import Form from "next/form";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import NendoroidCard from "./NendoroidCard";
+import CollectCard from "./CollectCard";
+import { Spinner } from "./ui";
 import styled from "styled-components";
 import { formatCount, formatPrice, nendoroidNumberLabel } from "@/lib/format";
-import { deleteLocalRecord, saveLocalRecord, useAllRecords, useRecord, type LocalRecord } from "@/lib/records-store";
-import { RECORD_COLOR, RECORD_LABEL, RECORD_STATUSES, type CollectionStats, type NendoroidItem, type NendoroidOffer, type RecordStatus } from "@/lib/types";
+import { RECORD_KIND_LABEL, type RecordItem, type RecordKind } from "@/lib/record-items";
+import { deleteLocalRecord, saveLocalRecord, useAllRecords, useRecord, useSyncState, type LocalRecord } from "@/lib/records-store";
+import {
+  type CollectionStats,
+  GENDER_LABEL,
+  GENRE_LABEL,
+  NENDOROID_GENDERS,
+  type NendoroidItem,
+  type NendoroidOffer,
+  RECORD_COLOR,
+  RECORD_LABEL,
+  RECORD_STATUSES,
+  type RecordStatus,
+  WORK_GENRES,
+  type WorkSummary,
+} from "@/lib/types";
 
 export const NendoroidGrid = styled.ul`
   display: grid;
@@ -48,10 +63,26 @@ const SearchForm = styled(Form)`
   }
 `;
 
-export function NendoroidSearch({ q, action = "/nendoroids" }: { q: string; action?: string }) {
+export function NendoroidSearch({
+  q,
+  action = "/nendoroids",
+  placeholder = "번호, 캐릭터, 작품명",
+  label = "넨도로이드 검색어",
+  hidden,
+}: {
+  q: string;
+  action?: string;
+  placeholder?: string;
+  label?: string;
+  /** 검색해도 유지할 쿼리 (필터 등) */
+  hidden?: Record<string, string>;
+}) {
   return (
     <SearchForm action={action} role="search">
-      <input type="search" name="q" defaultValue={q} placeholder="번호, 캐릭터, 작품명" aria-label="넨도로이드 검색어" />
+      {Object.entries(hidden ?? {}).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <input type="search" name="q" defaultValue={q} placeholder={placeholder} aria-label={label} />
       <button type="submit">찾기</button>
     </SearchForm>
   );
@@ -128,13 +159,17 @@ const Facts = styled.dl`
 
 export function NendoroidHeader({
   numberLabel,
+  kicker,
   name,
   nameJa,
   imageUrl,
   facts,
   children,
 }: {
-  numberLabel: string;
+  /** 이름 위의 작은 글씨에 들어가는 번호 ("No.2996"). kicker를 주면 쓰이지 않는다 */
+  numberLabel?: string;
+  /** 이름 위의 작은 글씨를 통째로 바꾼다 ("피규어") */
+  kicker?: string;
   name: string;
   /** 한글 이름이 있을 때만: 일본어 원래 이름 */
   nameJa: string | null;
@@ -153,8 +188,8 @@ export function NendoroidHeader({
         )}
       </Photo>
       <div>
-        <NumberLine>넨도로이드 {numberLabel}</NumberLine>
-        <Title lang={nameJa ? undefined : "ja"}>{name}</Title>
+        <NumberLine>{kicker ?? `넨도로이드 ${numberLabel}`}</NumberLine>
+        <Title lang={nameJa || kicker ? undefined : "ja"}>{name}</Title>
         {nameJa && <SubTitle lang="ja">{nameJa}</SubTitle>}
         <Facts>
           {facts.map((fact) => (
@@ -398,8 +433,8 @@ function intOrNull(value: FormDataEntryValue | null): number | null {
  * 보유·찜·예약과 수량·구매가·구매일·메모를 적는 폼.
  * 로그인 없이 이 브라우저에 저장한다. 로그인해 있으면 RecordSync가 계정에도 올린다.
  */
-export function RecordPanel({ item }: { item: NendoroidItem }) {
-  const record = useRecord(item.number);
+export function RecordPanel({ item }: { item: RecordItem }) {
+  const record = useRecord(item.key);
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "bad" } | null>(null);
 
   function save(event: React.FormEvent<HTMLFormElement>) {
@@ -426,7 +461,7 @@ export function RecordPanel({ item }: { item: NendoroidItem }) {
   }
 
   function remove() {
-    deleteLocalRecord(item.number);
+    deleteLocalRecord(item.key);
     setMessage({ text: "기록을 지웠습니다.", tone: "ok" });
   }
 
@@ -476,7 +511,7 @@ export function RecordPanel({ item }: { item: NendoroidItem }) {
         )}
       </RecordBox>
       <RecordHint>
-        기록은 로그인 없이 이 브라우저에 저장됩니다. 백업은 <Link href="/nendoroids/mine">내 넨도</Link>에서 할 수 있습니다.
+        <Link href="/collection">내 컬렉션 보기</Link>
       </RecordHint>
     </>
   );
@@ -555,8 +590,15 @@ const Progress = styled.ul`
   }
 `;
 
-export function StatsPanel({ stats }: { stats: CollectionStats }) {
-  const percent = stats.catalogSize > 0 ? (stats.ownedKinds / stats.catalogSize) * 100 : 0;
+export function StatsPanel({
+  stats,
+  nendoroidOwned,
+}: {
+  stats: CollectionStats;
+  /** 보유한 넨도로이드 종 수. 수집률은 도감이 있는 넨도로이드로만 낸다 */
+  nendoroidOwned: number;
+}) {
+  const percent = stats.catalogSize > 0 ? (nendoroidOwned / stats.catalogSize) * 100 : 0;
   return (
     <>
       <Tiles>
@@ -568,7 +610,7 @@ export function StatsPanel({ stats }: { stats: CollectionStats }) {
           </dd>
         </div>
         <div>
-          <dt>전체 대비</dt>
+          <dt>넨도로이드 수집률</dt>
           <dd>
             {percent < 10 ? percent.toFixed(1) : Math.round(percent)}%<small>/ {formatCount(stats.catalogSize)}종</small>
           </dd>
@@ -587,7 +629,7 @@ export function StatsPanel({ stats }: { stats: CollectionStats }) {
         </div>
       </Tiles>
       {stats.series.length > 0 && (
-        <Progress aria-label="작품별 수집률">
+        <Progress aria-label="넨도로이드 작품별 수집률">
           {stats.series.map((s) => (
             <li key={s.series}>
               <span>{s.series}</span>
@@ -667,7 +709,7 @@ const Account = styled.div`
 export function AccountMenu({ loggedIn, canLogin }: { loggedIn: boolean; canLogin: boolean }) {
   return (
     <Account>
-      <Link href="/nendoroids/mine">내 넨도</Link>
+      <Link href="/collection">내 컬렉션</Link>
       {loggedIn ? (
         <form action="/auth/logout" method="post">
           <button type="submit">로그아웃</button>
@@ -783,6 +825,170 @@ export function KoreanEditList({
   );
 }
 
+const GenderRows = styled.ul`
+  display: grid;
+
+  li {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  form {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) max-content;
+    gap: 12px;
+    align-items: center;
+  }
+
+  img,
+  i {
+    display: block;
+    width: 56px;
+    height: 56px;
+    border-radius: 8px;
+    background: var(--shelf);
+    object-fit: cover;
+    object-position: top;
+  }
+
+  p {
+    min-width: 0;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    display: block;
+    color: var(--ink-soft);
+  }
+
+  div {
+    display: flex;
+    gap: 6px;
+  }
+
+  button {
+    min-width: 52px;
+    padding: 8px 12px;
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button[aria-pressed="true"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+  }
+
+  button[value="NONE"] {
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 640px) {
+    form {
+      grid-template-columns: 56px minmax(0, 1fr);
+    }
+
+    div {
+      grid-column: 1 / -1;
+    }
+  }
+`;
+
+/** 관리자용: 성별을 버튼 한 번으로 적는 목록. */
+export function GenderEditList({
+  items,
+  back,
+  save,
+}: {
+  items: NendoroidItem[];
+  /** 저장 뒤 돌아올 목록의 쿼리스트링 */
+  back: string;
+  save: (form: FormData) => Promise<void>;
+}) {
+  return (
+    <GenderRows>
+      {items.map((n) => (
+        <li key={n.number}>
+          <form action={save}>
+            <input type="hidden" name="number" value={n.number} />
+            <input type="hidden" name="back" value={back} />
+            {n.imageUrl ? <img src={n.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i />}
+            <p>
+              <strong>{nendoroidNumberLabel(n.number)}</strong> <span lang={n.nameKo ? undefined : "ja"}>{n.name}</span>
+              <small lang={n.nameKo ? undefined : "ja"}>{n.series}</small>
+              {n.genderGuessed && <small>추정값 · 아직 확인 안 함</small>}
+            </p>
+            <div role="group" aria-label={`${n.number} 성별`}>
+              {NENDOROID_GENDERS.map((g) => (
+                <button key={g} type="submit" name="gender" value={g} aria-pressed={n.gender === g}>
+                  {GENDER_LABEL[g]}
+                </button>
+              ))}
+              {n.gender && (
+                <button type="submit" name="gender" value="NONE">
+                  지움
+                </button>
+              )}
+            </div>
+          </form>
+        </li>
+      ))}
+    </GenderRows>
+  );
+}
+
+/** 관리자용: 작품의 장르를 버튼 한 번으로 정하는 목록. */
+export function GenreEditList({
+  items,
+  back,
+  save,
+}: {
+  items: WorkSummary[];
+  /** 저장 뒤 돌아올 목록의 쿼리스트링 */
+  back: string;
+  save: (form: FormData) => Promise<void>;
+}) {
+  return (
+    <GenderRows>
+      {items.map((w) => (
+        <li key={w.id}>
+          <form action={save}>
+            <input type="hidden" name="id" value={w.id} />
+            <input type="hidden" name="back" value={back} />
+            {w.imageUrl ? <img src={w.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i />}
+            <p>
+              <Link href={`/works/${w.id}`}>
+                <strong>{w.title}</strong>
+              </Link>
+              <small>상품 {formatCount(w.productCount)}개</small>
+              {w.genreGuessed && <small>추정값 · 아직 확인 안 함</small>}
+            </p>
+            <div role="group" aria-label={`${w.title} 장르`} style={{ flexWrap: "wrap" }}>
+              {WORK_GENRES.map((g) => (
+                <button key={g} type="submit" name="genre" value={g} aria-pressed={w.genre === g}>
+                  {GENRE_LABEL[g]}
+                </button>
+              ))}
+              {w.genre && (
+                <button type="submit" name="genre" value="NONE">
+                  지움
+                </button>
+              )}
+            </div>
+          </form>
+        </li>
+      ))}
+    </GenderRows>
+  );
+}
+
 const FilterBar = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -849,18 +1055,21 @@ function recordNote(record: LocalRecord): string | undefined {
 }
 
 const PAGE = 60;
+const KINDS: RecordKind[] = ["nendoroid", "figure"];
 
-/** 이 브라우저에 적어 둔 기록 전체: 통계와 목록. */
+/** 이 브라우저에 적어 둔 기록 전체(넨도로이드와 피규어): 통계와 목록. */
 export function MyCollection({
   catalogSize,
   seriesTotals,
 }: {
+  /** 넨도로이드 도감의 전체 종 수 */
   catalogSize: number;
   /** 작품명 → 그 작품의 넨도로이드 수 */
   seriesTotals: Record<string, number>;
 }) {
   const all = useAllRecords();
-  const [filter, setFilter] = useState<RecordStatus | null>(null);
+  const [status, setStatus] = useState<RecordStatus | null>(null);
+  const [kind, setKind] = useState<RecordKind | null>(null);
   const [shown, setShown] = useState(PAGE);
 
   const records = useMemo(
@@ -871,13 +1080,14 @@ export function MyCollection({
     [all],
   );
 
-  const stats = useMemo<CollectionStats>(() => {
+  const { stats, nendoroidOwned } = useMemo(() => {
     const owned = records.filter((r) => r.status === "OWNED");
+    const ownedNendoroids = owned.filter((r) => r.item.kind === "nendoroid");
     const bySeries = new Map<string, number>();
-    for (const r of owned) {
+    for (const r of ownedNendoroids) {
       if (r.item.series) bySeries.set(r.item.series, (bySeries.get(r.item.series) ?? 0) + 1);
     }
-    return {
+    const stats: CollectionStats = {
       ownedKinds: owned.length,
       ownedQuantity: owned.reduce((sum, r) => sum + r.quantity, 0),
       wish: records.filter((r) => r.status === "WISH").length,
@@ -889,33 +1099,49 @@ export function MyCollection({
         .slice(0, 10)
         .map(([series, count]) => ({ series, owned: count, total: Math.max(seriesTotals[series] ?? 0, count) })),
     };
+    return { stats, nendoroidOwned: ownedNendoroids.length };
   }, [records, catalogSize, seriesTotals]);
 
-  const visible = filter ? records.filter((r) => r.status === filter) : records;
+  const ofKind = kind ? records.filter((r) => r.item.kind === kind) : records;
+  const visible = status ? ofKind.filter((r) => r.status === status) : ofKind;
+  const pick = (run: () => void) => () => {
+    run();
+    setShown(PAGE);
+  };
 
   return (
     <>
-      <StatsPanel stats={stats} />
-      <FilterBar role="group" aria-label="상태로 거르기">
-        <button type="button" aria-pressed={filter === null} onClick={() => setFilter(null)}>
+      <StatsPanel stats={stats} nendoroidOwned={nendoroidOwned} />
+      <FilterBar role="group" aria-label="종류로 거르기">
+        <button type="button" aria-pressed={kind === null} onClick={pick(() => setKind(null))}>
           전체 {records.length}
         </button>
-        {RECORD_STATUSES.map((status) => (
-          <button key={status} type="button" aria-pressed={filter === status} onClick={() => setFilter(status)}>
-            {RECORD_LABEL[status]} {records.filter((r) => r.status === status).length}
+        {KINDS.map((k) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={pick(() => setKind(k))}>
+            {RECORD_KIND_LABEL[k]} {records.filter((r) => r.item.kind === k).length}
+          </button>
+        ))}
+      </FilterBar>
+      <FilterBar role="group" aria-label="상태로 거르기" style={{ marginTop: 10 }}>
+        <button type="button" aria-pressed={status === null} onClick={pick(() => setStatus(null))}>
+          모든 상태
+        </button>
+        {RECORD_STATUSES.map((s) => (
+          <button key={s} type="button" aria-pressed={status === s} onClick={pick(() => setStatus(s))}>
+            {RECORD_LABEL[s]} {ofKind.filter((r) => r.status === s).length}
           </button>
         ))}
       </FilterBar>
       {visible.length === 0 ? (
         <EmptyBox>
-          <strong>{filter ? `${RECORD_LABEL[filter]}(으)로 기록한 넨도로이드가 없습니다` : "아직 기록이 없습니다"}</strong>
-          <Link href="/nendoroids">넨도로이드 도감</Link>에서 가진 것을 찾아 기록해 보세요. 로그인은 필요 없습니다.
+          <strong>{records.length === 0 ? "아직 기록이 없습니다" : "조건에 맞는 기록이 없습니다"}</strong>
+          <Link href="/nendoroids">넨도 도감</Link> · <Link href="/figures">피규어 도감</Link>
         </EmptyBox>
       ) : (
         <>
           <NendoroidGrid>
             {visible.slice(0, shown).map((record) => (
-              <NendoroidCard key={record.item.number} nendoroid={record.item} note={recordNote(record)} />
+              <CollectCard key={record.item.key} item={record.item} note={recordNote(record)} />
             ))}
           </NendoroidGrid>
           {visible.length > shown && (
@@ -926,5 +1152,37 @@ export function MyCollection({
         </>
       )}
     </>
+  );
+}
+
+const StatusLine = styled.p<{ $bad?: boolean }>`
+  min-height: 1.6em;
+  margin-top: 8px;
+  color: ${(p) => (p.$bad ? "var(--sign)" : "var(--ink)")};
+  font-weight: 500;
+`;
+
+/** 계정 백업이 지금 어떤 상태인지. 로그인한 사용자의 "내 컬렉션"에만 나온다. */
+export function BackupStatus() {
+  const state = useSyncState();
+  const pending = Object.values(useAllRecords()).filter((r) => r.dirty).length;
+  return (
+    <StatusLine role="status" $bad={state === "error"}>
+      {state === "syncing" ? (
+        <>
+          <Spinner aria-hidden /> 백업하는 중…
+        </>
+      ) : state === "error" ? (
+        "백업하지 못했습니다."
+      ) : pending > 0 ? (
+        <>
+          <Spinner aria-hidden /> 바뀐 기록 {pending}건을 곧 백업합니다…
+        </>
+      ) : state === "done" ? (
+        "✓ 모두 백업됐습니다."
+      ) : (
+        ""
+      )}
+    </StatusLine>
   );
 }

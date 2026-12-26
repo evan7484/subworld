@@ -16,6 +16,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import world.subculture.api.figure.Figure;
+
 /** 쇼핑몰에서 수집한 상품 한 건. 구매는 {@code productUrl}의 원 사이트에서 이뤄진다. */
 @Entity
 @Table(name = "product",
@@ -25,6 +27,8 @@ import jakarta.persistence.UniqueConstraint;
 				@Index(name = "idx_product_type", columnList = "type"),
 				@Index(name = "idx_product_last_seen", columnList = "last_seen_at"),
 				@Index(name = "idx_product_nendoroid", columnList = "nendoroid_number"),
+				@Index(name = "idx_product_figure", columnList = "figure_id"),
+				@Index(name = "idx_product_maker", columnList = "maker"),
 				@Index(name = "idx_product_release_month", columnList = "release_month"),
 				@Index(name = "idx_product_price_changed", columnList = "price_changed_at") })
 public class Product {
@@ -81,6 +85,24 @@ public class Product {
 	@JoinColumn(name = "work_id")
 	private Work work;
 
+	/** 제조사 ({@link Makers}). 굿즈·음반처럼 알 수 없으면 null. */
+	@Column(length = 50)
+	private String maker;
+
+	/** 피규어의 대분류. 피규어가 아니거나 상품명으로 가릴 수 없으면 null. */
+	@Enumerated(EnumType.STRING)
+	@Column(name = "figure_class", length = 20)
+	private FigureClass figureClass;
+
+	/** 이 상품이 속한 피규어 묶음. 피규어가 아니거나 넨도로이드면 null. */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "figure_id")
+	private Figure figure;
+
+	/** 관리자가 묶음을 직접 정했는지. 그러면 자동으로 다시 묶지 않는다. 예전에 수집한 행은 null이다. */
+	@Column(name = "figure_locked")
+	private Boolean figureLocked;
+
 	@Column(name = "first_seen_at", nullable = false)
 	private Instant firstSeenAt;
 
@@ -121,6 +143,39 @@ public class Product {
 	public void applyRelease(ReleaseInfo release) {
 		this.releaseMonth = release.month() != null ? release.month().toString() : null;
 		this.preorder = release.preorder();
+	}
+
+	/**
+	 * 상품명에서 제조사와 피규어 분류를 다시 읽는다.
+	 *
+	 * @param shopMaker 쇼핑몰이 따로 적어 준 제조사. 없으면 null이고, 그때는 전에 알던 값을 버리지 않는다
+	 */
+	public void classify(String shopMaker) {
+		String known = Makers.canonical(shopMaker);
+		String fromTitle = Makers.fromTitle(title);
+		this.maker = known != null ? known : fromTitle != null ? fromTitle : this.maker;
+		this.figureClass = type == ProductType.FIGURE ? FigureClass.fromTitle(title, this.maker) : null;
+	}
+
+	public String getMaker() {
+		return maker;
+	}
+
+	public FigureClass getFigureClass() {
+		return figureClass;
+	}
+
+	public void setFigure(Figure figure, boolean locked) {
+		this.figure = figure;
+		this.figureLocked = locked;
+	}
+
+	public Figure getFigure() {
+		return figure;
+	}
+
+	public boolean isFigureLocked() {
+		return Boolean.TRUE.equals(figureLocked);
 	}
 
 	public void setNendoroidNumber(String nendoroidNumber) {

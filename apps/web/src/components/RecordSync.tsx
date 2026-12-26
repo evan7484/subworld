@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { syncRecordsAction, type RecordChange } from "@/app/nendoroids/actions";
-import { applyServerRecords, getAllRecords, useAllRecords } from "@/lib/records-store";
+import { applyServerRecords, getAllRecords, setSyncState, useAllRecords } from "@/lib/records-store";
 
 const DONE_KEY = "subworld:records-synced-for";
 
@@ -28,16 +28,27 @@ export default function RecordSync({ userId }: { userId: number }) {
       async () => {
         if (running.current) return;
         running.current = true;
+        setSyncState("syncing");
         try {
           const pushed: Record<string, string> = {};
           const changes: RecordChange[] = [];
-          for (const [number, r] of Object.entries(getAllRecords())) {
+          for (const [key, r] of Object.entries(getAllRecords())) {
             if (!r.dirty) continue;
-            pushed[number] = r.updatedAt;
+            pushed[key] = r.updatedAt;
             changes.push(
               r.deleted
-                ? { number, deleted: true }
-                : { number, status: r.status, quantity: r.quantity, pricePaid: r.pricePaid, purchasedOn: r.purchasedOn, memo: r.memo },
+                ? { key, deleted: true }
+                : {
+                    key,
+                    status: r.status,
+                    quantity: r.quantity,
+                    pricePaid: r.pricePaid,
+                    purchasedOn: r.purchasedOn,
+                    memo: r.memo,
+                    title: r.item.name,
+                    imageUrl: r.item.imageUrl,
+                    series: r.item.series,
+                  },
             );
           }
           const server = await syncRecordsAction(changes);
@@ -48,9 +59,11 @@ export default function RecordSync({ userId }: { userId: number }) {
             } catch {}
             setRound((n) => n + 1);
           }
+          setSyncState(server ? "done" : "idle");
         } catch (error) {
           // 실패해도 기록은 브라우저에 남아 있고, 다음 변경이나 다음 방문 때 다시 올린다.
           console.error("기록 백업 실패", error);
+          setSyncState("error");
         } finally {
           running.current = false;
         }

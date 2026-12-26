@@ -24,11 +24,45 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 			  and (:q is null or lower(p.title) like :q)
 			  and (:releaseMonth is null or p.releaseMonth = :releaseMonth)
 			  and (:droppedSince is null or (p.priceChangedAt >= :droppedSince and p.price < p.previousPrice))
+			  and (:nendoroid is null
+			       or (:nendoroid = true and (p.nendoroidNumber is not null or p.title like '%넨도로이드%'))
+			       or (:nendoroid = false and p.nendoroidNumber is null and p.title not like '%넨도로이드%'))
+			  and (:genre is null or exists (select 1 from Work w where w = p.work and w.genre = :genre))
+			  and (:maker is null or p.maker = :maker)
+			  and (:figureClass is null or p.figureClass = :figureClass)
+			  and (:minPrice is null or p.price >= :minPrice)
+			  and (:maxPrice is null or p.price <= :maxPrice)
 			""")
 	Page<Product> search(@Param("workId") Long workId, @Param("type") ProductType type,
 			@Param("source") String source, @Param("q") String likePattern,
 			@Param("releaseMonth") String releaseMonth, @Param("droppedSince") Instant droppedSince,
-			Pageable pageable);
+			@Param("nendoroid") Boolean nendoroid, @Param("genre") WorkGenre genre, @Param("maker") String maker,
+			@Param("figureClass") FigureClass figureClass, @Param("minPrice") Integer minPrice,
+			@Param("maxPrice") Integer maxPrice, Pageable pageable);
+
+	interface NameCount {
+
+		String getName();
+
+		long getCount();
+
+	}
+
+	/** 제조사별 상품 수, 많은 순. 필터의 선택지다. */
+	@Query("""
+			select p.maker as name, count(p) as count from Product p
+			where p.maker is not null and (:workId is null or p.work.id = :workId) and (:type is null or p.type = :type)
+			group by p.maker order by count(p) desc, p.maker
+			""")
+	List<NameCount> countByMaker(@Param("workId") Long workId, @Param("type") ProductType type);
+
+	/** 쇼핑몰별 상품 수, 많은 순. */
+	@Query("""
+			select p.source as name, count(p) as count from Product p
+			where (:workId is null or p.work.id = :workId) and (:type is null or p.type = :type)
+			group by p.source order by count(p) desc, p.source
+			""")
+	List<NameCount> countBySource(@Param("workId") Long workId, @Param("type") ProductType type);
 
 	@EntityGraph(attributePaths = "work")
 	Optional<Product> findWithWorkById(Long id);
@@ -47,6 +81,25 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
 	@Query("select p.type as type, count(p) as count from Product p where (:workId is null or p.work.id = :workId) group by p.type")
 	List<TypeCount> countByType(@Param("workId") Long workId);
+
+	/**
+	 * 피규어 묶음의 대상: 번호 있는 넨도로이드를 뺀 피규어 상품. 넨도로이드 돌은 번호가 없어 넨도 도감에 못
+	 * 들어가므로 여기에 넣는다. 그 밖의 번호 없는 넨도로이드 상품(부품 등)은 뺀다.
+	 */
+	@EntityGraph(attributePaths = "work")
+	@Query("""
+			select p from Product p
+			where p.type = world.subculture.api.catalog.ProductType.FIGURE
+			  and p.nendoroidNumber is null
+			  and (p.title not like '%넨도로이드%' or p.title like '%넨도로이드 돌%' or p.title like '%넨도로이드돌%')
+			""")
+	List<Product> findFigureProducts();
+
+	@EntityGraph(attributePaths = "work")
+	List<Product> findByFigureIsNotNull();
+
+	@EntityGraph(attributePaths = "work")
+	List<Product> findByFigureIdOrderByPriceAsc(Long figureId);
 
 	List<Product> findByWorkIsNull();
 

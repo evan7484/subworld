@@ -1,15 +1,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { nendoroidRecordItem, type RecordItem } from "./record-items";
 import type { NendoroidItem, RecordStatus } from "./types";
 
 /**
- * 넨도로이드 기록의 원본. 로그인하지 않아도 쓰도록 브라우저(localStorage)에 둔다.
+ * 넨도로이드·피규어 기록의 원본. 로그인하지 않아도 쓰도록 브라우저(localStorage)에 둔다.
  * 로그인하면 RecordSync가 여기 내용을 계정에 백업하고, 다른 기기의 기록을 받아 온다.
  */
 export interface LocalRecord {
   /** 목록을 그릴 때 서버에 다시 묻지 않도록 이름·사진을 같이 둔다. */
-  item: NendoroidItem;
+  item: RecordItem;
   status: RecordStatus;
   quantity: number;
   /** 개당 구매가(원) */
@@ -27,7 +28,9 @@ export interface LocalRecord {
 export type RecordMap = Record<string, LocalRecord>;
 export type RecordFields = Pick<LocalRecord, "status" | "quantity" | "pricePaid" | "purchasedOn" | "memo">;
 
-const KEY = "subworld:nendoroid-records:v1";
+const KEY = "subworld:records:v2";
+/** 넨도로이드만 기록하던 때의 저장소. 번호가 키였다. */
+const OLD_KEY = "subworld:nendoroid-records:v1";
 const EMPTY: RecordMap = {};
 
 let cache: RecordMap = EMPTY;
@@ -37,7 +40,7 @@ const listeners = new Set<() => void>();
 function read(): RecordMap {
   let raw: string | null = null;
   try {
-    raw = window.localStorage.getItem(KEY);
+    raw = window.localStorage.getItem(KEY) ?? migrateOld();
   } catch {
     // 저장소를 막아 둔 브라우저: 이 탭에서만 기억한다.
     return cache;
@@ -51,6 +54,25 @@ function read(): RecordMap {
     cache = EMPTY;
   }
   return cache;
+}
+
+/** 예전 형식의 기록이 있으면 새 형식으로 옮겨 적고 그 내용을 돌려준다. */
+function migrateOld(): string | null {
+  const old = window.localStorage.getItem(OLD_KEY);
+  if (!old) return null;
+  const next: RecordMap = {};
+  try {
+    for (const record of Object.values(JSON.parse(old) as Record<string, Omit<LocalRecord, "item"> & { item: NendoroidItem }>)) {
+      const item = nendoroidRecordItem(record.item);
+      next[item.key] = { ...record, item };
+    }
+  } catch {
+    return null;
+  }
+  const raw = JSON.stringify(next);
+  window.localStorage.setItem(KEY, raw);
+  window.localStorage.removeItem(OLD_KEY);
+  return raw;
 }
 
 function write(next: RecordMap) {
@@ -82,8 +104,8 @@ export function useAllRecords(): RecordMap {
   return useSyncExternalStore(subscribe, read, () => EMPTY);
 }
 
-export function useRecord(number: string): LocalRecord | null {
-  const record = useAllRecords()[number];
+export function useRecord(key: string): LocalRecord | null {
+  const record = useAllRecords()[key];
   return record && !record.deleted ? record : null;
 }
 
@@ -91,29 +113,51 @@ export function getAllRecords(): RecordMap {
   return read();
 }
 
-export function saveLocalRecord(item: NendoroidItem, fields: RecordFields) {
-  write({ ...read(), [item.number]: { item, ...fields, updatedAt: new Date().toISOString(), dirty: true } });
+export function saveLocalRecord(item: RecordItem, fields: RecordFields) {
+  write({ ...read(), [item.key]: { item, ...fields, updatedAt: new Date().toISOString(), dirty: true } });
 }
 
-export function deleteLocalRecord(number: string) {
+export function deleteLocalRecord(key: string) {
   const all = read();
-  const existing = all[number];
+  const existing = all[key];
   if (!existing) return;
-  write({ ...all, [number]: { ...existing, deleted: true, dirty: true, updatedAt: new Date().toISOString() } });
+  write({ ...all, [key]: { ...existing, deleted: true, dirty: true, updatedAt: new Date().toISOString() } });
 }
 
 /**
  * 백업이 끝난 뒤: 계정의 기록으로 바꾸되, 백업하는 사이에 또 고친 것은 남긴다.
- * `pushed`는 이번에 올린 기록의 번호 → 올릴 때의 updatedAt.
+ * `pushed`는 이번에 올린 기록의 키 → 올릴 때의 updatedAt.
  */
 export function applyServerRecords(server: LocalRecord[], pushed: Record<string, string>) {
   const current = read();
   const next: RecordMap = {};
-  for (const record of server) next[record.item.number] = record;
-  for (const [number, record] of Object.entries(current)) {
+  for (const record of server) next[record.item.key] = record;
+  for (const [key, record] of Object.entries(current)) {
     if (!record.dirty) continue;
-    if (pushed[number] === record.updatedAt) continue;
-    next[number] = record;
+    if (pushed[key] === record.updatedAt) continue;
+    next[key] = record;
   }
   write(next);
+}
+
+/** 계정 백업의 진행 상태. 로그인해 있을 때 RecordSync가 바꾼다. */
+export type SyncState = "idle" | "syncing" | "done" | "error";
+
+let syncState: SyncState = "idle";
+const syncListeners = new Set<() => void>();
+
+export function setSyncState(next: SyncState) {
+  syncState = next;
+  syncListeners.forEach((listener) => listener());
+}
+
+export function useSyncState(): SyncState {
+  return useSyncExternalStore(
+    (listener) => {
+      syncListeners.add(listener);
+      return () => syncListeners.delete(listener);
+    },
+    () => syncState,
+    () => "idle" as SyncState,
+  );
 }

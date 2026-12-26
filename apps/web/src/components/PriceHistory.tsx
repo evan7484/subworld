@@ -73,7 +73,7 @@ export default function PriceHistory({
   /** 마지막으로 쇼핑몰에서 확인한 시각. 그래프의 오른쪽 끝이다 */
   lastSeenAt: string;
 }) {
-  if (prices.length === 0) return <Empty>아직 가격 기록이 없습니다. 다음 수집부터 쌓입니다.</Empty>;
+  if (prices.length === 0) return <Empty>아직 가격 기록이 없습니다.</Empty>;
 
   const rows = prices.map((p, i) => ({ ...p, diff: i === 0 ? null : p.price - prices[i - 1].price })).reverse();
   const lowest = Math.min(...prices.map((p) => p.price));
