@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -64,16 +65,21 @@ public class NendoroidController {
 		this.admin = admin;
 	}
 
-	/** @param name 한글 이름이 있으면 한글, 없으면 일본어 */
+	/**
+	 * @param name 한글 이름이 있으면 한글, 없으면 일본어
+	 * @param gender 캐릭터 성별. 아직 적지 않았으면 null
+	 * @param genderGuessed 성별이 이름으로 추정한 값이고 관리자가 아직 확인하지 않았는지
+	 */
 	public record NendoroidItem(String number, String name, String nameKo, String nameJa, String series,
-			WorkRef work, String imageUrl, Integer priceYen, String releaseMonth) {
+			WorkRef work, String imageUrl, Integer priceYen, String releaseMonth, Nendoroid.Gender gender,
+			boolean genderGuessed) {
 
 		public static NendoroidItem of(Nendoroid n) {
 			Work work = n.getWork();
 			return new NendoroidItem(n.getNumber(), n.getNameKo() != null ? n.getNameKo() : n.getNameJa(),
 					n.getNameKo(), n.getNameJa(), n.getSeriesKo() != null ? n.getSeriesKo() : n.getSeriesJa(),
 					work != null ? new WorkRef(work.getId(), work.getTitle()) : null, n.getImageUrl(),
-					n.getPriceYen(), n.getReleaseMonth());
+					n.getPriceYen(), n.getReleaseMonth(), n.getGender(), n.isGenderGuessed());
 		}
 	}
 
@@ -87,6 +93,10 @@ public class NendoroidController {
 	}
 
 	public record KoreanEdit(String nameKo, String seriesKo, Long workId) {
+	}
+
+	/** @param gender MALE, FEMALE, OTHER. null이면 적어 둔 성별을 지운다 */
+	public record GenderEdit(Nendoroid.Gender gender) {
 	}
 
 	public record SeriesCount(String series, long total) {
@@ -103,6 +113,9 @@ public class NendoroidController {
 	@Transactional(readOnly = true)
 	public PageResponse<NendoroidItem> list(@RequestParam(required = false) String q,
 			@RequestParam(required = false) Long workId, @RequestParam(defaultValue = "false") boolean missingKo,
+			@RequestParam(required = false) Nendoroid.Gender gender,
+			@RequestParam(defaultValue = "false") boolean missingGender,
+			@RequestParam(defaultValue = "false") boolean guessedGender,
 			@RequestParam(defaultValue = "number_desc") String sort, @RequestParam(defaultValue = "1") int page,
 			@RequestParam(defaultValue = "48") int size) {
 		Sort order = switch (sort) {
@@ -112,7 +125,7 @@ public class NendoroidController {
 		};
 		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
 				order);
-		return PageResponse.of(nendoroids.search(likePattern(q), workId, missingKo, pageable), NendoroidItem::of);
+		return PageResponse.of(nendoroids.search(likePattern(q), workId, missingKo, gender, missingGender, guessedGender, pageable), NendoroidItem::of);
 	}
 
 	@GetMapping("/nendoroids/{number}")
@@ -144,6 +157,16 @@ public class NendoroidController {
 	}
 
 	/** 한글 이름·작품을 직접 적는다. 이후 자동 매칭이 덮어쓰지 않는다. */
+	@PutMapping("/admin/nendoroids/{number}/gender")
+	@Transactional
+	public NendoroidItem editGender(@RequestHeader(name = "X-Admin-Token", required = false) String token,
+			@PathVariable String number, @RequestBody GenderEdit edit) {
+		admin.authorize(token);
+		Nendoroid nendoroid = find(number);
+		nendoroid.editGender(edit.gender());
+		return NendoroidItem.of(nendoroid);
+	}
+
 	@PatchMapping("/admin/nendoroids/{number}")
 	@Transactional
 	public NendoroidDetail edit(@RequestHeader(name = "X-Admin-Token", required = false) String token,

@@ -50,11 +50,61 @@ export interface Page<T> {
   totalPages: number;
 }
 
+export const WORK_GENRES = ["ANIME", "GAME", "VTUBER", "COMIC", "TOKUSATSU", "MOVIE", "ETC"] as const;
+export type WorkGenre = (typeof WORK_GENRES)[number];
+
+export const GENRE_LABEL: Record<WorkGenre, string> = {
+  ANIME: "애니메이션",
+  GAME: "게임",
+  VTUBER: "버튜버",
+  COMIC: "만화·소설",
+  TOKUSATSU: "특촬",
+  MOVIE: "영화·해외",
+  ETC: "기타",
+};
+
+export function genreFrom(value: string | undefined): WorkGenre | undefined {
+  return WORK_GENRES.find((g) => g === value?.toUpperCase());
+}
+
+/** 피규어의 대분류. 상품명으로 가릴 수 없는 피규어에는 없다. */
+export const FIGURE_CLASSES = ["SCALE", "PRIZE", "POP_UP_PARADE", "MINI", "ACTION", "NENDOROID"] as const;
+export type FigureClass = (typeof FIGURE_CLASSES)[number];
+
+export const FIGURE_CLASS_LABEL: Record<FigureClass, string> = {
+  SCALE: "스케일",
+  PRIZE: "경품",
+  POP_UP_PARADE: "팝업 퍼레이드",
+  MINI: "미니·트레이딩",
+  ACTION: "액션·로봇",
+  NENDOROID: "넨도로이드",
+};
+
+export function figureClassFrom(value: string | undefined): FigureClass | undefined {
+  return FIGURE_CLASSES.find((c) => c === value?.toUpperCase());
+}
+
+export interface FilterOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
+/** 상품 목록 필터의 선택지: 지금 조건(작품·종류)에 상품이 있는 제조사와 쇼핑몰. */
+export interface Facets {
+  makers: FilterOption[];
+  sources: FilterOption[];
+}
+
 export interface WorkSummary {
   id: number;
   title: string;
   imageUrl: string | null;
   productCount: number;
+  /** 장르 대분류. 아직 정하지 않았으면 null */
+  genre: WorkGenre | null;
+  /** 작품명으로 추정한 값이고 관리자가 아직 확인하지 않았는지 */
+  genreGuessed: boolean;
 }
 
 export interface TypeCount {
@@ -86,6 +136,38 @@ export interface ProductItem {
   work: { id: number; title: string } | null;
   firstSeenAt: string;
   lastSeenAt: string;
+  /** 넨도로이드 도감의 번호. 상품명에서 번호를 찾았을 때만 있다 */
+  nendoroidNumber: string | null;
+  /** 넨도로이드 상품인지 (번호 없는 넨도로이드 돌·부품 포함) */
+  nendoroid: boolean;
+  /** 이 상품이 속한 피규어 묶음. 피규어가 아니거나 넨도로이드면 null */
+  figureId: number | null;
+  /** 제조사. 알 수 없으면 null */
+  maker: string | null;
+  figureClass: FigureClass | null;
+}
+
+/** 피규어 한 종. 여러 쇼핑몰의 같은 피규어 상품을 하나로 묶은 것. */
+export type FigureKind = "FIGURE" | "NENDOROID_DOLL";
+
+export interface FigureItem {
+  id: number;
+  /** 넨도로이드 돌은 번호가 없어 넨도 도감 대신 여기에 따로 구분해 둔다 */
+  kind: FigureKind;
+  name: string;
+  imageUrl: string | null;
+  work: { id: number; title: string } | null;
+  /** 지금 파는 곳 중 최저가 */
+  minPrice: number | null;
+  /** 묶인 상품 수. 0이면 지금 파는 곳이 없다 */
+  offerCount: number;
+  shopCount: number;
+}
+
+export interface FigureDetail {
+  figure: FigureItem;
+  /** 판매처별 상품, 싼 순 */
+  offers: ProductItem[];
 }
 
 export interface ProductDetail {
@@ -112,6 +194,20 @@ export interface NendoroidItem {
   /** 일본 정가(엔) */
   priceYen: number | null;
   releaseMonth: string | null;
+  /** 캐릭터 성별. 관리자가 아직 적지 않았으면 null */
+  gender: NendoroidGender | null;
+  /** 성별이 이름으로 추정한 값이고 관리자가 아직 확인하지 않았는지 */
+  genderGuessed: boolean;
+}
+
+export const NENDOROID_GENDERS = ["MALE", "FEMALE", "OTHER"] as const;
+export type NendoroidGender = (typeof NENDOROID_GENDERS)[number];
+
+/** OTHER는 성별이 없거나(로봇·동물), 알 수 없거나, 남녀가 함께 든 세트다. */
+export const GENDER_LABEL: Record<NendoroidGender, string> = { MALE: "남자", FEMALE: "여자", OTHER: "기타" };
+
+export function genderFrom(value: string | undefined): NendoroidGender | undefined {
+  return NENDOROID_GENDERS.find((g) => g === value?.toUpperCase());
 }
 
 export interface NendoroidOffer {
@@ -166,4 +262,30 @@ export interface CollectionStats {
   totalSpent: number;
   catalogSize: number;
   series: { series: string; owned: number; total: number }[];
+}
+
+/** 계정에 백업한 피규어 기록. 파는 곳이 없어져도 이름과 사진은 남는다. */
+export interface FigureBackupRecord {
+  figureId: number;
+  title: string;
+  imageUrl: string | null;
+  series: string | null;
+  status: RecordStatus;
+  quantity: number;
+  pricePaid: number | null;
+  purchasedOn: string | null;
+  memo: string | null;
+  updatedAt: string;
+}
+
+/** 상품 목록의 넨도로이드 필터. only: 넨도로이드만, exclude: 넨도로이드 빼고 */
+export const NENDO_FILTERS = [
+  { value: "all", label: "전체" },
+  { value: "only", label: "넨도로이드만" },
+  { value: "exclude", label: "넨도로이드 제외" },
+] as const;
+export type NendoFilter = (typeof NENDO_FILTERS)[number]["value"];
+
+export function nendoFilterFrom(value: string | undefined): NendoFilter {
+  return NENDO_FILTERS.find((f) => f.value === value)?.value ?? "all";
 }

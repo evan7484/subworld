@@ -21,17 +21,25 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long> {
 	/**
 	 * @param q 소문자 LIKE 패턴. 번호·한글·일본어 이름과 작품명에서 찾는다
 	 * @param missingKo true면 한글 이름이 아직 없는 것만 (관리자 보정용)
+	 * @param gender 이 성별인 것만. null이면 가리지 않는다
+	 * @param missingGender true면 성별을 아직 적지 않은 것만 (관리자 보정용)
+	 * @param guessedGender true면 성별이 추정값이고 관리자가 아직 확인하지 않은 것만 (관리자 검토용)
 	 */
 	@EntityGraph(attributePaths = "work")
 	@Query("""
 			select n from Nendoroid n
 			where (:workId is null or n.work.id = :workId)
 			  and (:missingKo = false or n.nameKo is null)
+			  and (:gender is null or n.gender = :gender)
+			  and (:missingGender = false or n.gender is null)
+			  and (:guessedGender = false or (n.gender is not null and (n.genderManual is null or n.genderManual = false)))
 			  and (:q is null or lower(n.number) like :q or lower(n.nameKo) like :q or lower(n.seriesKo) like :q
 			       or lower(n.nameJa) like :q or lower(n.seriesJa) like :q)
 			""")
 	Page<Nendoroid> search(@Param("q") String likePattern, @Param("workId") Long workId,
-			@Param("missingKo") boolean missingKo, Pageable pageable);
+			@Param("missingKo") boolean missingKo, @Param("gender") Nendoroid.Gender gender,
+			@Param("missingGender") boolean missingGender, @Param("guessedGender") boolean guessedGender,
+			Pageable pageable);
 
 	long countByNameKoIsNotNull();
 

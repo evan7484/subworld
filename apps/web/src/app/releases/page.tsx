@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import MonthTabs from "@/components/MonthTabs";
 import ProductListing from "@/components/ProductListing";
 import Yes24Shelf from "@/components/Yes24Shelf";
-import { Main, Notice, PageHead, PageMeta, PageTitle, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
+import { Main, Notice, PageHead, PageTitle, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
 import { fetchReleaseMonths } from "@/lib/api";
 import { first, formatMonth, pageFrom, seoulMonth } from "@/lib/format";
 import { sortFrom } from "@/lib/types";
@@ -41,7 +41,6 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<"/releases">, "s
     return (
       <Notice style={{ marginTop: 24 }}>
         <strong>잡힌 발매 일정이 없습니다</strong>
-        쇼핑몰 상품명에 발매 월이 적힌 예약 상품이 수집되면 여기에 월별로 모입니다.
       </Notice>
     );
   }
@@ -96,7 +95,6 @@ export default function ReleasesPage({ searchParams }: PageProps<"/releases">) {
     <Main>
       <PageHead>
         <PageTitle>발매 일정</PageTitle>
-        <PageMeta>예약 상품과 신간을 발매 월별로 모았습니다. 발매일은 판매처 사정으로 바뀔 수 있습니다.</PageMeta>
       </PageHead>
       <Section style={{ marginTop: 24 }}>
         <Suspense fallback={<Skeleton $height={480} />}>

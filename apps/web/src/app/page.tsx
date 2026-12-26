@@ -24,7 +24,6 @@ async function PopularWorks() {
     return (
       <Notice>
         <strong>아직 수집된 상품이 없습니다</strong>
-        API 서버에서 크롤링을 한 번 실행하면 작품이 여기에 채워집니다.
       </Notice>
     );
   }

@@ -33,6 +33,18 @@ import world.subculture.api.nendoroid.OfficialProduct;
 class CollectionApiTest {
 
 	@Autowired
+	private world.subculture.api.catalog.CatalogIngestService ingest;
+
+	@Autowired
+	private world.subculture.api.catalog.ProductRepository products;
+
+	@Autowired
+	private world.subculture.api.figure.FigureLinker figureLinker;
+
+	@Autowired
+	private world.subculture.api.figure.FigureRepository figures;
+
+	@Autowired
 	MockMvc mvc;
 
 	@Autowired
@@ -94,6 +106,44 @@ class CollectionApiTest {
 	void sameProviderAccountMapsToSameUser() throws Exception {
 		org.assertj.core.api.Assertions.assertThat(loginAs("kakao", "111")).isEqualTo(userId);
 		org.assertj.core.api.Assertions.assertThat(loginAs("google", "111")).isNotEqualTo(userId);
+	}
+
+	@Test
+	void figureRecordKeepsItsNameAfterTheShopsStopSellingIt() throws Exception {
+		String base = "/api/internal/users/" + userId + "/figure-records";
+		ingest.ingest("figurepresso", new world.subculture.api.crawl.CrawledProduct("s1", "고토 히토리 1/7 스케일",
+				world.subculture.api.catalog.ProductType.FIGURE, null, 210000, "https://img/s1", "https://fp/s1", null));
+		ingest.finishCrawl();
+		figureLinker.relink();
+		long productId = products.findBySourceAndExternalId("figurepresso", "s1").orElseThrow().getId();
+		long figureId = figures.findAll().getFirst().getId();
+
+		// 이름과 사진은 도감에서 가져오고, 요청에 적힌 이름은 쓰지 않는다.
+		mvc.perform(internal(put(base + "/" + figureId))
+			.content("{\"status\":\"OWNED\",\"quantity\":1,\"pricePaid\":198000,\"title\":\"가짜 이름\"}"))
+			.andExpect(jsonPath("$.figureId").value(figureId))
+			.andExpect(jsonPath("$.title").value("고토 히토리 1/7 스케일"))
+			.andExpect(jsonPath("$.imageUrl").value("https://img/s1"));
+
+		// 쇼핑몰에서 내려가도 피규어와 기록은 남는다.
+		products.deleteById(productId);
+		figureLinker.relink();
+		mvc.perform(get("/api/figures")).andExpect(jsonPath("$.totalItems").value(0));
+		mvc.perform(get("/api/figures/" + figureId)).andExpect(jsonPath("$.figure.name").value("고토 히토리 1/7 스케일"));
+		mvc.perform(internal(put(base + "/" + figureId)).content("{\"status\":\"WISH\"}"))
+			.andExpect(jsonPath("$.status").value("WISH"))
+			.andExpect(jsonPath("$.title").value("고토 히토리 1/7 스케일"));
+		mvc.perform(internal(get(base))).andExpect(jsonPath("$.totalItems").value(1));
+
+		// 도감에 없는 피규어를 처음 올릴 때는 브라우저가 갖고 있던 이름이 필요하다.
+		mvc.perform(internal(put(base + "/999999")).content("{\"status\":\"OWNED\"}")).andExpect(status().isNotFound());
+		mvc.perform(internal(put(base + "/999999"))
+			.content("{\"status\":\"OWNED\",\"title\":\"단종된 피규어\",\"imageUrl\":\"javascript:alert(1)\"}"))
+			.andExpect(jsonPath("$.title").value("단종된 피규어"))
+			.andExpect(jsonPath("$.imageUrl").doesNotExist());
+
+		mvc.perform(internal(delete(base + "/" + figureId))).andExpect(status().isNoContent());
+		mvc.perform(internal(get(base))).andExpect(jsonPath("$.totalItems").value(1));
 	}
 
 	@Test

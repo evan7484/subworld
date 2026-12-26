@@ -14,7 +14,7 @@ import world.subculture.api.catalog.ProductRepository;
 
 /**
  * 쇼핑몰 상품과 넨도로이드를 번호로 잇는다. 상품에는 번호를 적어 두고(판매처 목록용), 넨도로이드에는 상품명에서 읽은
- * 한글 이름과 작품을 채운다.
+ * 한글 이름과 작품을 채운다. 성별이 비어 있으면 추정값도 채운다.
  */
 @Service
 public class NendoroidLinker {
@@ -33,7 +33,10 @@ public class NendoroidLinker {
 
 	private final NendoroidRepository nendoroids;
 
-	public NendoroidLinker(ProductRepository products, NendoroidRepository nendoroids) {
+	private final GenderGuesses genderGuesses;
+
+	public NendoroidLinker(ProductRepository products, NendoroidRepository nendoroids, GenderGuesses genderGuesses) {
+		this.genderGuesses = genderGuesses;
 		this.products = products;
 		this.nendoroids = nendoroids;
 	}
@@ -51,6 +54,7 @@ public class NendoroidLinker {
 		int changed = 0;
 		List<Nendoroid> all = nendoroids.findAll();
 		for (Nendoroid nendoroid : all) {
+			nendoroid.applyGuessedGender(genderGuesses.of(nendoroid.getNumber()));
 			Candidate best = bestByNumber.get(nendoroid.getNumber());
 			if (best != null && !nendoroid.isKoManual()
 					&& !best.title().nameKo().equals(nendoroid.getNameKo())) {

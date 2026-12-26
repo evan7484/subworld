@@ -4,8 +4,9 @@ import ProductListing from "@/components/ProductListing";
 import TypeTabs from "@/components/TypeTabs";
 import { Main, PageHead, PageTitle, Section, Skeleton } from "@/components/ui";
 import { fetchTypes } from "@/lib/api";
+import { productFiltersFrom } from "@/lib/filters";
 import { first, pageFrom } from "@/lib/format";
-import { PRODUCT_TYPES, sortFrom, TYPE_LABEL, typeFromSlug, typeSlug, type ProductType } from "@/lib/types";
+import { nendoFilterFrom, PRODUCT_TYPES, sortFrom, TYPE_LABEL, typeFromSlug, typeSlug, type ProductType } from "@/lib/types";
 
 const TYPE_HREFS = Object.fromEntries(PRODUCT_TYPES.map((t) => [t, `/types/${typeSlug(t)}`])) as Record<
   ProductType,
@@ -31,6 +32,8 @@ async function TypeContent({ params, searchParams }: PageProps<"/types/[type]">)
           filter={{ type }}
           sort={sortFrom(first(query.sort))}
           page={pageFrom(first(query.page))}
+          nendo={type === "FIGURE" ? nendoFilterFrom(first(query.nendo)) : undefined}
+          filters={productFiltersFrom(query)}
           empty={`${TYPE_LABEL[type]} 상품이 아직 없습니다.`}
         />
       </Section>

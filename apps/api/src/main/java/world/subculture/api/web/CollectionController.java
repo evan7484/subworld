@@ -30,6 +30,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import world.subculture.api.collection.AppUser;
+import world.subculture.api.collection.FigureRecord;
+import world.subculture.api.collection.FigureRecordRepository;
+import world.subculture.api.figure.Figure;
+import world.subculture.api.figure.FigureRepository;
 import world.subculture.api.collection.AppUserRepository;
 import world.subculture.api.collection.NendoroidRecord;
 import world.subculture.api.collection.NendoroidRecord.Status;
@@ -56,8 +60,15 @@ public class CollectionController {
 
 	private final NendoroidRepository nendoroids;
 
+	private final FigureRecordRepository figureRecords;
+
+	private final FigureRepository figures;
+
 	public CollectionController(@Value("${internal.api-token:}") String internalToken, AppUserRepository users,
-			NendoroidRecordRepository records, NendoroidRepository nendoroids) {
+			NendoroidRecordRepository records, NendoroidRepository nendoroids, FigureRecordRepository figureRecords,
+			FigureRepository figures) {
+		this.figureRecords = figureRecords;
+		this.figures = figures;
 		this.internalToken = internalToken;
 		this.users = users;
 		this.records = records;
@@ -80,6 +91,22 @@ public class CollectionController {
 		static RecordItem of(NendoroidRecord r) {
 			return new RecordItem(NendoroidItem.of(r.getNendoroid()), r.getStatus(), r.getQuantity(), r.getPricePaid(),
 					r.getPurchasedOn(), r.getMemo(), r.getUpdatedAt());
+		}
+	}
+
+	/**
+	 * @param title 피규어가 도감에 없을 때만 쓰는 이름. 도감에 있으면 도감의 값이 우선한다
+	 */
+	public record FigureEdit(Status status, Integer quantity, Integer pricePaid, LocalDate purchasedOn, String memo,
+			String title, String imageUrl, String series) {
+	}
+
+	public record FigureRecordItem(Long figureId, String title, String imageUrl, String series, Status status,
+			int quantity, Integer pricePaid, LocalDate purchasedOn, String memo, Instant updatedAt) {
+
+		static FigureRecordItem of(FigureRecord r) {
+			return new FigureRecordItem(r.getFigureId(), r.getTitle(), r.getImageUrl(), r.getSeries(), r.getStatus(),
+					r.getQuantity(), r.getPricePaid(), r.getPurchasedOn(), r.getMemo(), r.getUpdatedAt());
 		}
 	}
 
@@ -181,6 +208,65 @@ public class CollectionController {
 	@Transactional
 	public void delete(@PathVariable Long userId, @PathVariable String number) {
 		records.findOne(userId, number.toLowerCase(Locale.ROOT)).ifPresent(records::delete);
+	}
+
+	@GetMapping("/users/{userId}/figure-records")
+	@Transactional(readOnly = true)
+	public PageResponse<FigureRecordItem> figureRecords(@PathVariable Long userId,
+			@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "48") int size) {
+		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+				Sort.by(Sort.Order.desc("updatedAt"), Sort.Order.desc("id")));
+		return PageResponse.of(figureRecords.findByUserId(userId, pageable), FigureRecordItem::of);
+	}
+
+	@PutMapping("/users/{userId}/figure-records/{figureId}")
+	@Transactional
+	public FigureRecordItem saveFigure(@PathVariable Long userId, @PathVariable Long figureId,
+			@RequestBody FigureEdit edit) {
+		int quantity = edit.quantity() == null ? 1 : edit.quantity();
+		String memo = edit.memo() == null || edit.memo().isBlank() ? null : edit.memo().strip();
+		if (edit.status() == null || quantity < 1 || quantity > 99
+				|| (edit.pricePaid() != null && (edit.pricePaid() < 0 || edit.pricePaid() > 100_000_000))
+				|| (memo != null && memo.length() > 500)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"status 필수, quantity 1~99, pricePaid 0~1억, memo 500자 이하");
+		}
+		FigureRecord record = figureRecords.findByUserIdAndFigureId(userId, figureId).orElseGet(() -> {
+			AppUser user = users.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			return new FigureRecord(user, figureId);
+		});
+		Figure figure = figures.findWithWorkById(figureId).orElse(null);
+		if (figure != null && !figure.getName().isEmpty()) {
+			record.describe(figure.getName(), figure.getImageUrl(),
+					figure.getWork() != null ? figure.getWork().getTitle() : null);
+		}
+		else if (record.getTitle() == null) {
+			// 도감에 없는 피규어를 다른 기기에서 처음 올리는 경우: 브라우저가 갖고 있던 이름을 쓴다.
+			String title = clip(edit.title(), 500);
+			if (title == null) {
+				throw new ResponseStatusException(HttpStatus.NOT_FOUND, "없는 피규어");
+			}
+			String imageUrl = clip(edit.imageUrl(), 1000);
+			record.describe(title, imageUrl != null && imageUrl.matches("https?://\\S+") ? imageUrl : null,
+					clip(edit.series(), 200));
+		}
+		record.update(edit.status(), quantity, edit.pricePaid(), edit.purchasedOn(), memo, Instant.now());
+		return FigureRecordItem.of(figureRecords.save(record));
+	}
+
+	@DeleteMapping("/users/{userId}/figure-records/{figureId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Transactional
+	public void deleteFigure(@PathVariable Long userId, @PathVariable Long figureId) {
+		figureRecords.findByUserIdAndFigureId(userId, figureId).ifPresent(figureRecords::delete);
+	}
+
+	private static String clip(String value, int max) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		String text = value.strip();
+		return text.length() > max ? text.substring(0, max) : text;
 	}
 
 	@GetMapping("/users/{userId}/stats")

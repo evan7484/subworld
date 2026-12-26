@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 
 export const Main = styled.main`
   width: min(100%, var(--page-width));
@@ -128,8 +128,95 @@ export const SortLink = styled(Link)<{ $active: boolean }>`
   }
 `;
 
-export const Skeleton = styled.div<{ $height?: number }>`
+export const ChipList = styled.ul`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+`;
+
+export const Chip = styled(Link)<{ $active: boolean }>`
+  display: block;
+  padding: 5px 14px;
+  border: 2px solid ${(p) => (p.$active ? "var(--ink)" : "var(--line)")};
+  border-radius: 999px;
+  background: ${(p) => (p.$active ? "var(--ink)" : "transparent")};
+  color: ${(p) => (p.$active ? "#fff" : "var(--ink)")};
+  font-size: 0.9375rem;
+  font-weight: ${(p) => (p.$active ? 700 : 400)};
+
+  &:hover {
+    border-color: var(--ink);
+  }
+`;
+
+const shimmer = keyframes`
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+`;
+
+const spin = keyframes`
+  to { transform: rotate(360deg); }
+`;
+
+const appear = keyframes`
+  to { opacity: 1; }
+`;
+
+/** 작은 회전 표시. 글자 크기를 따라가므로 버튼이나 문장 안에도 넣을 수 있다. */
+export const Spinner = styled.span`
+  display: inline-block;
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  border: 0.18em solid rgba(138, 43, 226, 0.2);
+  border-top-color: #ff1d8e;
+  border-right-color: #19d3f3;
+  border-radius: 50%;
+  vertical-align: -0.25em;
+  animation: ${spin} 0.8s linear infinite;
+`;
+
+const SkeletonBox = styled.div<{ $height?: number }>`
+  display: grid;
+  place-items: center;
   height: ${(p) => p.$height ?? 320}px;
   border-radius: 12px;
-  background: linear-gradient(90deg, #e6e9f5 0%, #eef0f9 50%, #e6e9f5 100%);
+  background: linear-gradient(90deg, #e6e9f5 0%, #f3f4fb 50%, #e6e9f5 100%) 0 0 / 200% 100%;
+  animation: ${shimmer} 1.6s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
+
+const SkeletonLabel = styled.span`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  /* 금방 뜨는 내용에는 보이지 않게, 잠깐 기다렸다가 나타난다 */
+  opacity: 0;
+  animation: ${appear} 0.2s ease-out 0.4s forwards;
+
+  /* 전역 스타일이 움직임을 끄면 애니메이션이 돌지 않으므로 바로 보여준다 */
+  @media (prefers-reduced-motion: reduce) {
+    opacity: 1;
+  }
+`;
+
+/** 내용이 올 자리. 넉넉한 높이면 가운데에 회전 표시와 문구를 넣는다. */
+export function Skeleton({ $height, style }: { $height?: number; style?: React.CSSProperties }) {
+  const tall = ($height ?? 320) >= 120;
+  return (
+    <SkeletonBox $height={$height} style={style} role="status" aria-label="불러오는 중">
+      {tall && (
+        <SkeletonLabel aria-hidden>
+          <Spinner style={{ fontSize: "1.25rem" }} />
+          불러오는 중
+        </SkeletonLabel>
+      )}
+    </SkeletonBox>
+  );
+}

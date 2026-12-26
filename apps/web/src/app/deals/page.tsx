@@ -16,7 +16,6 @@ async function DealsContent({ searchParams }: Pick<PageProps<"/deals">, "searchP
       empty={
         <>
           <strong>최근 30일 동안 가격이 내린 상품이 없습니다</strong>
-          가격은 매일 새벽 수집할 때 비교합니다. 기록이 쌓이면 여기에 나타납니다.
         </>
       }
     />
@@ -29,7 +28,7 @@ export default function DealsPage({ searchParams }: PageProps<"/deals">) {
       <title>가격 내린 상품 | 서브월드</title>
       <PageHead>
         <PageTitle>가격 내린 상품</PageTitle>
-        <PageMeta>최근 30일 사이 지난 수집 때보다 가격이 내려간 상품입니다.</PageMeta>
+        <PageMeta>최근 30일</PageMeta>
       </PageHead>
       <Section style={{ marginTop: 24 }}>
         <Suspense fallback={<Skeleton $height={480} />}>

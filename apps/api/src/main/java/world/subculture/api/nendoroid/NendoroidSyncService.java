@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PreDestroy;
 import world.subculture.api.crawl.CrawlService;
+import world.subculture.api.figure.FigureLinker;
 import world.subculture.api.crawl.PoliteFetcher;
 import world.subculture.api.nendoroid.GoodSmileParser.ListItem;
 import world.subculture.api.nendoroid.NendoroidIndex.Entry;
@@ -52,6 +53,8 @@ public class NendoroidSyncService {
 
 	private final NendoroidLinker linker;
 
+	private final FigureLinker figures;
+
 	private final NendoroidProperties properties;
 
 	private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
@@ -67,12 +70,14 @@ public class NendoroidSyncService {
 	private volatile String lastError;
 
 	public NendoroidSyncService(PoliteFetcher fetcher, NendoroidIndex index, NendoroidRepository nendoroids,
-			NendoroidLinker linker, NendoroidProperties properties, CrawlService crawlService) {
+			NendoroidLinker linker, NendoroidProperties properties, CrawlService crawlService, FigureLinker figures) {
+		this.figures = figures;
 		// 매일 크롤링이 끝나면 새 번호를 확인한다. 새 번호가 없으면 상품명 연결만 다시 한다.
 		crawlService.onCrawlFinished(() -> {
 			if (!properties.syncWithCrawl() || !start(0)) {
 				linker.relink();
 			}
+			figures.relink();
 		});
 		this.fetcher = fetcher;
 		this.index = index;
@@ -144,6 +149,8 @@ public class NendoroidSyncService {
 			}
 		}
 		linker.relink();
+		// 번호가 새로 확인된 넨도로이드 상품을 피규어 묶음에서 뺀다.
+		figures.relink();
 		log.info("넨도로이드 수집 완료: {}건 저장, 전체 {}건", savedInRun.get(), nendoroids.count());
 	}
 

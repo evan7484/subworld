@@ -25,8 +25,16 @@ public class DbCleaner {
 
 	private final WorkRepository works;
 
-	public DbCleaner(NendoroidRecordRepository records, AppUserRepository users, NendoroidRepository nendoroids,
+	private final world.subculture.api.collection.FigureRecordRepository figureRecords;
+
+	private final world.subculture.api.figure.FigureRepository figures;
+
+	public DbCleaner(world.subculture.api.figure.FigureRepository figures,
+			world.subculture.api.collection.FigureRecordRepository figureRecords,
+			NendoroidRecordRepository records, AppUserRepository users, NendoroidRepository nendoroids,
 			PricePointRepository pricePoints, ProductRepository products, WorkRepository works) {
+		this.figures = figures;
+		this.figureRecords = figureRecords;
 		this.records = records;
 		this.users = users;
 		this.nendoroids = nendoroids;
@@ -36,11 +44,13 @@ public class DbCleaner {
 	}
 
 	public void clear() {
+		figureRecords.deleteAll();
 		records.deleteAll();
 		users.deleteAll();
 		nendoroids.deleteAll();
 		pricePoints.deleteAll();
 		products.deleteAll();
+		figures.deleteAll();
 		works.deleteAll();
 	}
 }

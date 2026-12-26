@@ -6,6 +6,8 @@ import UsedMarketLinks from "@/components/UsedMarketLinks";
 import { Main, Notice, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
 import { fetchNendoroid } from "@/lib/api";
 import { formatMonth, formatYen, nendoroidNumberLabel } from "@/lib/format";
+import { nendoroidRecordItem } from "@/lib/record-items";
+import { GENDER_LABEL } from "@/lib/types";
 
 async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]">, "params">) {
   const number = decodeURIComponent((await params).number).toLowerCase();
@@ -22,6 +24,7 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
       value: n.work ? <Link href={`/works/${n.work.id}`}>{n.series}</Link> : <span lang={detail.seriesKo ? undefined : "ja"}>{n.series}</span>,
     });
   }
+  if (n.gender) facts.push({ term: "성별", value: GENDER_LABEL[n.gender] + (n.genderGuessed ? " (추정)" : "") });
   if (n.priceYen !== null) facts.push({ term: "일본 정가", value: formatYen(n.priceYen) });
   if (n.releaseMonth) facts.push({ term: "첫 발매", value: formatMonth(n.releaseMonth) });
   if (detail.rerelease) facts.push({ term: "재판", value: <span lang="ja">{detail.rerelease}</span> });
@@ -46,9 +49,9 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
       <Section id="record">
         <SectionHead>
           <SectionTitle>내 기록</SectionTitle>
-          <Link href="/nendoroids/mine">내 넨도 전체 보기</Link>
+          <Link href="/collection">내 컬렉션 보기</Link>
         </SectionHead>
-        <RecordPanel item={n} />
+        <RecordPanel item={nendoroidRecordItem(n)} />
       </Section>
       <Section>
         <SectionHead>
@@ -57,7 +60,7 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
         {detail.offers.length > 0 ? (
           <OfferList offers={detail.offers} />
         ) : (
-          <Notice>지금 수집 중인 쇼핑몰에는 이 넨도로이드를 파는 곳이 없습니다. 위의 중고 장터 링크로 찾아보세요.</Notice>
+          <Notice>지금 파는 곳이 없습니다.</Notice>
         )}
       </Section>
     </>

@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "apps/api/src/test/resources/fixtures/goodsmile-info-product.html"
+        ],
+        "createdAt": "2026-12-24T07:23:57.625Z",
+        "reason": "parser test fixture: saved copy of a third-party Good Smile page, not our UI (Claude's triage)"
+      },
+      {
+        "rule": "skipped-heading",
+        "value": "*",
+        "files": [
+          "apps/api/src/test/resources/fixtures/goodsmile-info-product.html"
+        ],
+        "createdAt": "2026-12-24T07:23:57.644Z",
+        "reason": "parser test fixture: saved copy of a third-party Good Smile page, not our UI (Claude's triage)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "apps/api/src/test/resources/fixtures/goodsmile-com-product.html"
+        ],
+        "createdAt": "2026-12-24T07:23:57.662Z",
+        "reason": "parser test fixture: saved copy of a third-party Good Smile page, not our UI (Claude's triage)"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "apps/api/src/test/resources/fixtures/goodsmile-com-product.html"
+        ],
+        "createdAt": "2026-12-24T07:23:57.677Z",
+        "reason": "parser test fixture: saved copy of a third-party Good Smile page, not our UI (Claude's triage)"
+      }
+    ]
+  }
+}

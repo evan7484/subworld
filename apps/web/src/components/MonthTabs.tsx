@@ -4,35 +4,62 @@ import Link from "next/link";
 import styled from "styled-components";
 import { formatCount, formatMonth } from "@/lib/format";
 
-const List = styled.ul`
+const Bar = styled.nav`
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
 `;
 
-const Tab = styled(Link)<{ $active: boolean }>`
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 14px;
-  border: 2px solid ${(p) => (p.$active ? "var(--ink)" : "var(--line)")};
-  border-radius: 8px;
-  background: ${(p) => (p.$active ? "var(--ink)" : "var(--shelf)")};
-  color: ${(p) => (p.$active ? "#fff" : "var(--ink)")};
-  font-weight: 700;
+const Current = styled.p`
+  min-width: 9.5em;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  line-height: 1.2;
 
   span {
+    display: block;
+    color: var(--ink-soft);
+    font-family: var(--font-body, inherit);
     font-size: 0.8125rem;
-    font-weight: 400;
     font-variant-numeric: tabular-nums;
-    opacity: ${(p) => (p.$active ? 0.85 : 0.6)};
   }
+`;
+
+const Arrow = styled(Link)`
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--shelf);
+  color: var(--ink);
 
   &:hover {
     border-color: var(--ink);
   }
+
+  &[aria-disabled="true"] {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
 `;
 
+function Chevron({ back }: { back?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={back ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+    </svg>
+  );
+}
+
+/** 발매 월을 앞뒤 화살표로 넘긴다. 일정이 있는 달만 오간다. */
 export default function MonthTabs({
   months,
   active,
@@ -40,17 +67,31 @@ export default function MonthTabs({
   months: { month: string; count: number }[];
   active: string;
 }) {
+  const index = Math.max(
+    0,
+    months.findIndex((m) => m.month === active),
+  );
+  const prev = months[index - 1];
+  const next = months[index + 1];
+  const arrow = (target: { month: string } | undefined, back: boolean) => (
+    <Arrow
+      href={target ? `/releases?month=${target.month}` : "#"}
+      aria-label={target ? `${formatMonth(target.month)}로` : back ? "이전 달 없음" : "다음 달 없음"}
+      aria-disabled={target ? undefined : "true"}
+      tabIndex={target ? undefined : -1}
+    >
+      <Chevron back={back} />
+    </Arrow>
+  );
+
   return (
-    <nav aria-label="발매 월">
-      <List>
-        {months.map((m) => (
-          <li key={m.month}>
-            <Tab href={`/releases?month=${m.month}`} $active={m.month === active} aria-current={m.month === active ? "page" : undefined}>
-              {formatMonth(m.month)} <span>{formatCount(m.count)}</span>
-            </Tab>
-          </li>
-        ))}
-      </List>
-    </nav>
+    <Bar aria-label="발매 월">
+      {arrow(prev, true)}
+      <Current aria-live="polite">
+        {formatMonth(months[index].month)}
+        <span>{formatCount(months[index].count)}개</span>
+      </Current>
+      {arrow(next, false)}
+    </Bar>
   );
 }

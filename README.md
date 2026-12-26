@@ -123,9 +123,45 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 - **그 밖**: `SiteCrawler`를 구현하고 (`FigureFarmCrawler`가 Cafe24가 아닌 쇼핑몰의 예) `CrawlerRegistry`에 등록. 파서는 네트워크와 분리해 고정 HTML로 테스트한다
   (`AnimateKoreaParserTest` 참고).
 
+## 피규어 도감과 넨도로이드 필터
+
+피규어 도감(`/figures`)은 쇼핑몰에서 수집한 피규어 상품을 **같은 피규어끼리 묶은 것**이다. 번호 있는 넨도로이드는
+아래의 넨도 도감이 번호로 따로 묶으므로 여기서 뺀다. **넨도로이드 돌**(본체·의상 세트·부품)은 번호가 없어 넨도 도감에
+들어갈 수 없으므로, 종류를 달리해 여기서 따로 묶고 `/figures?kind=doll`에서 본다. 피규어와는 섞어 묶지 않는다. 피규어 화면(`/figures/{id}`)에서 판매처별 가격을 견주고,
+넨도로이드와 같은 방식으로 보유·찜·예약을 기록한다.
+
+별도의 피규어 데이터베이스 없이 상품명만으로 묶는다(`apps/api/.../figure`). 크롤링이 끝날 때마다 다시 묶는다.
+
+1. 상품명에서 쇼핑몰 꼬리표(입고 상태·입고 월·재판·한정), 제조사, 작품명을 떼고 띄어쓰기를 없앤다(`FigureTitle`).
+2. 같은 작품에서 남은 이름이 똑같으면 한 피규어다. 한 쇼핑몰의 예약·입고·재판·예약금 상품이 여기서 모인다.
+   이름이 같아도 가격이 1.6배 넘게 차이 나면 나눈다(짧은 이름을 여러 피규어가 같이 쓰는 경우).
+3. 쇼핑몰이 서로 다른 묶음은 이름이 충분히 비슷하고, 버전 표기(숫자·스케일·알파벳 한 글자)가 같고, 가격 차이가
+   1.5배 안이면 합친다. 비슷한 정도는 두 글자 조각이 겹치는 비율인데 "POP UP PARADE" 같은 흔한 조각은 가볍게 친다.
+
+알려진 한계:
+
+- 표기가 많이 다른 상품은 못 묶고, 이름이 거의 같은 다른 버전은 잘못 묶일 수 있다. 관리자로 로그인하면 피규어
+  화면 아래 "묶음 고치기"에서 상품을 떼어내거나 다른 피규어로 옮길 수 있고, 그렇게 옮긴 상품은 다시 묶지 않는다.
+- 지금 어느 쇼핑몰에서도 팔지 않는 예전 피규어는 없다. 팔다가 내려간 피규어는 목록에서 빠지지만 행과 기록은 남는다.
+- 다시 묶어도 피규어 ID가 바뀌지 않게 예전 묶음을 이어 쓰지만, 묶음이 둘로 갈리면 기록은 한쪽에만 남는다.
+  그래서 계정 백업에는 피규어 ID와 함께 이름·사진·작품명을 복사해 둔다(`figure_record`).
+
+넨도로이드 상품은 "상품명에서 도감 번호를 찾았거나, 상품명에 '넨도로이드'가 들어 있는 것"으로 가린다. 피규어
+종류 화면·검색·작품 화면의 상품 목록에는 **전체 / 넨도로이드만 / 넨도로이드 제외** 필터(`?nendo=only|exclude`)가 붙는다.
+
+## 상품 목록 필터
+
+작품·종류·검색 화면의 상품 목록은 장르, 피규어 분류, 제조사, 쇼핑몰, 가격대로 좁힐 수 있다 (`?genre=&cls=&maker=&shop=&min=&max=`). 쇼핑몰은 이 값들을 따로 알려 주지 않아서 대부분 우리가 읽어 낸 값이다.
+
+- **제조사** (`Makers`): 피규어프레소의 `[제조사]` 꼬리표가 있으면 그것을, 없으면 상품명에 적힌 제조사 이름을, 그것도 없으면 제품 라인(POP UP PARADE → 굿스마일컴퍼니, 큐포스켓 → 반프레스토)으로 정한다. 굿즈·음반과 라인 이름이 없는 피규어는 제조사가 없다.
+- **피규어 분류** (`FigureClass`): 넨도로이드 / 팝업 퍼레이드 / 스케일 / 경품 / 미니·트레이딩 / 액션·로봇. 상품명의 라인 이름과 `1/7` 같은 표기로 가른다. 가릴 수 없는 피규어는 분류가 없어서 분류를 고르면 목록에서 빠진다.
+- **작품 장르** (`WorkGenre`): 애니메이션 / 게임 / 버튜버 / 만화·소설 / 특촬 / 영화·해외 / 기타. `work-genre-guess.tsv`는 작품명만 보고 추정해 만든 값이라 틀린 것이 섞여 있다. `/admin/works`에서 확인하고 고치며, 직접 정한 값은 추정값이 덮어쓰지 않는다. 새로 수집된 작품은 장르가 없으므로 같은 화면의 "장르 없음"에서 채운다.
+
+제조사와 분류 규칙은 서버를 켤 때마다 모든 상품에 다시 적용한다.
+
 ## 넨도로이드 도감
 
-번호가 붙은 넨도로이드 전체를 모은 도감(`/nendoroids`)과, 보유·찜·예약 기록(`/nendoroids/mine`).
+번호가 붙은 넨도로이드 전체를 모은 도감(`/nendoroids`)과, 보유·찜·예약 기록(`/collection`).
 
 - **정보 출처**: 굿스마일컴퍼니 공식 사이트의 상품 페이지(일본어 이름, 작품, 정가, 발매 월, 원형사, 대표 사진).
   사진은 저장하지 않고 공식 주소를 그대로 건다. 상세 화면에는 공식 페이지 링크를 단다.
@@ -144,13 +180,19 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/nendoroi
 curl -X POST -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/nendoroids/relink"   # 한글 이름·판매처 다시 맞추기
 ```
 
+- **성별**: 남자·여자·기타(성별이 없거나 알 수 없거나 남녀가 함께 든 세트). 공식 페이지에 없는 정보라
+  `apps/api/src/main/resources/nendoroid-gender-guess.csv`의 **추정값**으로 먼저 채운다. 이 파일은 캐릭터 이름과
+  작품명만 보고 추정해 만든 것이라 틀린 값이 섞여 있다(다른 데이터베이스에서 옮겨 온 것이 아니다). 관리자는
+  `/admin/nendoroids?fill=review`에서 추정값을 확인·수정하고, `?fill=gender`에서 비어 있는 것을 채운다. 관리자가
+  정한 값은 추정값이 덮어쓰지 않고, 확인 전의 값은 상세 화면에 "(추정)"으로 표시한다.
+
 알려진 한계: 공식 새 사이트(2024년 이후 상품)는 발매 월을 정적 HTML에 싣지 않아 비어 있다. 넨도로이드 돌 등 번호 없는 상품은 없다.
 공식 페이지가 사라진 일부 DX판은 받지 못하고 매번 다시 시도한다.
 
 ### 기록과 백업용 로그인
 
 기록(보유·찜·예약, 수량, 구매가, 구매일, 메모)은 **로그인 없이** 브라우저의 localStorage에 저장한다
-(`apps/web/src/lib/records-store.ts`). 통계와 "내 넨도" 목록도 브라우저에 있는 기록으로 그린다.
+(`apps/web/src/lib/records-store.ts`). 통계와 "내 컬렉션" 목록도 브라우저에 있는 기록으로 그린다.
 
 로그인은 백업을 원할 때만 하는 선택 사항이다. 로그인해 있는 동안에는 `RecordSync`가 바뀐 기록을 계정에 올리고,
 계정에 있는 기록을 받아 온다. 그래서 다른 기기에서 로그인하면 같은 기록이 보인다. 양쪽이 다르면 아직 올리지 않은
@@ -173,14 +215,23 @@ curl -X POST -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/
 | `GET /api/works?q=&page=&size=` | 작품 목록 (상품 많은 순) |
 | `GET /api/works/{id}` | 작품 + 종류별 상품 수 |
 | `GET /api/types` | 종류별 상품 수 |
-| `GET /api/products?workId=&type=&source=&q=&releaseMonth=&dropped=&sort=&page=&size=` | 상품 목록. `sort`: `latest`, `price_asc`, `price_desc`, `price_changed`. `releaseMonth`는 `2027-07` 형식, `dropped=true`는 최근 30일 안에 가격이 내린 상품 |
+| `GET /api/products?workId=&type=&source=&q=&releaseMonth=&dropped=&nendoroid=&genre=&maker=&figureClass=&minPrice=&maxPrice=&sort=&page=&size=` | 상품 목록. `sort`: `latest`, `price_asc`, `price_desc`, `price_changed`. `releaseMonth`는 `2027-07` 형식, `dropped=true`는 최근 30일 안에 가격이 내린 상품 `nendoroid=true`는 넨도로이드 상품만, `false`는 넨도로이드를 뺀 나머지 |
+| `GET /api/products/facets?workId=&type=` | 필터 선택지: 상품이 있는 제조사와 쇼핑몰, 상품 수 |
+| `GET /api/works?q=&genre=&missingGenre=&guessedGenre=` 의 `genre` | 장르로 작품 좁히기. 뒤의 둘은 관리자 보정용 |
+| `PUT /api/admin/works/{id}/genre` | 관리자: 작품 장르 지정 (`{"genre": "ANIME"}`, null이면 지움) |
 | `GET /api/products/{id}` | 상품 + 가격 변동 이력 |
 | `GET /api/releases?from=` | 발매 월별 상품 수 (`from` 생략 시 이번 달부터) |
-| `GET /api/nendoroids?q=&workId=&missingKo=&sort=&page=&size=` | 넨도로이드 목록. `sort`: `number_desc`, `number_asc` |
+| `GET /api/nendoroids?q=&workId=&gender=&missingKo=&missingGender=&guessedGender=&sort=&page=&size=` | 넨도로이드 목록. `sort`: `number_desc`, `number_asc`. `gender`: `MALE`, `FEMALE`, `OTHER` |
+| `PUT /api/admin/nendoroids/{number}/gender` | 성별 적기(`{"gender": "FEMALE"}`), 지우기(`{"gender": null}`) (관리자 토큰) |
 | `GET /api/nendoroids/{number}` | 넨도로이드 + 국내 판매처 |
 | `GET /api/nendoroids/series` | 작품별 넨도로이드 수 |
 | `PATCH /api/admin/nendoroids/{number}` | 한글 이름·작품 수정 (관리자) |
-| `/api/internal/users/{id}/records` | 계정에 백업한 기록 (내부 토큰) |
+| `/api/internal/users/{id}/records` | 계정에 백업한 넨도로이드 기록 (내부 토큰) |
+| `GET /api/figures?q=&workId=&kind=&sort=&page=&size=` | 피규어 목록(같은 피규어를 묶은 것). `kind`: `FIGURE`(기본), `NENDOROID_DOLL`. `sort`: `latest`, `price_asc`, `price_desc` |
+| `GET /api/figures/{id}` | 피규어 + 판매처별 상품 |
+| `POST /api/admin/figures/relink` | 피규어 다시 묶기 (관리자 토큰) |
+| `PUT /api/admin/products/{id}/figure` | 상품을 다른 피규어로 옮기거나(`{"figureId": 12}`) 떼어내기(`{}`) (관리자 토큰) |
+| `/api/internal/users/{id}/figure-records` | 계정에 백업한 피규어 기록 (내부 토큰) |
 
 ## 검사
 

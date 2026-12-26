@@ -3,6 +3,7 @@ import { Black_Han_Sans, IBM_Plex_Sans_KR } from "next/font/google";
 import { Suspense } from "react";
 import GlobalStyle from "@/components/GlobalStyle";
 import { AccountMenu } from "@/components/NendoroidViews";
+import NavigationProgress from "@/components/NavigationProgress";
 import RecordSync from "@/components/RecordSync";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
@@ -39,6 +40,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <StyledComponentsRegistry>
           <GlobalStyle />
+          <Suspense fallback={null}>
+            <NavigationProgress />
+          </Suspense>
           <SiteHeader
             account={
               <Suspense fallback={<AccountMenu loggedIn={false} canLogin={false} />}>

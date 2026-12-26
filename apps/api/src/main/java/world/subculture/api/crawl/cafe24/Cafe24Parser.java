@@ -55,12 +55,14 @@ final class Cafe24Parser {
 				continue;
 			}
 			String work = workTitle;
+			String maker = null;
 			if (workTitlePattern != null) {
 				Matcher m = workTitlePattern.matcher(title);
 				if (m.lookingAt() && m.end() < title.length()) {
 					if (work == null) {
 						work = m.group(1).strip();
 					}
+					maker = makerTag(title.substring(0, m.end()));
 					title = title.substring(m.end()).strip();
 				}
 			}
@@ -68,9 +70,21 @@ final class Cafe24Parser {
 			TypeClassifier.Result type = TypeClassifier.classify(null, title, defaultType);
 			items.add(new CrawledProduct(externalId, title, type.type(), type.subCategory(), price(li),
 					img != null ? imageUrl(img) : null, baseUrl + "/product/detail.html?product_no=" + externalId,
-					work, requireWork));
+					work, maker, requireWork));
 		}
 		return items;
+	}
+
+	private static final Pattern TAG = Pattern.compile("\\[([^\\]]*)\\]");
+
+	/** "[입고완료][제조사][작품명]"에서 작품명 바로 앞 꼬리표를 제조사로 본다. 꼬리표가 셋 미만이면 null. */
+	static String makerTag(String prefix) {
+		List<String> tags = new ArrayList<>();
+		Matcher m = TAG.matcher(prefix);
+		while (m.find()) {
+			tags.add(m.group(1).strip());
+		}
+		return tags.size() >= 3 && !tags.get(tags.size() - 2).isEmpty() ? tags.get(tags.size() - 2) : null;
 	}
 
 	/** 요즘 스킨은 상품마다 id="anchorBoxId_번호"가 붙는다. 옛 스킨은 표식이 없어 목록 모듈의 직계 항목을 본다. */

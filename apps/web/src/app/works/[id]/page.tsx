@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import ProductListing from "@/components/ProductListing";
@@ -7,8 +8,9 @@ import Yes24Shelf from "@/components/Yes24Shelf";
 import { Main, PageHead, PageMeta, PageTitle, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
 import { fetchYes24ForWork, isYes24Enabled, yes24SearchUrl, type Yes24Item } from "@/lib/yes24";
 import { fetchWork } from "@/lib/api";
+import { productFiltersFrom } from "@/lib/filters";
 import { first, formatCount, hrefWith, pageFrom } from "@/lib/format";
-import { PRODUCT_TYPES, sortFrom, typeFromSlug, typeSlug, type ProductType } from "@/lib/types";
+import { GENRE_LABEL, PRODUCT_TYPES, sortFrom, typeFromSlug, typeSlug, type ProductType, nendoFilterFrom } from "@/lib/types";
 
 const SHELF_SIZE = 12;
 
@@ -50,7 +52,15 @@ async function WorkContent({ params, searchParams }: PageProps<"/works/[id]">) {
       <title>{`${work.title} 굿즈 모아보기 | 서브월드`}</title>
       <PageHead>
         <PageTitle>{work.title}</PageTitle>
-        <PageMeta>여러 쇼핑몰에서 모은 상품 {formatCount(work.productCount)}개</PageMeta>
+        <PageMeta>
+          {work.genre && (
+            <>
+              <Link href={`/works?genre=${work.genre.toLowerCase()}`}>{GENRE_LABEL[work.genre]}</Link>
+              {" · "}
+            </>
+          )}
+          상품 {formatCount(work.productCount)}개
+        </PageMeta>
         <div style={{ marginTop: 16 }}>
           <UsedMarketLinks query={work.title} />
         </div>
@@ -64,6 +74,8 @@ async function WorkContent({ params, searchParams }: PageProps<"/works/[id]">) {
           sort={sort}
           page={pageFrom(first(query.page))}
           showWork={false}
+          nendo={!type || type === "FIGURE" ? nendoFilterFrom(first(query.nendo)) : undefined}
+          filters={productFiltersFrom(query)}
           empty="이 작품에는 해당 종류의 상품이 아직 없습니다."
         />
       </Section>

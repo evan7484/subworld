@@ -1,4 +1,4 @@
-import type { NendoroidRecord, Page, RecordStatus } from "./types";
+import type { FigureBackupRecord, NendoroidRecord, Page, RecordStatus } from "./types";
 
 /**
  * 계정에 백업한 기록의 API. 기록의 원본은 브라우저에 있고(records-store.ts), 로그인한 사용자만 여기에 올린다. Spring의 /api/internal/** 은 로그인 검사를 하지 않고 내부 토큰만 본다.
@@ -49,4 +49,24 @@ export async function saveRecord(userId: number, number: string, edit: RecordEdi
 
 export async function deleteRecord(userId: number, number: string): Promise<void> {
   await call(`/users/${userId}/records/${encodeURIComponent(number)}`, { method: "DELETE" });
+}
+
+export async function fetchFigureRecords(userId: number, params: { page?: number; size?: number }) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) if (value !== undefined) query.set(key, String(value));
+  return json<Page<FigureBackupRecord>>(await call(`/users/${userId}/figure-records?${query}`), "피규어 기록 목록");
+}
+
+/** title·imageUrl·series는 피규어가 도감에 없을 때만 쓰인다. */
+export async function saveFigureRecord(
+  userId: number,
+  figureId: string,
+  edit: RecordEdit & { title: string | null; imageUrl: string | null; series: string | null },
+): Promise<boolean> {
+  const res = await call(`/users/${userId}/figure-records/${figureId}`, { method: "PUT", body: JSON.stringify(edit) });
+  return res.ok;
+}
+
+export async function deleteFigureRecord(userId: number, figureId: string): Promise<void> {
+  await call(`/users/${userId}/figure-records/${figureId}`, { method: "DELETE" });
 }

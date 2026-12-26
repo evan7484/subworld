@@ -2,22 +2,53 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Pagination from "@/components/Pagination";
 import WorkCard from "@/components/WorkCard";
-import { Main, Notice, PageHead, PageMeta, PageTitle, Section, Skeleton, WorkGrid } from "@/components/ui";
+import { Chip, ChipList, Main, Notice, PageHead, PageMeta, PageTitle, Section, Skeleton, WorkGrid } from "@/components/ui";
 import { fetchWorks } from "@/lib/api";
 import { first, formatCount, hrefWith, pageFrom } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
+import { GENRE_LABEL, genreFrom, WORK_GENRES } from "@/lib/types";
 
 export const metadata: Metadata = { title: "작품별" };
 
 async function WorkList({ searchParams }: Pick<PageProps<"/works">, "searchParams">) {
-  const page = pageFrom(first((await searchParams).page));
-  const works = await fetchWorks({ page, size: 36 });
+  const query = await searchParams;
+  const page = pageFrom(first(query.page));
+  const genre = genreFrom(first(query.genre));
+  const works = await fetchWorks({ genre, page, size: 36 });
+  const current = { genre: genre?.toLowerCase() };
 
-  if (works.totalItems === 0) return <Notice>아직 수집된 작품이 없습니다.</Notice>;
+  const chips = (
+    <ChipList aria-label="장르" style={{ margin: "0 0 20px" }}>
+      <li>
+        <Chip href="/works" $active={!genre} aria-current={!genre ? "true" : undefined}>
+          전체
+        </Chip>
+      </li>
+      {WORK_GENRES.map((g) => (
+        <li key={g}>
+          <Chip href={`/works?genre=${g.toLowerCase()}`} $active={g === genre} aria-current={g === genre ? "true" : undefined}>
+            {GENRE_LABEL[g]}
+          </Chip>
+        </li>
+      ))}
+    </ChipList>
+  );
+
+  if (works.totalItems === 0) {
+    return (
+      <>
+        {chips}
+        <Notice>{genre ? `${GENRE_LABEL[genre]} 작품이 아직 없습니다.` : "아직 수집된 작품이 없습니다."}</Notice>
+      </>
+    );
+  }
 
   return (
     <>
-      <PageMeta style={{ marginBottom: 24 }}>작품 {formatCount(works.totalItems)}개, 상품이 많은 순</PageMeta>
+      {chips}
+      <PageMeta style={{ marginBottom: 24 }}>
+        {genre ? `${GENRE_LABEL[genre]} ` : ""}작품 {formatCount(works.totalItems)}개
+      </PageMeta>
       <WorkGrid>
         {works.items.map((work) => (
           <WorkCard key={work.id} work={work} />
@@ -26,7 +57,7 @@ async function WorkList({ searchParams }: Pick<PageProps<"/works">, "searchParam
       <Pagination
         page={works.page}
         totalPages={works.totalPages}
-        hrefs={pageHrefs(works.page, works.totalPages, (p) => hrefWith("/works", {}, { page: p === 1 ? undefined : p }))}
+        hrefs={pageHrefs(works.page, works.totalPages, (p) => hrefWith("/works", current, { page: p === 1 ? undefined : p }))}
       />
     </>
   );
