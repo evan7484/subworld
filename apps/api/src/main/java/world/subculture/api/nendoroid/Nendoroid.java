@@ -79,6 +79,14 @@ public class Nendoroid {
 	@Column(name = "ko_manual", nullable = false)
 	private boolean koManual;
 
+	/** 한글 이름이 공식 일본어 이름을 우리가 번역한 값인지. 예전 행은 null이다. */
+	@Column(name = "name_ko_guessed")
+	private Boolean nameKoGuessed;
+
+	/** 한글 작품명이 번역한 값인지. 예전 행은 null이다. */
+	@Column(name = "series_ko_guessed")
+	private Boolean seriesKoGuessed;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "work_id")
 	private Work work;
@@ -136,6 +144,28 @@ public class Nendoroid {
 		return digits.isEmpty() ? 0 : Integer.parseInt(digits);
 	}
 
+	/**
+	 * 공식 상품이 다른 것으로 바로잡혔을 때. 이름이 달라졌으면 자동으로 채운 한글과 성별은 다른 캐릭터의 것이므로 비운다.
+	 * 관리자가 적은 값은 그대로 둔다.
+	 */
+	public void correctOfficial(long productId, Site site, OfficialProduct official, Instant now) {
+		this.productId = productId;
+		this.site = site;
+		if (!official.name().equals(this.nameJa)) {
+			if (!koManual) {
+				this.nameKo = null;
+				this.seriesKo = null;
+				this.work = null;
+				this.nameKoGuessed = false;
+				this.seriesKoGuessed = false;
+			}
+			if (!isGenderManual()) {
+				this.gender = null;
+			}
+		}
+		applyOfficial(official, now);
+	}
+
 	public void applyOfficial(OfficialProduct official, Instant now) {
 		this.nameJa = official.name();
 		this.seriesJa = official.series();
@@ -147,16 +177,63 @@ public class Nendoroid {
 		this.fetchedAt = now;
 	}
 
-	/** 자동 매칭 결과. 관리자가 적은 값이 있으면 건드리지 않는다. */
-	public void applyMatchedKorean(String nameKo, Work work) {
+	/**
+	 * 자동 매칭 결과. 번역한 값보다 우선하고, 관리자가 적은 값이 있으면 건드리지 않는다.
+	 *
+	 * @return 바뀐 것이 있으면 true
+	 */
+	public boolean applyMatchedKorean(String nameKo, Work work) {
 		if (koManual) {
-			return;
+			return false;
 		}
-		this.nameKo = nameKo;
-		if (work != null) {
+		boolean changed = false;
+		if (!nameKo.equals(this.nameKo) || Boolean.TRUE.equals(nameKoGuessed)) {
+			this.nameKo = nameKo;
+			this.nameKoGuessed = false;
+			changed = true;
+		}
+		if (work != null && (changed || seriesKo == null || Boolean.TRUE.equals(seriesKoGuessed))) {
 			this.work = work;
 			this.seriesKo = work.getTitle();
+			this.seriesKoGuessed = false;
+			changed = true;
 		}
+		return changed;
+	}
+
+	/**
+	 * 번역한 한글. 비어 있거나 전에도 번역으로 채운 칸에만 들어간다.
+	 *
+	 * @param nameKo 번역한 이름. 없으면 null
+	 * @param seriesKo 번역한 작품명. 없으면 null
+	 * @param work 그 작품명과 같은 우리 작품. 없으면 null
+	 * @return 바뀐 것이 있으면 true
+	 */
+	public boolean applyGuessedKorean(String nameKo, String seriesKo, Work work) {
+		if (koManual) {
+			return false;
+		}
+		boolean changed = false;
+		if (nameKo != null && !nameKo.equals(this.nameKo)
+				&& (this.nameKo == null || Boolean.TRUE.equals(nameKoGuessed))) {
+			this.nameKo = nameKo;
+			this.nameKoGuessed = true;
+			changed = true;
+		}
+		String series = work != null ? work.getTitle() : seriesKo;
+		if (series != null && !series.equals(this.seriesKo)
+				&& (this.seriesKo == null || Boolean.TRUE.equals(seriesKoGuessed))) {
+			this.seriesKo = series;
+			this.seriesKoGuessed = true;
+			this.work = work;
+			changed = true;
+		}
+		return changed;
+	}
+
+	/** 이름이나 작품명이 번역한 값이고 관리자가 아직 확인하지 않았는지. */
+	public boolean isKoGuessed() {
+		return !koManual && (Boolean.TRUE.equals(nameKoGuessed) || Boolean.TRUE.equals(seriesKoGuessed));
 	}
 
 	/** 관리자가 직접 적는다. null이면 성별 없음으로 두고, 추정값도 다시 채우지 않는다. */

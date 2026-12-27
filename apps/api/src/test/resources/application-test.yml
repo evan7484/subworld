@@ -11,6 +11,7 @@ nendoroid:
   sync-with-crawl: false
   # 테스트는 저장소에 든 추정 성별 파일에 기대지 않는다.
   gender-guesses: no-gender-guesses.csv
+  korean-guesses: test-korean-guesses.tsv
 internal:
   api-token: test-internal
 catalog:

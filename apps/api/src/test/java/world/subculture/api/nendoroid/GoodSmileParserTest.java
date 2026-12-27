@@ -52,6 +52,41 @@ class GoodSmileParserTest {
 	}
 
 	@Test
+	void listNumbersAreNormalizedAndOnlyNendoroids() {
+		String item = "<a class='p-product-list__link' href='/ja/product/%d'><figcaption class='b-product-item__image__caption'>%s"
+				+ "</figcaption><div class='b-product-item__title'><h2>%s</h2></div></a>";
+		var doc = org.jsoup.Jsoup.parse(item.formatted(1, "1282‐DX", "ねんどろいど サム")
+				+ item.formatted(2, "2587・2586", "ねんどろいど 草壁光＆佐条利人") + item.formatted(3, "600", "figma 初音ミク")
+				+ item.formatted(4, "", "ねんどろいどどーる"));
+
+		assertThat(GoodSmileParser.parseComList(doc)).containsExactly(new ListItem(1, "1282-dx"), new ListItem(2, "2587"),
+				new ListItem(2, "2586"));
+	}
+
+	@Test
+	void correctedProductDropsAutomaticValuesOfAnotherCharacter() {
+		var n = new Nendoroid("2594", 34669, Nendoroid.Site.COM);
+		n.applyOfficial(official("ねんどろいど 御狐神 双熾"), java.time.Instant.EPOCH);
+		n.applyGuessedKorean("미케츠카미 소시", "요호×보쿠SS", null);
+		n.applyGuessedGender(Nendoroid.Gender.MALE);
+
+		n.correctOfficial(34668, Nendoroid.Site.COM, official("ねんどろいど 白鬼院 凜々蝶"), java.time.Instant.EPOCH);
+
+		assertThat(n.getProductId()).isEqualTo(34668);
+		assertThat(n.getNameJa()).isEqualTo("ねんどろいど 白鬼院 凜々蝶");
+		assertThat(n.getNameKo()).isNull();
+		assertThat(n.getGender()).isNull();
+
+		n.editKorean("시라키인 리리치요", "요호×보쿠SS", null);
+		n.correctOfficial(1, Nendoroid.Site.COM, official("ねんどろいど 別人"), java.time.Instant.EPOCH);
+		assertThat(n.getNameKo()).isEqualTo("시라키인 리리치요");
+	}
+
+	private static OfficialProduct official(String name) {
+		return new OfficialProduct(null, name, null, null, null, null, null, null);
+	}
+
+	@Test
 	void pageWithoutProductIsEmpty() {
 		var doc = org.jsoup.Jsoup.parse("<html><body>ページが見つかりません</body></html>");
 

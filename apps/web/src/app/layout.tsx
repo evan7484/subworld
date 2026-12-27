@@ -7,6 +7,7 @@ import NavigationProgress from "@/components/NavigationProgress";
 import RecordSync from "@/components/RecordSync";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { getAdmin } from "@/lib/admin";
 import { enabledProviders, getSession } from "@/lib/auth";
 import StyledComponentsRegistry from "@/lib/registry";
 
@@ -26,9 +27,10 @@ export const metadata: Metadata = {
 /** 기록은 로그인 없이도 쓴다. 로그인해 있을 때만 계정 백업(RecordSync)이 돈다. */
 async function Account() {
   const session = await getSession();
+  const admin = await getAdmin();
   return (
     <>
-      <AccountMenu loggedIn={session !== null} canLogin={enabledProviders().length > 0} />
+      <AccountMenu loggedIn={session !== null} canLogin={enabledProviders().length > 0} admin={admin !== null} />
       {session && <RecordSync userId={session.userId} />}
     </>
   );

@@ -23,7 +23,13 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/auth/callbac
     const profile = await exchangeCode(provider, code);
     const user = await upsertUser(provider.id, profile.providerId, profile.nickname);
     const response = NextResponse.redirect(absoluteUrl(saved.next));
-    response.cookies.set(sessionCookie({ userId: user.id, nickname: user.nickname }));
+    response.cookies.set(
+      sessionCookie({
+        userId: user.id,
+        nickname: user.nickname,
+        kakaoId: provider.id === "kakao" ? profile.providerId : null,
+      }),
+    );
     response.cookies.delete({ name: STATE_COOKIE, path: "/auth" });
     return response;
   } catch (error) {

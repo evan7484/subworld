@@ -1,8 +1,10 @@
 package world.subculture.api.nendoroid;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -26,6 +28,8 @@ public final class GoodSmileParser {
 	private static final Pattern LD_PRICE = Pattern.compile("\"price\"\\s*:\\s*\"?(\\d+)");
 
 	private static final Pattern RERELEASE = Pattern.compile("const\\s+releaseDate\\s*=\\s*\"([^\"]*)\"");
+
+	private static final Pattern NUMBER = Pattern.compile("\\d{1,4}[a-z]?(?:-[a-z0-9]+)*");
 
 	private GoodSmileParser() {
 	}
@@ -78,7 +82,8 @@ public final class GoodSmileParser {
 	/**
 	 * 새 사이트의 상품 목록 조각.
 	 *
-	 * @param number 사진 아래에 적힌 번호. 번호가 없는 상품(부속품 등)은 목록에서 빠진다
+	 * @param number 사진 아래에 적힌 번호(소문자). 번호가 없는 상품(부속품 등)과 넨도로이드가 아닌 상품은 목록에서 빠지고,
+	 * 번호 두 개가 함께 적힌 세트("2587・2586")는 번호마다 하나씩 나온다
 	 */
 	public record ListItem(long productId, String number) {
 	}
@@ -87,9 +92,20 @@ public final class GoodSmileParser {
 		List<ListItem> items = new ArrayList<>();
 		for (Element link : doc.select("a.p-product-list__link[href]")) {
 			Matcher id = Pattern.compile("/product/(\\d+)").matcher(link.attr("href"));
-			String number = link.select("figcaption.b-product-item__image__caption").text().strip();
-			if (id.find() && number.matches("\\d{1,4}[a-zA-Z]?(-DX)?")) {
-				items.add(new ListItem(Long.parseLong(id.group(1)), number));
+			String title = link.select(".b-product-item__title").text();
+			// figma에도 번호가 있어서 이름으로 가린다.
+			if (!id.find() || !(title.contains("ねんどろいど") || title.contains("Nendoroid"))) {
+				continue;
+			}
+			String label = Normalizer
+				.normalize(link.select("figcaption.b-product-item__image__caption").text(), Normalizer.Form.NFKC)
+				.replaceAll("[‐‑–−]", "-")
+				.strip()
+				.toLowerCase(Locale.ROOT);
+			for (String number : label.split("\\s*・\\s*")) {
+				if (NUMBER.matcher(number).matches()) {
+					items.add(new ListItem(Long.parseLong(id.group(1)), number));
+				}
 			}
 		}
 		return items;

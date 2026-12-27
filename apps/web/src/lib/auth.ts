@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 /**
  * 소셜 로그인(카카오, 구글)과 세션. 라이브러리 없이 OAuth 인가 코드 흐름을 직접 처리한다.
  *
- * 세션은 서명한 쿠키 하나다: 사용자 ID와 별명만 담고, 서버에 세션 저장소를 두지 않는다.
+ * 세션은 서명한 쿠키 하나다: 사용자 ID, 별명, 카카오 회원번호만 담고, 서버에 세션 저장소를 두지 않는다.
  * 제공자에게는 식별자와 별명만 요청하고 이메일은 받지 않는다.
  */
 export const SESSION_COOKIE = "sw_session";
@@ -15,6 +15,8 @@ const SESSION_DAYS = 30;
 export interface Session {
   userId: number;
   nickname: string | null;
+  /** 카카오로 로그인했을 때의 카카오 회원번호. 관리자 확인에 쓴다. 다른 제공자면 null */
+  kakaoId: string | null;
 }
 
 export interface Profile {
@@ -177,7 +179,7 @@ export async function getSession(): Promise<Session | null> {
   if (!data || typeof data.userId !== "number") return null;
   await io();
   if (data.exp < Date.now() / 1000) return null;
-  return { userId: data.userId, nickname: data.nickname ?? null };
+  return { userId: data.userId, nickname: data.nickname ?? null, kakaoId: data.kakaoId ?? null };
 }
 
 /** 로그인 뒤 돌아갈 경로. 바깥 사이트로 보내는 값은 버린다. */

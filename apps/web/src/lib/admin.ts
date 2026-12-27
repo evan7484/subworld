@@ -1,14 +1,15 @@
 import { getSession, type Session } from "./auth";
 
 /**
- * 관리자 확인. ADMIN_USER_IDS(쉼표로 구분한 사용자 ID)에 든 로그인 사용자만 관리자다.
- * 관리자 API 토큰은 서버에만 있고 브라우저로 나가지 않는다.
+ * 관리자 확인. 카카오로 로그인했고 회원번호가 ADMIN_KAKAO_IDS(쉼표로 구분)에 있는 사용자만 관리자다.
+ * 비어 있으면 관리자가 없다. 관리자 API 토큰은 서버에만 있고 브라우저로 나가지 않는다.
  */
 export async function getAdmin(): Promise<Session | null> {
-  const ids = (process.env.ADMIN_USER_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
-  if (ids.length === 0 || !process.env.ADMIN_API_TOKEN) return null;
+  // 설정보다 쿠키를 먼저 읽는다: 그래야 빌드 때의 환경변수로 결과가 굳지 않는다.
   const session = await getSession();
-  return session && ids.includes(String(session.userId)) ? session : null;
+  const ids = (process.env.ADMIN_KAKAO_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+  if (!process.env.ADMIN_API_TOKEN) return null;
+  return session?.kakaoId && ids.includes(session.kakaoId) ? session : null;
 }
 
 export async function editNendoroidKorean(number: string, edit: { nameKo: string; seriesKo: string }): Promise<boolean> {

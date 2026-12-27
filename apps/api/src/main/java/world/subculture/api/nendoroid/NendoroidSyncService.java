@@ -5,8 +5,10 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -29,16 +31,19 @@ import world.subculture.api.nendoroid.NendoroidIndex.Entry;
 /**
  * 공식 사이트에서 넨도로이드 정보를 읽어 온다.
  *
- * 색인에 있는 옛 번호는 상품 페이지를 하나씩 읽고, 색인보다 새로운 번호는 새 사이트의 넨도로이드 목록에서 찾는다.
- * 이미 저장한 번호는 다시 읽지 않으므로 중간에 멈춰도 다음 실행이 이어서 한다.
+ * 색인에 있는 번호는 상품 페이지를 하나씩 읽고, 색인보다 새로운 번호는 새 사이트의 최근 상품 목록에서 찾는다.
+ * 이미 저장한 번호는 색인의 상품이 달라졌을 때만 다시 읽으므로 중간에 멈춰도 다음 실행이 이어서 한다.
  */
 @Service
 public class NendoroidSyncService {
 
 	private static final Logger log = LoggerFactory.getLogger(NendoroidSyncService.class);
 
-	/** 새 사이트 상품 분류: ねんどろいどシリーズ */
-	private static final String LIST_FILTER = "{\"search_keyword\":\"\",\"search_over18\":false,\"search_category\":[6],"
+	/**
+	 * 조건 없는 전체 상품 목록(최근 등록순). 넨도로이드 분류로 찾으면 한정판 등이 빠지고, 검색어를 넣으면 순서가 흔들려서
+	 * 전체에서 이름으로 고른다.
+	 */
+	private static final String LIST_FILTER = "{\"search_keyword\":\"\",\"search_over18\":false,\"search_category\":[],"
 			+ "\"search_maker\":[],\"search_title\":[],\"search_status\":\"\",\"release_date_from\":\"\","
 			+ "\"release_date_to\":\"\",\"search_bonus\":false,\"search_exclusive\":false,\"search_sale\":false,"
 			+ "\"search_sales_origin\":false,\"tag\":[]}";
@@ -122,11 +127,15 @@ public class NendoroidSyncService {
 	}
 
 	void run(int limit) {
-		Set<String> known = new HashSet<>(nendoroids.findAllNumbers());
+		Map<String, Nendoroid> stored = new HashMap<>();
+		nendoroids.findAll().forEach(n -> stored.put(NendoroidIndex.key(n.getNumber()), n));
 		List<Entry> targets = new ArrayList<>();
 		// 새 번호부터: 최근 발매분이 먼저 보이는 편이 쓸모 있다.
-		targets.addAll(newFromOfficialList(known));
-		List<Entry> backlog = index.entries().stream().filter(e -> !known.contains(e.number())).toList();
+		targets.addAll(newFromOfficialList(stored.keySet()));
+		List<Entry> backlog = index.entries().stream().filter(e -> {
+			Nendoroid n = stored.get(NendoroidIndex.key(e.number()));
+			return n == null || n.getProductId() != e.productId() || n.getSite() != e.site();
+		}).toList();
 		targets.addAll(backlog.reversed());
 		log.info("넨도로이드 수집 시작: 읽을 번호 {}개 (상한 {})", targets.size(), limit == 0 ? "없음" : limit);
 
@@ -138,7 +147,7 @@ public class NendoroidSyncService {
 				return;
 			}
 			try {
-				if (fetchAndSave(entry)) {
+				if (fetchAndSave(entry, stored.get(NendoroidIndex.key(entry.number())))) {
 					savedInRun.incrementAndGet();
 				}
 			}
@@ -154,10 +163,10 @@ public class NendoroidSyncService {
 		log.info("넨도로이드 수집 완료: {}건 저장, 전체 {}건", savedInRun.get(), nendoroids.count());
 	}
 
-	/** 새 사이트의 넨도로이드 목록에서 아직 모르는 번호를 찾는다. 색인에 있는 번호는 색인 쪽 주소를 쓴다. */
+	/** 새 사이트의 최근 상품 목록에서 아직 모르는 번호를 찾는다. 색인에 있는 번호는 색인 쪽 주소를 쓴다. */
 	private List<Entry> newFromOfficialList(Set<String> known) {
 		Set<String> indexed = new HashSet<>();
-		index.entries().forEach(e -> indexed.add(e.number()));
+		index.entries().forEach(e -> indexed.add(NendoroidIndex.key(e.number())));
 		List<Entry> found = new ArrayList<>();
 		Set<String> seen = new HashSet<>();
 		for (int page = 0; page < properties.listPages(); page++) {
@@ -173,9 +182,9 @@ public class NendoroidSyncService {
 			}
 			List<ListItem> items = GoodSmileParser.parseComList(doc);
 			for (ListItem item : items) {
-				String number = item.number().toLowerCase(java.util.Locale.ROOT);
-				if (!known.contains(number) && !indexed.contains(number) && seen.add(number)) {
-					found.add(new Entry(number, item.productId(), Nendoroid.Site.COM));
+				String key = NendoroidIndex.key(item.number());
+				if (!known.contains(key) && !indexed.contains(key) && seen.add(key)) {
+					found.add(new Entry(item.number(), item.productId(), Nendoroid.Site.COM));
 				}
 			}
 			int total = GoodSmileParser.parseComListTotal(doc);
@@ -186,7 +195,7 @@ public class NendoroidSyncService {
 		return found;
 	}
 
-	private boolean fetchAndSave(Entry entry) throws IOException {
+	private boolean fetchAndSave(Entry entry, Nendoroid stored) throws IOException {
 		Document doc = fetcher.get(entry.site().productUrl(entry.productId()));
 		Optional<OfficialProduct> official = entry.site() == Nendoroid.Site.INFO ? GoodSmileParser.parseInfoProduct(doc)
 				: GoodSmileParser.parseComProduct(doc);
@@ -194,9 +203,14 @@ public class NendoroidSyncService {
 			log.warn("넨도로이드 {}: 상품 정보를 못 읽음 ({})", entry.number(), doc.location());
 			return false;
 		}
-		Nendoroid nendoroid = nendoroids.findByNumber(entry.number())
-			.orElseGet(() -> new Nendoroid(entry.number(), entry.productId(), entry.site()));
-		nendoroid.applyOfficial(official.get(), Instant.now());
+		Nendoroid nendoroid = stored;
+		if (nendoroid == null) {
+			nendoroid = new Nendoroid(entry.number(), entry.productId(), entry.site());
+			nendoroid.applyOfficial(official.get(), Instant.now());
+		}
+		else {
+			nendoroid.correctOfficial(entry.productId(), entry.site(), official.get(), Instant.now());
+		}
 		nendoroids.save(nendoroid);
 		return true;
 	}

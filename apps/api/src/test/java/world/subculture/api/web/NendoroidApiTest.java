@@ -127,6 +127,40 @@ class NendoroidApiTest {
 		mvc.perform(get("/api/nendoroids/407"))
 			.andExpect(jsonPath("$.nendoroid.name").value("마토이 류코 (직접 수정)"));
 	}
+
+	@Test
+	void translatedNamesFillGapsAndGiveWayToShopAndAdmin() throws Exception {
+		// test-korean-guesses.tsv: 900번은 이름과 작품명, 407번은 쇼핑몰 이름이 이미 있는 경우.
+		mvc.perform(get("/api/nendoroids/407")).andExpect(jsonPath("$.nendoroid.name").value("마토이 류코"));
+		save("900", "ねんどろいど 満艦飾マコ", "キルラキル", 4000);
+		save("901", "ねんどろいど テスト", "テスト作品", 4000);
+		linker.relink();
+		mvc.perform(get("/api/nendoroids").param("guessedKo", "true"))
+			.andExpect(jsonPath("$.totalItems").value(2))
+			.andExpect(jsonPath("$.items[1].name").value("만칸쇼쿠 마코"))
+			.andExpect(jsonPath("$.items[1].work.title").value("킬라킬"))
+			.andExpect(jsonPath("$.items[1].koGuessed").value(true));
+
+		// 쇼핑몰 상품이 나오면 그 이름으로 바뀌고 검토 목록에서 빠진다.
+		ingest.ingest("figurepresso", new CrawledProduct("c", "킬라킬 넨도로이드 No.900 만칸쇼쿠 마코 재판판", ProductType.FIGURE,
+				null, 62000, null, "https://fp/c", "킬라킬"));
+		linker.relink();
+		mvc.perform(get("/api/nendoroids/900"))
+			.andExpect(jsonPath("$.nendoroid.name").value("만칸쇼쿠 마코 재판판"))
+			.andExpect(jsonPath("$.nendoroid.koGuessed").value(false));
+		org.assertj.core.api.Assertions.assertThat(linker.relink()).isZero();
+
+		// 관리자가 저장하면 확인한 것이 되고, 작품명이 같은 작품에 연결된다.
+		mvc.perform(patch("/api/admin/nendoroids/901").header("X-Admin-Token", "test-token")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"nameKo\":\"고친 이름\",\"seriesKo\":\"킬라킬\"}"))
+			.andExpect(jsonPath("$.nendoroid.koGuessed").value(false))
+			.andExpect(jsonPath("$.nendoroid.work.title").value("킬라킬"));
+		linker.relink();
+		mvc.perform(get("/api/nendoroids/901")).andExpect(jsonPath("$.nendoroid.name").value("고친 이름"));
+		mvc.perform(get("/api/nendoroids").param("guessedKo", "true")).andExpect(jsonPath("$.totalItems").value(0));
+	}
+
 	@Test
 	void adminSetsGenderAndTheListFiltersByIt() throws Exception {
 		mvc.perform(get("/api/nendoroids/407")).andExpect(jsonPath("$.nendoroid.gender").doesNotExist());
