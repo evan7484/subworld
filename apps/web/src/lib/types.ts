@@ -1,10 +1,11 @@
-export const PRODUCT_TYPES = ["FIGURE", "GOODS", "CD", "LP", "BLURAY", "BOOK", "ETC"] as const;
+export const PRODUCT_TYPES = ["FIGURE", "GOODS", "GACHA", "CD", "LP", "BLURAY", "BOOK", "ETC"] as const;
 export type ProductType = (typeof PRODUCT_TYPES)[number];
 
 /** 종류별 색. 카드의 종류 표시와 색인 탭이 같은 색을 쓴다. */
 export const TYPE_COLOR: Record<ProductType, string> = {
   FIGURE: "#6B3FE8",
   GOODS: "#E4215F",
+  GACHA: "#B3361B",
   CD: "#0B8A96",
   LP: "#171A3A",
   BLURAY: "#2458E6",
@@ -15,6 +16,7 @@ export const TYPE_COLOR: Record<ProductType, string> = {
 export const TYPE_LABEL: Record<ProductType, string> = {
   FIGURE: "피규어",
   GOODS: "굿즈",
+  GACHA: "가챠",
   CD: "CD",
   LP: "LP",
   BLURAY: "블루레이·DVD",

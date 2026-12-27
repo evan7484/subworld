@@ -27,6 +27,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 			  and (:nendoroid is null
 			       or (:nendoroid = true and (p.nendoroidNumber is not null or p.title like '%넨도로이드%'))
 			       or (:nendoroid = false and p.nendoroidNumber is null and p.title not like '%넨도로이드%'))
+			  and (:gacha is null
+			       or (:gacha = true and p.type = world.subculture.api.catalog.ProductType.GACHA)
+			       or (:gacha = false and p.type <> world.subculture.api.catalog.ProductType.GACHA))
 			  and (:genre is null or exists (select 1 from Work w where w = p.work and w.genre = :genre))
 			  and (:maker is null or p.maker = :maker)
 			  and (:figureClass is null or p.figureClass = :figureClass)
@@ -36,7 +39,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 	Page<Product> search(@Param("workId") Long workId, @Param("type") ProductType type,
 			@Param("source") String source, @Param("q") String likePattern,
 			@Param("releaseMonth") String releaseMonth, @Param("droppedSince") Instant droppedSince,
-			@Param("nendoroid") Boolean nendoroid, @Param("genre") WorkGenre genre, @Param("maker") String maker,
+			@Param("nendoroid") Boolean nendoroid, @Param("gacha") Boolean gacha,
+			@Param("genre") WorkGenre genre, @Param("maker") String maker,
 			@Param("figureClass") FigureClass figureClass, @Param("minPrice") Integer minPrice,
 			@Param("maxPrice") Integer maxPrice, Pageable pageable);
 
@@ -69,9 +73,13 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
 	@Query("""
 			select p.releaseMonth as month, count(p) as count from Product p
-			where p.releaseMonth >= :from group by p.releaseMonth order by p.releaseMonth
+			where p.releaseMonth >= :from
+			  and (:gacha is null
+			       or (:gacha = true and p.type = world.subculture.api.catalog.ProductType.GACHA)
+			       or (:gacha = false and p.type <> world.subculture.api.catalog.ProductType.GACHA))
+			group by p.releaseMonth order by p.releaseMonth
 			""")
-	List<MonthCount> countByReleaseMonth(@Param("from") String fromMonth);
+	List<MonthCount> countByReleaseMonth(@Param("from") String fromMonth, @Param("gacha") Boolean gacha);
 
 	interface MonthCount {
 		String getMonth();

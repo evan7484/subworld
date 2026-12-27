@@ -82,6 +82,8 @@ export function fetchProducts(params: {
   dropped?: boolean;
   /** true: 넨도로이드 상품만, false: 넨도로이드를 뺀 나머지 */
   nendoroid?: boolean;
+  /** true: 가챠만, false: 가챠를 뺀 나머지 */
+  gacha?: boolean;
   /** 작품의 장르 */
   genre?: WorkGenre;
   maker?: string;
@@ -94,11 +96,12 @@ export function fetchProducts(params: {
   page?: number;
   size?: number;
 }) {
-  const { dropped, nendoroid, ...rest } = params;
+  const { dropped, nendoroid, gacha, ...rest } = params;
   return getOrThrow<Page<ProductItem>>("/api/products", {
     ...rest,
     dropped: dropped ? "true" : undefined,
     nendoroid: nendoroid === undefined ? undefined : String(nendoroid),
+    gacha: gacha === undefined ? undefined : String(gacha),
   });
 }
 
@@ -124,8 +127,8 @@ export function fetchProduct(id: number) {
 }
 
 /** 발매 월별 상품 수. from("2027-01")을 생략하면 이번 달부터. */
-export function fetchReleaseMonths(from?: string) {
-  return getOrThrow<ReleaseMonth[]>("/api/releases", { from });
+export function fetchReleaseMonths(from: string | undefined, gacha: boolean) {
+  return getOrThrow<ReleaseMonth[]>("/api/releases", { from, gacha: String(gacha) });
 }
 
 export function fetchNendoroids(params: {

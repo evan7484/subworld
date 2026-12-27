@@ -4,7 +4,7 @@
 상품을 누르면 파는 쇼핑몰로 바로 보내주는 웹사이트.
 
 - **작품 페이지**: 쇼핑몰에서 모은 굿즈·피규어·음반에 더해 YES24의 원작 도서·음반·블루레이를 함께 보여준다.
-- **발매 일정** (`/releases`): 상품명에 적힌 발매 월과 YES24 예약·신간을 월별로 모은다.
+- **발매 일정** (`/releases`): 상품명에 적힌 발매 월과 YES24 예약·신간을 월별로 모은다. 가챠는 `?kind=gacha`로 따로 본다.
 - **가격 변동** (`/products/{id}`, `/deals`): 수집할 때마다 가격을 비교해 이력을 남기고, 최근 30일 안에 내린 상품을 모은다.
 - **중고 찾기**: 작품·상품 화면에서 번개장터·당근·중고나라 검색 결과로 보낸다 (수집하지 않고 링크만 건다).
 
@@ -72,7 +72,8 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 | `figurepresso` | 피규어프레소 | 피규어 | 상품명의 `[상태][제조사][작품명]` |
 | `figurefarm` | 피규어팜 | 피규어 | 쇼핑몰의 작품별 분류 |
 | `maniahouse` | 매니아하우스 | 피규어 | 쇼핑몰의 작품별 분류 |
-| `comics-art` | 코믹스아트 | 피규어, 굿즈 | 상품명에 아는 작품명이 들어 있으면 연결 |
+| `comics-art` | 코믹스아트 | 피규어, 굿즈, 가챠 | 상품명에 아는 작품명이 들어 있으면 연결 |
+| `gacha-shop` | 대철이네 가챠 | 가챠 | 상품명에 아는 작품명이 들어 있으면 연결 |
 | `doperecord` | 도프레코드 | LP, CD | 상품명에 아는 작품명이 들어 있으면 연결 |
 | `lpland` | LP랜드 | LP, CD | 상품명에 아는 작품명이 들어 있으면 연결 |
 
@@ -114,6 +115,7 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 ### 발매 월과 가격 이력
 
 - 발매 월은 상품명에서 읽는다 (`ReleaseInfo`): "[예약상품/27년 1월]", "(27년 02월 발매)", "[27년2-3월입고]"(시작 월).
+- 가챠 예약 상품은 "[예약/5월발매]"처럼 연도가 없어서, 지난달부터 열 달 뒤 사이의 해로 본다.
   연도가 없거나 "27년 상반기", "1분기" 같은 표기는 월을 정할 수 없어 일정에 넣지 않는다.
 - 가격은 처음 확인했을 때와 바뀔 때만 `price_point`에 한 줄씩 쌓는다. 수집이 하루 한 번이라 하루 안의 변동은 잡지 못한다.
 
@@ -158,6 +160,14 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 - **작품 장르** (`WorkGenre`): 애니메이션 / 게임 / 버튜버 / 만화·소설 / 특촬 / 영화·해외 / 기타. `work-genre-guess.tsv`는 작품명만 보고 추정해 만든 값이라 틀린 것이 섞여 있다. `/admin/works`에서 확인하고 고치며, 직접 정한 값은 추정값이 덮어쓰지 않는다. 새로 수집된 작품은 장르가 없으므로 같은 화면의 "장르 없음"에서 채운다.
 
 제조사와 분류 규칙은 서버를 켤 때마다 모든 상품에 다시 적용한다.
+
+## 가챠
+
+상품명에 "가챠", "캡슐토이", "(캡슐)"이 있거나 쇼핑몰의 가챠 분류에 있는 상품은 종류를 가챠(`GACHA`)로 둔다. 랜덤 한 개와 세트는 가격을
+견줄 수 없어서 구성(랜덤 1개 / 선택 1개 / 세트 / 식완)을 세부 분류로 함께 보여준다 (`GachaTitle`).
+
+**가샤폰 공식 사이트(gashapon.jp)의 발매표는 수집하지 않는다.** 이용 조건이 자동화된 수단으로 정보를 가져가는 것을 금지한다.
+타카라토미아츠도 정보와 사진의 무단 전재를 금지한다. 발매 일정은 국내 쇼핑몰의 예약 상품에서만 얻는다. (2026-12-27 확인)
 
 ## 넨도로이드 도감
 
@@ -226,7 +236,7 @@ curl -X POST -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/
 | `GET /api/works?q=&genre=&missingGenre=&guessedGenre=` 의 `genre` | 장르로 작품 좁히기. 뒤의 둘은 관리자 보정용 |
 | `PUT /api/admin/works/{id}/genre` | 관리자: 작품 장르 지정 (`{"genre": "ANIME"}`, null이면 지움) |
 | `GET /api/products/{id}` | 상품 + 가격 변동 이력 |
-| `GET /api/releases?from=` | 발매 월별 상품 수 (`from` 생략 시 이번 달부터) |
+| `GET /api/releases?from=&gacha=` | 발매 월별 상품 수 (`from` 생략 시 이번 달부터, `gacha`는 true/false) |
 | `GET /api/nendoroids?q=&workId=&gender=&missingKo=&missingGender=&guessedGender=&sort=&page=&size=` | 넨도로이드 목록. `sort`: `number_desc`, `number_asc`. `gender`: `MALE`, `FEMALE`, `OTHER` |
 | `PUT /api/admin/nendoroids/{number}/gender` | 성별 적기(`{"gender": "FEMALE"}`), 지우기(`{"gender": null}`) (관리자 토큰) |
 | `GET /api/nendoroids/{number}` | 넨도로이드 + 국내 판매처 |

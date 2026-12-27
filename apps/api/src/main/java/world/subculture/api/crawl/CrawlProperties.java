@@ -42,12 +42,13 @@ public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 	 * @param workTitlePattern 상품명 앞부분에서 작품명을 뽑는 정규식(그룹 1이 작품명). 일치한 앞부분은 상품명에서 뗀다
 	 * @param maxWorkCategories 작품별 카테고리 수집 상한. 0이면 전부
 	 * @param categories 작품과 무관하게 고정으로 수집할 카테고리
+	 * @param gachaPacking 가챠 상품명에 구성이 적혀 있지 않을 때의 구성 ("랜덤 1개"). 알 수 없으면 null
 	 */
 	public record Cafe24Shop(String id, String name, String baseUrl, @DefaultValue("true") boolean enabled,
 			@DefaultValue("ETC") ProductType defaultType, String workCategorySelector,
 			@DefaultValue("/") String workCategoryPage, String workTitlePattern,
 			@DefaultValue List<String> excludeWorks, @DefaultValue("0") int maxWorkCategories,
-			@DefaultValue("3") int maxPagesPerCategory, @DefaultValue List<Category> categories) {
+			@DefaultValue("3") int maxPagesPerCategory, @DefaultValue List<Category> categories, String gachaPacking) {
 	}
 
 	/**

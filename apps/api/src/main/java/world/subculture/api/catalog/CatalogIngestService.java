@@ -55,9 +55,11 @@ public class CatalogIngestService {
 		}
 		Product product = products.findBySourceAndExternalId(source, item.externalId())
 			.orElseGet(() -> new Product(source, item.externalId(), now));
+		YearMonth thisMonth = YearMonth.now(SEOUL);
+		ReleaseInfo release = item.type() == ProductType.GACHA ? ReleaseInfo.parseGacha(item.title(), thisMonth)
+				: ReleaseInfo.parse(item.title(), thisMonth);
 		boolean priceChanged = product.update(truncate(item.title(), 500), item.type(), item.subCategory(),
-				item.price(), item.imageUrl(), item.productUrl(), work,
-				ReleaseInfo.parse(item.title(), YearMonth.now(SEOUL)), now);
+				item.price(), item.imageUrl(), item.productUrl(), work, release, now);
 		product.classify(item.maker());
 		product = products.save(product);
 		if (priceChanged) {

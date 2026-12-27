@@ -107,7 +107,8 @@ public class WorkResolver {
 				}
 			});
 			current = keys.stream()
-				.filter(k -> k.key().length() >= MIN_MATCH_KEY_LENGTH)
+				// 두 글자 작품명은 다른 말과 겹치기 쉬워 빼되, 설정에 직접 적은 것("은혼")은 쓴다.
+				.filter(k -> k.alias() || k.key().length() >= MIN_MATCH_KEY_LENGTH)
 				.sorted(Comparator.comparingInt((WorkKey k) -> k.key().length()).reversed())
 				.toList();
 			matchIndex = current;

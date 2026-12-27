@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import styled from "styled-components";
-import { formatCount, formatMonth } from "@/lib/format";
+import { formatCount, formatMonth, hrefWith } from "@/lib/format";
 
 const Bar = styled.nav`
   display: flex;
@@ -63,9 +63,12 @@ function Chevron({ back }: { back?: boolean }) {
 export default function MonthTabs({
   months,
   active,
+  kind,
 }: {
   months: { month: string; count: number }[];
   active: string;
+  /** 달을 넘겨도 유지할 종류 */
+  kind?: string;
 }) {
   const index = Math.max(
     0,
@@ -75,7 +78,7 @@ export default function MonthTabs({
   const next = months[index + 1];
   const arrow = (target: { month: string } | undefined, back: boolean) => (
     <Arrow
-      href={target ? `/releases?month=${target.month}` : "#"}
+      href={target ? hrefWith("/releases", { kind }, { month: target.month }) : "#"}
       aria-label={target ? `${formatMonth(target.month)}로` : back ? "이전 달 없음" : "다음 달 없음"}
       aria-disabled={target ? undefined : "true"}
       tabIndex={target ? undefined : -1}

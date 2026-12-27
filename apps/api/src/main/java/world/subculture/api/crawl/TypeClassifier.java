@@ -33,6 +33,10 @@ public final class TypeClassifier {
 	 * @param fallback 표기와 상품명 어디서도 단서를 못 찾았을 때의 종류
 	 */
 	public static Result classify(String label, String title, ProductType fallback) {
+		boolean toyLabel = label == null || label.strip().startsWith("굿즈") || label.strip().startsWith("피규어");
+		if (toyLabel && (fallback == ProductType.GACHA || GachaTitle.isGacha(title))) {
+			return new Result(ProductType.GACHA, GachaTitle.packing(title));
+		}
 		if (label != null) {
 			String l = label.strip();
 			if (l.startsWith("굿즈")) {
