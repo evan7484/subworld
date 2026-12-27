@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { NendoroidHeader, OfferList, RecordPanel } from "@/components/NendoroidViews";
+import { BestOffer, NendoroidHeader, OfferList, RecordPanel } from "@/components/NendoroidViews";
 import UsedMarketLinks from "@/components/UsedMarketLinks";
 import { Main, Notice, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
 import { getAdmin } from "@/lib/admin";
 import { fetchFigure } from "@/lib/api";
-import { first, formatCount, formatPrice } from "@/lib/format";
+import { first } from "@/lib/format";
 import { figureRecordItem } from "@/lib/record-items";
 import type { FigureDetail } from "@/lib/types";
 import { usedQuery } from "@/lib/used";
@@ -71,25 +71,40 @@ async function FigureContent({ params, searchParams }: PageProps<"/figures/[id]"
 
   const facts: { term: string; value: React.ReactNode }[] = [];
   if (figure.work) facts.push({ term: "작품", value: <Link href={`/works/${figure.work.id}`}>{figure.work.title}</Link> });
-  if (figure.minPrice !== null) facts.push({ term: "최저가", value: formatPrice(figure.minPrice) });
-  if (figure.offerCount > 0) {
-    facts.push({
-      term: "판매처",
-      value:
-        figure.offerCount === figure.shopCount
-          ? `${formatCount(figure.shopCount)}곳`
-          : `${formatCount(figure.shopCount)}곳, 상품 ${formatCount(figure.offerCount)}개`,
-    });
-  }
+
+  const offerItems = offers.map((offer) => ({
+    productId: offer.id,
+    title: offer.title,
+    price: offer.price,
+    productUrl: offer.productUrl,
+    source: offer.source,
+    preorder: offer.preorder,
+  }));
 
   return (
     <>
       <title>{`${figure.name} | 피규어 도감 | 서브월드`}</title>
       <NendoroidHeader kicker={figure.kind === "NENDOROID_DOLL" ? "넨도로이드 돌" : "피규어"} name={figure.name} nameJa={null} imageUrl={figure.imageUrl} facts={facts}>
+        <BestOffer offers={offerItems} />
         <div style={{ marginTop: 24 }}>
           <UsedMarketLinks query={usedQuery(figure.name)} />
         </div>
       </NendoroidHeader>
+      <Section id="offers">
+        <SectionHead>
+          <SectionTitle>판매처</SectionTitle>
+        </SectionHead>
+        {offers.length > 0 ? (
+          <>
+            <OfferList offers={offerItems} />
+            <p style={{ marginTop: 12, color: "var(--ink-soft)", fontSize: "0.875rem" }}>
+              상품명으로 자동 분류해 다른 버전이 섞였을 수 있습니다.
+            </p>
+          </>
+        ) : (
+          <Notice>지금 파는 곳이 없습니다.</Notice>
+        )}
+      </Section>
       <Section id="record">
         <SectionHead>
           <SectionTitle>내 기록</SectionTitle>
@@ -103,30 +118,6 @@ async function FigureContent({ params, searchParams }: PageProps<"/figures/[id]"
             series: figure.work?.title ?? null,
           })}
         />
-      </Section>
-      <Section>
-        <SectionHead>
-          <SectionTitle>판매처</SectionTitle>
-        </SectionHead>
-        {offers.length > 0 ? (
-          <>
-            <OfferList
-              offers={offers.map((offer) => ({
-                productId: offer.id,
-                title: offer.title,
-                price: offer.price,
-                productUrl: offer.productUrl,
-                source: offer.source,
-                preorder: offer.preorder,
-              }))}
-            />
-            <p style={{ marginTop: 12, color: "var(--ink-soft)", fontSize: "0.875rem" }}>
-              상품명으로 자동 분류해 다른 버전이 섞였을 수 있습니다.
-            </p>
-          </>
-        ) : (
-          <Notice>지금 파는 곳이 없습니다.</Notice>
-        )}
       </Section>
       <Suspense fallback={null}>
         <AdminTools detail={detail} status={status} />

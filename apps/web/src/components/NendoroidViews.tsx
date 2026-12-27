@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import CollectCard from "./CollectCard";
+import { BuyButton, PriceLine } from "./ProductSummary";
 import { Spinner } from "./ui";
 import styled from "styled-components";
 import { formatCount, formatPrice, nendoroidNumberLabel } from "@/lib/format";
 import { RECORD_KIND_LABEL, type RecordItem, type RecordKind } from "@/lib/record-items";
-import { deleteLocalRecord, saveLocalRecord, useAllRecords, useRecord, useSyncState, type LocalRecord } from "@/lib/records-store";
+import { deleteLocalRecord, saveLocalRecord, useAllRecords, useRecord, useSyncState, type LocalRecord, type RecordFields } from "@/lib/records-store";
 import {
   type CollectionStats,
   GENDER_LABEL,
@@ -206,6 +207,44 @@ export function NendoroidHeader({
   );
 }
 
+const BestOfferNote = styled.p`
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+
+  a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+`;
+
+/** 사진 옆의 최저가와 그 쇼핑몰로 가는 버튼. 파는 곳이 없으면 그리지 않는다. */
+export function BestOffer({ offers }: { offers: NendoroidOffer[] }) {
+  if (offers.length === 0) return null;
+  const best = offers.reduce((a, b) => ((b.price ?? Infinity) < (a.price ?? Infinity) ? b : a));
+  const several = offers.length > 1;
+  return (
+    <>
+      <PriceLine>{formatPrice(best.price)}</PriceLine>
+      {(several || best.preorder) && (
+        <BestOfferNote>
+          {[several && best.price !== null && "최저가", best.preorder && "예약 상품"].filter(Boolean).join(" · ")}
+          {several && (
+            <>
+              {(best.price !== null || best.preorder) && " · "}
+              <a href="#offers">판매 상품 {formatCount(offers.length)}개 모두 보기</a>
+            </>
+          )}
+        </BestOfferNote>
+      )}
+      <BuyButton href={best.productUrl} target="_blank" rel="noopener noreferrer nofollow">
+        {best.source.name}에서 보기 ↗
+      </BuyButton>
+    </>
+  );
+}
+
 const OfferTable = styled.table`
   width: 100%;
   border-collapse: collapse;
@@ -223,6 +262,15 @@ const OfferTable = styled.table`
     color: var(--ink-soft);
     font-size: 0.8125rem;
     font-weight: 500;
+  }
+
+  th,
+  td:first-child {
+    white-space: nowrap;
+  }
+
+  td:first-child {
+    padding-right: 12px;
   }
 
   td:last-child,
@@ -275,7 +323,7 @@ export function OfferList({ offers }: { offers: NendoroidOffer[] }) {
   );
 }
 
-const RecordBox = styled.form`
+const RecordBox = styled.div`
   display: grid;
   gap: 16px;
   max-width: 560px;
@@ -284,16 +332,11 @@ const RecordBox = styled.form`
   border-radius: 12px;
   background: var(--shelf);
 
-  fieldset {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    border: 0;
+  form {
+    display: grid;
+    gap: 16px;
   }
 
-  legend,
   label > span {
     display: block;
     margin-bottom: 4px;
@@ -321,31 +364,29 @@ const RecordBox = styled.form`
   }
 `;
 
-const StatusChoice = styled.label<{ $color: string }>`
+const StatusChoices = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+`;
+
+const StatusButton = styled.button<{ $color: string }>`
+  min-height: 48px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
   cursor: pointer;
 
-  input {
-    position: absolute;
-    opacity: 0;
+  &:hover {
+    border-color: ${(p) => p.$color};
   }
 
-  b {
-    display: block;
-    padding: 8px 18px;
-    border: 2px solid var(--line);
-    border-radius: 8px;
-    font-weight: 700;
-  }
-
-  input:checked + b {
+  &[aria-pressed="true"] {
     border-color: ${(p) => p.$color};
     background: ${(p) => p.$color};
     color: #fff;
-  }
-
-  input:focus-visible + b {
-    outline: 2px solid var(--ink);
-    outline-offset: 2px;
   }
 `;
 
@@ -384,17 +425,9 @@ const Buttons = styled.div`
 const RecordMessage = styled.p<{ $tone: "ok" | "bad" }>`
   color: ${(p) => (p.$tone === "bad" ? "var(--sign)" : "var(--ink)")};
   font-weight: 500;
-`;
 
-const RecordHint = styled.p`
-  max-width: 560px;
-  margin-top: 12px;
-  color: var(--ink-soft);
-  font-size: 0.875rem;
-
-  a {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  &:empty {
+    display: none;
   }
 `;
 
@@ -430,91 +463,107 @@ function intOrNull(value: FormDataEntryValue | null): number | null {
   return Number.isInteger(n) ? n : NaN;
 }
 
+/** 폼에 적힌 수량·구매가·구매일·메모. 형식이 틀리면 null. */
+function readFields(element: HTMLFormElement): Omit<RecordFields, "status"> | null {
+  const form = new FormData(element);
+  const quantity = intOrNull(form.get("quantity")) ?? 1;
+  const pricePaid = intOrNull(form.get("pricePaid"));
+  const purchasedOn = String(form.get("purchasedOn") ?? "");
+  const memo = String(form.get("memo") ?? "").trim();
+  const valid =
+    quantity >= 1 &&
+    quantity <= 99 &&
+    (pricePaid === null || (pricePaid >= 0 && pricePaid <= 100_000_000)) &&
+    (purchasedOn === "" || /^\d{4}-\d{2}-\d{2}$/.test(purchasedOn)) &&
+    memo.length <= 500;
+  return valid ? { quantity, pricePaid, purchasedOn: purchasedOn || null, memo: memo || null } : null;
+}
+
+const NO_FIELDS = { quantity: 1, pricePaid: null, purchasedOn: null, memo: null };
+
 /**
- * 보유·찜·예약과 수량·구매가·구매일·메모를 적는 폼.
+ * 보유·찜·예약은 누르는 즉시 저장하고, 기록이 생기면 수량·구매가·구매일·메모 폼을 펼친다.
  * 로그인 없이 이 브라우저에 저장한다. 로그인해 있으면 RecordSync가 계정에도 올린다.
  */
 export function RecordPanel({ item }: { item: RecordItem }) {
   const record = useRecord(item.key);
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "bad" } | null>(null);
+  const details = useRef<HTMLFormElement>(null);
+  const choices = useRef<HTMLDivElement>(null);
 
-  function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const status = RECORD_STATUSES.find((s) => s === form.get("status"));
-    const quantity = intOrNull(form.get("quantity")) ?? 1;
-    const pricePaid = intOrNull(form.get("pricePaid"));
-    const purchasedOn = String(form.get("purchasedOn") ?? "");
-    const memo = String(form.get("memo") ?? "").trim();
-    const valid =
-      status !== undefined &&
-      quantity >= 1 &&
-      quantity <= 99 &&
-      (pricePaid === null || (pricePaid >= 0 && pricePaid <= 100_000_000)) &&
-      (purchasedOn === "" || /^\d{4}-\d{2}-\d{2}$/.test(purchasedOn)) &&
-      memo.length <= 500;
-    if (!valid) {
+  function save(status: RecordStatus, done: string) {
+    // 상태만 바꿔도 적던 내용을 잃지 않도록 폼의 값을 함께 저장한다.
+    const fields = details.current ? readFields(details.current) : NO_FIELDS;
+    if (!fields) {
       setMessage({ text: "저장하지 못했습니다. 수량은 1~99, 구매가는 0 이상으로 적어 주세요.", tone: "bad" });
       return;
     }
-    saveLocalRecord(item, { status, quantity, pricePaid, purchasedOn: purchasedOn || null, memo: memo || null });
-    setMessage({ text: "기록을 저장했습니다.", tone: "ok" });
+    saveLocalRecord(item, { status, ...fields });
+    setMessage({ text: done, tone: "ok" });
   }
 
   function remove() {
     deleteLocalRecord(item.key);
     setMessage({ text: "기록을 지웠습니다.", tone: "ok" });
+    // 누른 버튼이 사라지므로 초점을 상태 버튼으로 돌려준다.
+    choices.current?.querySelector("button")?.focus();
   }
 
   return (
-    <>
-      {/* 저장된 기록은 브라우저에서 읽으므로, 읽어 온 뒤 입력값을 다시 채우도록 key를 바꾼다. */}
-      <RecordBox key={record?.updatedAt ?? "empty"} onSubmit={save}>
-        <fieldset>
-          <legend>상태</legend>
-          {RECORD_STATUSES.map((status) => (
-            <StatusChoice key={status} $color={RECORD_COLOR[status]}>
-              <input type="radio" name="status" value={status} defaultChecked={(record?.status ?? "OWNED") === status} />
-              <b>{RECORD_LABEL[status]}</b>
-            </StatusChoice>
-          ))}
-        </fieldset>
-        <Row>
+    <RecordBox>
+      <StatusChoices ref={choices} role="group" aria-label="상태">
+        {RECORD_STATUSES.map((status) => (
+          <StatusButton
+            key={status}
+            type="button"
+            $color={RECORD_COLOR[status]}
+            aria-pressed={record?.status === status}
+            onClick={() => record?.status !== status && save(status, `${RECORD_LABEL[status]} 상태로 저장했습니다.`)}
+          >
+            {RECORD_LABEL[status]}
+          </StatusButton>
+        ))}
+      </StatusChoices>
+      {record && (
+        // 다른 탭이나 계정에서 값이 바뀌면 입력칸을 다시 채운다. 백업만 끝난 때에는 적던 내용을 그대로 둔다.
+        <form
+          key={JSON.stringify([record.quantity, record.pricePaid, record.purchasedOn, record.memo])}
+          ref={details}
+          onSubmit={(event) => {
+            event.preventDefault();
+            save(record.status, "저장했습니다.");
+          }}
+        >
+          <Row>
+            <label>
+              <span>수량</span>
+              <input type="number" name="quantity" min={1} max={99} defaultValue={record.quantity} />
+            </label>
+            <label>
+              <span>개당 구매가 (원)</span>
+              <input type="number" name="pricePaid" min={0} max={100000000} defaultValue={record.pricePaid ?? ""} placeholder="예: 62000" />
+            </label>
+            <label>
+              <span>구매일</span>
+              <input type="date" name="purchasedOn" defaultValue={record.purchasedOn ?? ""} />
+            </label>
+          </Row>
           <label>
-            <span>수량</span>
-            <input type="number" name="quantity" min={1} max={99} defaultValue={record?.quantity ?? 1} />
+            <span>메모</span>
+            <textarea name="memo" maxLength={500} defaultValue={record.memo ?? ""} placeholder="어디서 샀는지, 상태, 보관 위치 등" />
           </label>
-          <label>
-            <span>개당 구매가 (원)</span>
-            <input type="number" name="pricePaid" min={0} max={100000000} step={100} defaultValue={record?.pricePaid ?? ""} placeholder="예: 62000" />
-          </label>
-          <label>
-            <span>구매일</span>
-            <input type="date" name="purchasedOn" defaultValue={record?.purchasedOn ?? ""} />
-          </label>
-        </Row>
-        <label>
-          <span>메모</span>
-          <textarea name="memo" maxLength={500} defaultValue={record?.memo ?? ""} placeholder="어디서 샀는지, 상태, 보관 위치 등" />
-        </label>
-        <Buttons>
-          <button type="submit">{record ? "기록 고치기" : "기록 저장"}</button>
-          {record && (
+          <Buttons>
+            <button type="submit">저장</button>
             <button type="button" onClick={remove} data-quiet>
               기록 삭제
             </button>
-          )}
-        </Buttons>
-        {message && (
-          <RecordMessage role="status" $tone={message.tone}>
-            {message.text}
-          </RecordMessage>
-        )}
-      </RecordBox>
-      <RecordHint>
-        <Link href="/collection">내 컬렉션 보기</Link>
-      </RecordHint>
-    </>
+          </Buttons>
+        </form>
+      )}
+      <RecordMessage role="status" $tone={message?.tone ?? "ok"}>
+        {message?.text}
+      </RecordMessage>
+    </RecordBox>
   );
 }
 
@@ -705,28 +754,64 @@ const Account = styled.div`
   button:hover {
     background: rgba(255, 255, 255, 0.14);
   }
+
+  /* 휴대폰 첫 줄에는 "내 컬렉션"만 남긴다. 나머지는 메뉴 줄 끝에 있다(NavAccountMenu). */
+  @media (max-width: 640px) {
+    margin-right: -10px;
+
+    > :not([data-main]) {
+      display: none;
+    }
+  }
 `;
 
-export function AccountMenu({
-  loggedIn,
-  canLogin,
-  admin = false,
-}: {
+const NavAccountItems = styled.div`
+  display: flex;
+  gap: 4px;
+
+  button {
+    padding: 10px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+`;
+
+interface AccountProps {
   loggedIn: boolean;
   canLogin: boolean;
   admin?: boolean;
-}) {
+}
+
+function SignInOut({ loggedIn, canLogin }: AccountProps) {
+  if (!loggedIn) return canLogin ? <Link href="/login">로그인</Link> : null;
+  return (
+    <form action="/auth/logout" method="post">
+      <button type="submit">로그아웃</button>
+    </form>
+  );
+}
+
+export function NavAccountMenu(props: AccountProps) {
+  return (
+    <NavAccountItems>
+      {props.admin && <Link href="/admin">관리자</Link>}
+      <SignInOut {...props} />
+    </NavAccountItems>
+  );
+}
+
+export function AccountMenu(props: AccountProps) {
   return (
     <Account>
-      {admin && <Link href="/admin">관리자</Link>}
-      <Link href="/collection">내 컬렉션</Link>
-      {loggedIn ? (
-        <form action="/auth/logout" method="post">
-          <button type="submit">로그아웃</button>
-        </form>
-      ) : (
-        canLogin && <Link href="/login">로그인</Link>
-      )}
+      {props.admin && <Link href="/admin">관리자</Link>}
+      <Link href="/collection" data-main>
+        내 컬렉션
+      </Link>
+      <SignInOut {...props} />
     </Account>
   );
 }

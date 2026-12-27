@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Black_Han_Sans, IBM_Plex_Sans_KR } from "next/font/google";
 import { Suspense } from "react";
 import GlobalStyle from "@/components/GlobalStyle";
-import { AccountMenu } from "@/components/NendoroidViews";
+import { AccountMenu, NavAccountMenu } from "@/components/NendoroidViews";
 import NavigationProgress from "@/components/NavigationProgress";
 import RecordSync from "@/components/RecordSync";
 import SiteFooter from "@/components/SiteFooter";
@@ -36,6 +36,13 @@ async function Account() {
   );
 }
 
+/** 휴대폰에서 메뉴 줄 끝에 붙는 계정 메뉴. 백업(RecordSync)은 Account에서 한 번만 돈다. */
+async function NavAccount() {
+  const session = await getSession();
+  const admin = await getAdmin();
+  return <NavAccountMenu loggedIn={session !== null} canLogin={enabledProviders().length > 0} admin={admin !== null} />;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${hanSans.variable} ${plex.variable}`}>
@@ -49,6 +56,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             account={
               <Suspense fallback={<AccountMenu loggedIn={false} canLogin={false} />}>
                 <Account />
+              </Suspense>
+            }
+            navAccount={
+              <Suspense fallback={null}>
+                <NavAccount />
               </Suspense>
             }
           />
