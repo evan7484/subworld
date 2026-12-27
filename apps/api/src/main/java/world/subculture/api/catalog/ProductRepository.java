@@ -119,6 +119,30 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 	/** 발매 정보를 읽기 전에 수집된 상품. */
 	List<Product> findByPreorderIsNull();
 
+	/** 작품 대표 사진의 후보: 작품이 있고 사진이 있는 피규어. */
+	@Query("""
+			select p.id as id, p.work.id as workId, p.nendoroidNumber as nendoroidNumber,
+			       p.figureClass as figureClass, p.imageUrl as imageUrl
+			from Product p
+			where p.type = world.subculture.api.catalog.ProductType.FIGURE and p.work is not null
+			  and p.imageUrl is not null and p.imageUrl <> ''
+			""")
+	List<CoverCandidate> findCoverCandidates();
+
+	interface CoverCandidate {
+
+		Long getId();
+
+		Long getWorkId();
+
+		String getNendoroidNumber();
+
+		FigureClass getFigureClass();
+
+		String getImageUrl();
+
+	}
+
 	interface TypeCount {
 		ProductType getType();
 

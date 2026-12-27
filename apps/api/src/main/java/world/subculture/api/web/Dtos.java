@@ -37,8 +37,9 @@ public final class Dtos {
 	public record TypeCount(ProductType type, String label, long count) {
 	}
 
+	/** @param imageManual 대표 사진을 관리자가 골랐는지 */
 	public record WorkDetail(Long id, String title, String imageUrl, int productCount, WorkGenre genre,
-			boolean genreGuessed, List<TypeCount> types) {
+			boolean genreGuessed, boolean imageManual, List<TypeCount> types) {
 	}
 
 	public record WorkRef(Long id, String title) {

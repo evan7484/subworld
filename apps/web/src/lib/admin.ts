@@ -55,3 +55,14 @@ export async function editWorkGenre(workId: number, genre: string | null): Promi
   });
   return res.ok;
 }
+
+/** 작품의 대표 사진을 그 작품 상품의 사진으로 정한다. productId가 null이면 다시 자동으로 고른다. */
+export async function editWorkImage(workId: number, productId: number | null): Promise<boolean> {
+  const base = process.env.API_BASE_URL ?? "http://localhost:8080";
+  const res = await fetch(new URL(`/api/admin/works/${workId}/image`, base), {
+    method: "PUT",
+    headers: { "X-Admin-Token": process.env.ADMIN_API_TOKEN ?? "", "Content-Type": "application/json" },
+    body: JSON.stringify({ productId }),
+  });
+  return res.ok;
+}
