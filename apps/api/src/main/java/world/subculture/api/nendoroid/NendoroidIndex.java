@@ -16,9 +16,8 @@ import org.springframework.stereotype.Component;
 /**
  * 넨도로이드 번호 → 공식 상품 번호 색인 ({@code nendoroid-index.csv}).
  *
- * 구 공식 사이트는 상품 페이지만 남고 목록이 사라져서, 옛 번호의 상품 페이지 주소를 알 방법이 이 색인뿐이다.
- * 공개 저장소 silvershort/NewNendoroidDB(원본 KhoraLee/NendoroidDB)의 번호·상품 번호 대응만 옮긴 것이고,
- * 이름·가격·사진은 여기서 가져오지 않고 공식 페이지에서 직접 읽는다.
+ * 굿스마일컴퍼니 공식 사이트 두 곳의 상품 목록에서 {@code scripts/collect_nendoroid_index.py}로 모은다.
+ * 이름·가격·사진은 상품 페이지에서 읽는다.
  */
 @Component
 public class NendoroidIndex {
@@ -34,6 +33,11 @@ public class NendoroidIndex {
 
 	public List<Entry> entries() {
 		return entries;
+	}
+
+	/** 두 사이트가 같은 번호를 "096a"와 "096-a"로 다르게 적는다. 같은 번호인지 볼 때 쓰는 표기. */
+	public static String key(String number) {
+		return number.replaceFirst("-([a-z])$", "$1");
 	}
 
 	private static List<Entry> load() {

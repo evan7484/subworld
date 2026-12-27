@@ -47,7 +47,7 @@ pnpm dev:web
 | `INTERNAL_API_TOKEN` (api, web) | 없음 (계정 백업 꺼짐) | 웹 서버가 사용자 기록 API를 부를 때 쓰는 값. 양쪽이 같아야 한다 |
 | `AUTH_URL`, `AUTH_SECRET` (web) | `http://localhost:3000`, 없음 | 로그인 리디렉션의 기준 주소, 세션 쿠키 서명 키(32자 이상) |
 | `KAKAO_CLIENT_ID`·`KAKAO_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET` (web) | 없음 (로그인 꺼짐) | 소셜 로그인 키 |
-| `ADMIN_API_TOKEN`, `ADMIN_USER_IDS` (web) | 없음 | 한글 이름 관리자 화면용. 토큰은 `CRAWLER_ADMIN_TOKEN`과 같은 값 |
+| `ADMIN_API_TOKEN`, `ADMIN_KAKAO_IDS` (web) | 없음 (관리자 없음) | 관리자 화면용. 토큰은 `CRAWLER_ADMIN_TOKEN`과 같은 값, 뒤는 관리자의 카카오 회원번호 |
 
 비밀값은 `apps/api/.env`와 `apps/web/.env`에 둔다 (둘 다 git에서 제외, 각 폴더의 `.env.example` 참고).
 API는 기동할 때 `apps/api/.env`를 읽는다.
@@ -165,12 +165,13 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 
 - **정보 출처**: 굿스마일컴퍼니 공식 사이트의 상품 페이지(일본어 이름, 작품, 정가, 발매 월, 원형사, 대표 사진).
   사진은 저장하지 않고 공식 주소를 그대로 건다. 상세 화면에는 공식 페이지 링크를 단다.
-- **번호 목록**: 새 번호는 공식 사이트의 넨도로이드 목록에서, 예전 번호는
-  `apps/api/src/main/resources/nendoroid-index.csv`(번호, 공식 상품 ID)에서 얻는다.
-  이 색인은 [silvershort/NewNendoroidDB](https://github.com/silvershort/NewNendoroidDB)의 번호–상품 ID 대응만 추린 것이고,
-  그쪽의 한글 표기는 가져오지 않았다. 저장소에 라이선스가 없으므로 **서비스를 공개하기 전에 작성자에게 허락을 구해야 한다.**
+- **번호 목록**: `apps/api/src/main/resources/nendoroid-index.csv`(번호, 공식 상품 ID, 사이트). 굿스마일컴퍼니 공식 사이트
+  두 곳의 상품 목록에서 `python3 apps/api/scripts/collect_nendoroid_index.py`로 직접 모은다(요청 간격 때문에 15분쯤 걸린다).
+  색인보다 새로운 번호는 매일 수집할 때 새 사이트의 최근 상품 목록에서 찾으므로, 스크립트는 빠진 번호를 채울 때만 다시 돌리면 된다.
+  색인의 상품이 바뀐 번호는 다음 수집 때 공식 페이지를 다시 읽는다. 공식 목록에서 내려간 넨도로이드는 들어 있지 않다.
 - **한글 이름**: 우리가 수집한 쇼핑몰 상품명("넨도로이드 No.407 마토이 류코")에서 번호로 맞춰 자동으로 채운다.
-  못 찾은 것은 관리자 화면 `/admin/nendoroids`에서 직접 적고, 직접 적은 값은 자동 매칭이 덮어쓰지 않는다.
+  파는 곳이 없어 못 찾은 것은 공식 일본어 이름과 작품명을 **번역한 값**(`nendoroid-korean-guess.tsv`)으로 채운다. 틀린 표기가
+  섞여 있어 `/admin/nendoroids`의 "번역 검토"에서 확인·수정한다. 우선순위는 관리자가 적은 값, 쇼핑몰에서 맞춘 값, 번역 순이다.
   같은 번호의 쇼핑몰 상품은 상세 화면의 "국내 판매처"에 가격순으로 나온다.
 - **수집**: 크롤링이 끝날 때마다 새 번호만 이어서 받는다. 처음 한 번은 약 3,000건이라 1시간 반쯤 걸리고, 중간에 꺼도 다음에 이어진다.
 
@@ -188,6 +189,11 @@ curl -X POST -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/
 
 알려진 한계: 공식 새 사이트(2024년 이후 상품)는 발매 월을 정적 HTML에 싣지 않아 비어 있다. 넨도로이드 돌 등 번호 없는 상품은 없다.
 공식 페이지가 사라진 일부 DX판은 받지 못하고 매번 다시 시도한다.
+
+### 관리자 화면
+
+`ADMIN_KAKAO_IDS`에 든 카카오 계정으로 로그인하면(구글 로그인은 관리자가 될 수 없다) 위 메뉴에 "관리자"가 생긴다. `/admin`에 검토할 것의 목록과 남은 수가 있고,
+넨도로이드 상세 화면 아래에서도 이름·작품명·성별을 바로 고칠 수 있다. 관리자가 아니면 이 화면들은 없는 페이지로 보인다.
 
 ### 기록과 백업용 로그인
 

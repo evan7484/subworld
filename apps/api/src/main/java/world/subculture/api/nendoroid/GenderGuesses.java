@@ -30,7 +30,7 @@ public class GenderGuesses {
 	}
 
 	public Nendoroid.Gender of(String number) {
-		return byNumber.get(number);
+		return byNumber.get(NendoroidIndex.key(number));
 	}
 
 	private static Map<String, Nendoroid.Gender> load(String resource) {
@@ -45,7 +45,7 @@ public class GenderGuesses {
 			for (String line = reader.readLine(); line != null; line = reader.readLine()) {
 				String[] cols = line.strip().split(",");
 				if (cols.length == 2 && !cols[0].isBlank()) {
-					guesses.put(cols[0].toLowerCase(Locale.ROOT), Nendoroid.Gender.valueOf(cols[1]));
+					guesses.put(NendoroidIndex.key(cols[0].toLowerCase(Locale.ROOT)), Nendoroid.Gender.valueOf(cols[1]));
 				}
 			}
 		}

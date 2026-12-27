@@ -132,6 +132,8 @@ export function fetchNendoroids(params: {
   q?: string;
   workId?: number;
   missingKo?: boolean;
+  /** 한글이 번역한 값이고 아직 확인하지 않은 것만 (관리자 검토용) */
+  guessedKo?: boolean;
   gender?: NendoroidGender;
   /** 성별을 아직 적지 않은 것만 (관리자 보정용) */
   missingGender?: boolean;
@@ -141,10 +143,11 @@ export function fetchNendoroids(params: {
   page?: number;
   size?: number;
 }) {
-  const { missingKo, missingGender, guessedGender, ...rest } = params;
+  const { missingKo, guessedKo, missingGender, guessedGender, ...rest } = params;
   return getOrThrow<Page<NendoroidItem>>("/api/nendoroids", {
     ...rest,
     missingKo: missingKo ? "true" : undefined,
+    guessedKo: guessedKo ? "true" : undefined,
     missingGender: missingGender ? "true" : undefined,
     guessedGender: guessedGender ? "true" : undefined,
   });

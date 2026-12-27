@@ -23,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import world.subculture.api.catalog.Product;
 import world.subculture.api.catalog.ProductRepository;
+import world.subculture.api.catalog.TextKeys;
 import world.subculture.api.catalog.Work;
 import world.subculture.api.catalog.WorkRepository;
 import world.subculture.api.crawl.CrawlerRegistry;
@@ -67,19 +68,21 @@ public class NendoroidController {
 
 	/**
 	 * @param name 한글 이름이 있으면 한글, 없으면 일본어
+	 * @param koGuessed 한글 이름이나 작품명이 번역한 값이고 관리자가 아직 확인하지 않았는지
 	 * @param gender 캐릭터 성별. 아직 적지 않았으면 null
 	 * @param genderGuessed 성별이 이름으로 추정한 값이고 관리자가 아직 확인하지 않았는지
 	 */
 	public record NendoroidItem(String number, String name, String nameKo, String nameJa, String series,
 			WorkRef work, String imageUrl, Integer priceYen, String releaseMonth, Nendoroid.Gender gender,
-			boolean genderGuessed) {
+			boolean genderGuessed, boolean koGuessed) {
 
 		public static NendoroidItem of(Nendoroid n) {
 			Work work = n.getWork();
 			return new NendoroidItem(n.getNumber(), n.getNameKo() != null ? n.getNameKo() : n.getNameJa(),
 					n.getNameKo(), n.getNameJa(), n.getSeriesKo() != null ? n.getSeriesKo() : n.getSeriesJa(),
 					work != null ? new WorkRef(work.getId(), work.getTitle()) : null, n.getImageUrl(),
-					n.getPriceYen(), n.getReleaseMonth(), n.getGender(), n.isGenderGuessed());
+					n.getPriceYen(), n.getReleaseMonth(), n.getGender(), n.isGenderGuessed(),
+					n.isKoGuessed());
 		}
 	}
 
@@ -113,6 +116,7 @@ public class NendoroidController {
 	@Transactional(readOnly = true)
 	public PageResponse<NendoroidItem> list(@RequestParam(required = false) String q,
 			@RequestParam(required = false) Long workId, @RequestParam(defaultValue = "false") boolean missingKo,
+			@RequestParam(defaultValue = "false") boolean guessedKo,
 			@RequestParam(required = false) Nendoroid.Gender gender,
 			@RequestParam(defaultValue = "false") boolean missingGender,
 			@RequestParam(defaultValue = "false") boolean guessedGender,
@@ -125,7 +129,8 @@ public class NendoroidController {
 		};
 		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
 				order);
-		return PageResponse.of(nendoroids.search(likePattern(q), workId, missingKo, gender, missingGender, guessedGender, pageable), NendoroidItem::of);
+		return PageResponse.of(nendoroids.search(likePattern(q), workId, missingKo, guessedKo, gender,
+				missingGender, guessedGender, pageable), NendoroidItem::of);
 	}
 
 	@GetMapping("/nendoroids/{number}")
@@ -156,7 +161,7 @@ public class NendoroidController {
 		return Map.of("changed", linker.relink());
 	}
 
-	/** 한글 이름·작품을 직접 적는다. 이후 자동 매칭이 덮어쓰지 않는다. */
+	/** 성별을 직접 정한다. 이후 추정값이 덮어쓰지 않는다. */
 	@PutMapping("/admin/nendoroids/{number}/gender")
 	@Transactional
 	public NendoroidItem editGender(@RequestHeader(name = "X-Admin-Token", required = false) String token,
@@ -167,16 +172,19 @@ public class NendoroidController {
 		return NendoroidItem.of(nendoroid);
 	}
 
+	/** 한글 이름·작품을 직접 적는다. 이후 자동 매칭과 번역이 덮어쓰지 않는다. */
 	@PatchMapping("/admin/nendoroids/{number}")
 	@Transactional
 	public NendoroidDetail edit(@RequestHeader(name = "X-Admin-Token", required = false) String token,
 			@PathVariable String number, @RequestBody KoreanEdit edit) {
 		admin.authorize(token);
 		Nendoroid nendoroid = find(number);
-		Work work = edit.workId() == null ? null
-				: works.findById(edit.workId())
-					.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 작품"));
 		String seriesKo = blankToNull(edit.seriesKo());
+		// 작품을 따로 고르지 않았으면 적은 작품명과 같은 우리 작품에 연결한다.
+		Work work = edit.workId() != null
+				? works.findById(edit.workId())
+					.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 작품"))
+				: seriesKo != null ? works.findByNormKey(TextKeys.normalize(seriesKo)).orElse(null) : null;
 		nendoroid.editKorean(blankToNull(edit.nameKo()), seriesKo != null ? seriesKo : work != null ? work.getTitle() : null,
 				work);
 		return toDetail(nendoroid);

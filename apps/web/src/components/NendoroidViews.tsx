@@ -2,7 +2,8 @@
 
 import Form from "next/form";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 import CollectCard from "./CollectCard";
 import { Spinner } from "./ui";
 import styled from "styled-components";
@@ -706,9 +707,18 @@ const Account = styled.div`
   }
 `;
 
-export function AccountMenu({ loggedIn, canLogin }: { loggedIn: boolean; canLogin: boolean }) {
+export function AccountMenu({
+  loggedIn,
+  canLogin,
+  admin = false,
+}: {
+  loggedIn: boolean;
+  canLogin: boolean;
+  admin?: boolean;
+}) {
   return (
     <Account>
+      {admin && <Link href="/admin">관리자</Link>}
       <Link href="/collection">내 컬렉션</Link>
       {loggedIn ? (
         <form action="/auth/logout" method="post">
@@ -720,6 +730,31 @@ export function AccountMenu({ loggedIn, canLogin }: { loggedIn: boolean; canLogi
     </Account>
   );
 }
+
+/** 관리자 첫 화면의 목록. */
+export const AdminMenu = styled.ul`
+  display: grid;
+  max-width: 560px;
+
+  a {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--line);
+    font-weight: 700;
+  }
+
+  a:hover {
+    border-color: var(--ink);
+  }
+
+  span {
+    color: var(--ink-soft);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+`;
 
 const EditRows = styled.ul`
   display: grid;
@@ -792,19 +827,65 @@ const EditRows = styled.ul`
   }
 `;
 
+const SaveAll = styled.form`
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+
+  button {
+    padding: 10px 18px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+`;
+
+function SaveAllButton({ count }: { count: number }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending}>
+      {pending ? "저장 중…" : `이 쪽 ${count}종 모두 확인`}
+    </button>
+  );
+}
+
 /** 관리자용: 한글 이름과 작품명을 한 줄씩 고친다. */
 export function KoreanEditList({
   items,
   back,
   save,
+  saveAll,
 }: {
   items: NendoroidItem[];
-  /** 저장 뒤 돌아올 목록의 쿼리스트링 */
+  /** 저장 뒤 돌아올 목록의 쿼리스트링이나 넨도로이드 화면의 경로 */
   back: string;
   save: (form: FormData) => Promise<void>;
+  /** 넘기면 이 쪽 전체를 한 번에 저장하는 버튼이 붙는다. 칸에 고쳐 적은 값까지 함께 저장한다 */
+  saveAll?: (form: FormData) => Promise<void>;
 }) {
+  const rows = useRef<HTMLUListElement>(null);
+  const submitAll = async () => {
+    const all = new FormData();
+    all.set("back", back);
+    for (const form of rows.current?.querySelectorAll("form") ?? []) {
+      const row = new FormData(form);
+      for (const name of ["number", "nameKo", "seriesKo"]) all.append(name, row.get(name) ?? "");
+    }
+    await saveAll?.(all);
+  };
+
   return (
-    <EditRows>
+    <>
+    <EditRows ref={rows}>
       {items.map((n) => (
         <li key={n.number}>
           <form action={save}>
@@ -814,6 +895,7 @@ export function KoreanEditList({
             <p>
               <strong>{nendoroidNumberLabel(n.number)}</strong> <span lang="ja">{n.nameJa}</span>
               <small lang={n.nameKo ? undefined : "ja"}>{n.series}</small>
+              {n.koGuessed && <small>번역 · 아직 확인 안 함</small>}
             </p>
             <input type="text" name="nameKo" defaultValue={n.nameKo ?? ""} maxLength={200} placeholder="한글 이름" aria-label={`${n.number} 한글 이름`} />
             <input type="text" name="seriesKo" defaultValue={n.nameKo ? (n.series ?? "") : ""} maxLength={200} placeholder="한글 작품명" aria-label={`${n.number} 한글 작품명`} />
@@ -822,6 +904,12 @@ export function KoreanEditList({
         </li>
       ))}
     </EditRows>
+      {saveAll && (
+        <SaveAll action={submitAll}>
+          <SaveAllButton count={items.length} />
+        </SaveAll>
+      )}
+    </>
   );
 }
 

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { NendoroidHeader, OfferList, RecordPanel } from "@/components/NendoroidViews";
+import { editGenderAction, editKoreanAction } from "@/app/admin/nendoroids/actions";
+import { GenderEditList, KoreanEditList, NendoroidHeader, OfferList, RecordPanel } from "@/components/NendoroidViews";
 import UsedMarketLinks from "@/components/UsedMarketLinks";
 import { Main, Notice, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
+import { getAdmin } from "@/lib/admin";
 import { fetchNendoroid } from "@/lib/api";
 import { formatMonth, formatYen, nendoroidNumberLabel } from "@/lib/format";
 import { nendoroidRecordItem } from "@/lib/record-items";
@@ -67,11 +69,34 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
   );
 }
 
+/** 관리자에게만: 이 넨도로이드의 이름·작품명·성별을 바로 고친다. */
+async function AdminEdit({ params }: Pick<PageProps<"/nendoroids/[number]">, "params">) {
+  const number = decodeURIComponent((await params).number).toLowerCase();
+  if (!(await getAdmin()) || !/^[0-9a-z-]{1,10}$/.test(number)) return null;
+  const detail = await fetchNendoroid(number);
+  if (!detail) return null;
+  const n = detail.nendoroid;
+  const back = `/nendoroids/${n.number}`;
+  return (
+    <Section>
+      <SectionHead>
+        <SectionTitle>고치기 (관리자)</SectionTitle>
+        <Link href="/admin">관리자 화면</Link>
+      </SectionHead>
+      <KoreanEditList key={`${n.nameKo}:${n.series}`} items={[n]} back={back} save={editKoreanAction} />
+      <GenderEditList items={[n]} back={back} save={editGenderAction} />
+    </Section>
+  );
+}
+
 export default function NendoroidPage({ params }: PageProps<"/nendoroids/[number]">) {
   return (
     <Main>
       <Suspense fallback={<Skeleton $height={480} style={{ marginTop: 48 }} />}>
         <NendoroidContent params={params} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <AdminEdit params={params} />
       </Suspense>
     </Main>
   );

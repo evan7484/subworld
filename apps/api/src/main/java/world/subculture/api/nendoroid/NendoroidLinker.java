@@ -11,6 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import world.subculture.api.catalog.Product;
 import world.subculture.api.catalog.ProductRepository;
+import world.subculture.api.catalog.TextKeys;
+import world.subculture.api.catalog.Work;
+import world.subculture.api.catalog.WorkRepository;
 
 /**
  * 쇼핑몰 상품과 넨도로이드를 번호로 잇는다. 상품에는 번호를 적어 두고(판매처 목록용), 넨도로이드에는 상품명에서 읽은
@@ -35,7 +38,14 @@ public class NendoroidLinker {
 
 	private final GenderGuesses genderGuesses;
 
-	public NendoroidLinker(ProductRepository products, NendoroidRepository nendoroids, GenderGuesses genderGuesses) {
+	private final KoreanGuesses koreanGuesses;
+
+	private final WorkRepository works;
+
+	public NendoroidLinker(ProductRepository products, NendoroidRepository nendoroids, GenderGuesses genderGuesses,
+			KoreanGuesses koreanGuesses, WorkRepository works) {
+		this.koreanGuesses = koreanGuesses;
+		this.works = works;
 		this.genderGuesses = genderGuesses;
 		this.products = products;
 		this.nendoroids = nendoroids;
@@ -51,14 +61,20 @@ public class NendoroidLinker {
 			parsed.ifPresent(title -> bestByNumber.merge(title.number(), new Candidate(title, product),
 					(a, b) -> BEST.compare(a, b) <= 0 ? a : b));
 		}
+		Map<String, Work> worksByKey = new HashMap<>();
+		works.findAll().forEach(work -> worksByKey.put(work.getNormKey(), work));
 		int changed = 0;
 		List<Nendoroid> all = nendoroids.findAll();
 		for (Nendoroid nendoroid : all) {
 			nendoroid.applyGuessedGender(genderGuesses.of(nendoroid.getNumber()));
 			Candidate best = bestByNumber.get(nendoroid.getNumber());
-			if (best != null && !nendoroid.isKoManual()
-					&& !best.title().nameKo().equals(nendoroid.getNameKo())) {
-				nendoroid.applyMatchedKorean(best.title().nameKo(), best.product().getWork());
+			boolean matched = best != null
+					&& nendoroid.applyMatchedKorean(best.title().nameKo(), best.product().getWork());
+			KoreanGuesses.Guess guess = koreanGuesses.of(nendoroid.getNumber());
+			Work guessedWork = guess.seriesKo() == null ? null
+					: worksByKey.get(TextKeys.normalize(guess.seriesKo()));
+			boolean guessed = nendoroid.applyGuessedKorean(guess.nameKo(), guess.seriesKo(), guessedWork);
+			if (matched || guessed) {
 				changed++;
 			}
 		}

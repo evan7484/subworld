@@ -15,12 +15,10 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long> {
 	@EntityGraph(attributePaths = "work")
 	Optional<Nendoroid> findByNumber(String number);
 
-	@Query("select n.number from Nendoroid n")
-	List<String> findAllNumbers();
-
 	/**
 	 * @param q 소문자 LIKE 패턴. 번호·한글·일본어 이름과 작품명에서 찾는다
 	 * @param missingKo true면 한글 이름이 아직 없는 것만 (관리자 보정용)
+	 * @param guessedKo true면 한글이 번역한 값이고 관리자가 아직 확인하지 않은 것만 (관리자 검토용)
 	 * @param gender 이 성별인 것만. null이면 가리지 않는다
 	 * @param missingGender true면 성별을 아직 적지 않은 것만 (관리자 보정용)
 	 * @param guessedGender true면 성별이 추정값이고 관리자가 아직 확인하지 않은 것만 (관리자 검토용)
@@ -30,6 +28,7 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long> {
 			select n from Nendoroid n
 			where (:workId is null or n.work.id = :workId)
 			  and (:missingKo = false or n.nameKo is null)
+			  and (:guessedKo = false or (n.koManual = false and (n.nameKoGuessed = true or n.seriesKoGuessed = true)))
 			  and (:gender is null or n.gender = :gender)
 			  and (:missingGender = false or n.gender is null)
 			  and (:guessedGender = false or (n.gender is not null and (n.genderManual is null or n.genderManual = false)))
@@ -37,7 +36,7 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long> {
 			       or lower(n.nameJa) like :q or lower(n.seriesJa) like :q)
 			""")
 	Page<Nendoroid> search(@Param("q") String likePattern, @Param("workId") Long workId,
-			@Param("missingKo") boolean missingKo, @Param("gender") Nendoroid.Gender gender,
+			@Param("missingKo") boolean missingKo, @Param("guessedKo") boolean guessedKo, @Param("gender") Nendoroid.Gender gender,
 			@Param("missingGender") boolean missingGender, @Param("guessedGender") boolean guessedGender,
 			Pageable pageable);
 

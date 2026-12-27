@@ -198,6 +198,8 @@ export interface NendoroidItem {
   gender: NendoroidGender | null;
   /** 성별이 이름으로 추정한 값이고 관리자가 아직 확인하지 않았는지 */
   genderGuessed: boolean;
+  /** 한글 이름이나 작품명이 번역한 값이고 관리자가 아직 확인하지 않았는지 */
+  koGuessed: boolean;
 }
 
 export const NENDOROID_GENDERS = ["MALE", "FEMALE", "OTHER"] as const;
