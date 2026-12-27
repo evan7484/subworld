@@ -76,6 +76,25 @@ export const ProductGrid = styled.ul`
   }
 `;
 
+/** 첫 화면의 상품 줄. 휴대폰에서는 길게 쌓지 않고 옆으로 민다. */
+export const ProductShelf = styled(ProductGrid)`
+  @media (max-width: 640px) {
+    grid-auto-columns: 44%;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    margin: -4px calc(-1 * var(--gutter)) 0;
+    padding: 4px var(--gutter);
+    overflow-x: auto;
+    scroll-padding: 0 var(--gutter);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+
+    > li {
+      scroll-snap-align: start;
+    }
+  }
+`;
+
 export const WorkGrid = styled.ul`
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));

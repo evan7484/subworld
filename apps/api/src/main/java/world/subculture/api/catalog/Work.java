@@ -40,6 +40,10 @@ public class Work {
 	@Column(name = "genre_manual")
 	private Boolean genreManual;
 
+	/** 관리자가 대표 사진을 직접 골랐는지. 그러면 자동으로 바꾸지 않는다. 예전 행은 null이다. */
+	@Column(name = "image_manual")
+	private Boolean imageManual;
+
 	protected Work() {
 	}
 
@@ -66,6 +70,27 @@ public class Work {
 
 	public void setImageUrl(String imageUrl) {
 		this.imageUrl = imageUrl;
+	}
+
+	/** 관리자가 고른 사진. 자동으로 고르는 {@link WorkCovers}가 바꾸지 않는다. */
+	public void editImage(String imageUrl) {
+		this.imageUrl = imageUrl;
+		this.imageManual = true;
+	}
+
+	/** 관리자가 고른 것을 거두고 다시 자동에 맡긴다. */
+	public void releaseImage() {
+		this.imageManual = false;
+	}
+
+	public void applyAutoImage(String imageUrl) {
+		if (!isImageManual()) {
+			this.imageUrl = imageUrl;
+		}
+	}
+
+	public boolean isImageManual() {
+		return Boolean.TRUE.equals(imageManual);
 	}
 
 	public int getProductCount() {

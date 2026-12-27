@@ -34,6 +34,9 @@ class CatalogApiTest {
 	CatalogIngestService ingest;
 
 	@Autowired
+	world.subculture.api.catalog.WorkCovers covers;
+
+	@Autowired
 	ProductRepository products;
 
 	@Autowired
@@ -193,6 +196,48 @@ class CatalogApiTest {
 		mvc.perform(get("/api/works").param("genre", "ANIME")).andExpect(jsonPath("$.totalItems").value(1));
 		mvc.perform(get("/api/works").param("genre", "GAME")).andExpect(jsonPath("$.totalItems").value(0));
 		mvc.perform(get("/api/products").param("genre", "bogus")).andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void prefersFigurePhotosForWorkCoversUnlessAdminPicksOne() throws Exception {
+		ingest.ingest("comics-art", new CrawledProduct("c1", "봇치 더 록! 미니피규어 6개입 BOX", ProductType.FIGURE, null, 60000,
+				"http://img/mini.jpg", "https://ca/c1", "봇치 더 록!"));
+		ingest.ingest("comics-art", new CrawledProduct("c2", "고토 히토리 1/7", ProductType.FIGURE, null, 210000,
+				"http://img/scale.jpg", "https://ca/c2", "봇치 더 록!"));
+		ingest.finishCrawl();
+		covers.refresh();
+		long workId = works.findAll().get(0).getId();
+		mvc.perform(get("/api/works/" + workId))
+			.andExpect(jsonPath("$.imageUrl").value("http://img/scale.jpg"))
+			.andExpect(jsonPath("$.imageManual").value(false));
+
+		// 번호가 있는 넨도로이드가 있으면 그중 번호가 빠른 것
+		for (String number : new String[] { "2000", "999" }) {
+			ingest.ingest("comics-art", new CrawledProduct("n" + number, "넨도로이드 " + number + " 봇치 더 록!",
+					ProductType.FIGURE, null, 60000, "http://img/" + number + ".jpg", "https://ca/n" + number, "봇치 더 록!"));
+			var nendoroid = products.findBySourceAndExternalId("comics-art", "n" + number).orElseThrow();
+			nendoroid.setNendoroidNumber(number);
+			products.save(nendoroid);
+		}
+		covers.refresh();
+		mvc.perform(get("/api/works/" + workId)).andExpect(jsonPath("$.imageUrl").value("http://img/999.jpg"));
+
+		String path = "/api/admin/works/" + workId + "/image";
+		long badge = products.findBySourceAndExternalId("animate-kr", "1").orElseThrow().getId();
+		long unrelated = products.findBySourceAndExternalId("doperecord", "10").orElseThrow().getId();
+		mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).content("{\"productId\":" + badge + "}"))
+			.andExpect(status().isUnauthorized());
+		mvc.perform(put(path).header("X-Admin-Token", "test-token").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"productId\":" + unrelated + "}")).andExpect(status().isBadRequest());
+		mvc.perform(put(path).header("X-Admin-Token", "test-token").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"productId\":" + badge + "}")).andExpect(jsonPath("$.imageUrl").value("http://img/1.jpg"));
+		covers.refresh();
+		mvc.perform(get("/api/works/" + workId))
+			.andExpect(jsonPath("$.imageUrl").value("http://img/1.jpg"))
+			.andExpect(jsonPath("$.imageManual").value(true));
+
+		mvc.perform(put(path).header("X-Admin-Token", "test-token").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"productId\":null}")).andExpect(jsonPath("$.imageUrl").value("http://img/999.jpg"));
 	}
 
 	@Test

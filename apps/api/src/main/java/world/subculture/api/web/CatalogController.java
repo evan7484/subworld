@@ -34,6 +34,7 @@ import world.subculture.api.catalog.Product;
 import world.subculture.api.catalog.ProductRepository;
 import world.subculture.api.catalog.ProductType;
 import world.subculture.api.catalog.Work;
+import world.subculture.api.catalog.WorkCovers;
 import world.subculture.api.catalog.WorkRepository;
 import world.subculture.api.crawl.CrawlerRegistry;
 import world.subculture.api.web.Dtos.PriceRecord;
@@ -71,8 +72,11 @@ public class CatalogController {
 
 	private final PricePointRepository pricePoints;
 
+	private final WorkCovers covers;
+
 	public CatalogController(WorkRepository works, ProductRepository products, CrawlerRegistry registry,
-			PricePointRepository pricePoints, ProductItems items, AdminGuard admin) {
+			PricePointRepository pricePoints, ProductItems items, AdminGuard admin, WorkCovers covers) {
+		this.covers = covers;
 		this.admin = admin;
 		this.items = items;
 		this.pricePoints = pricePoints;
@@ -96,7 +100,7 @@ public class CatalogController {
 	public WorkDetail work(@PathVariable Long id) {
 		Work work = works.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 		return new WorkDetail(work.getId(), work.getTitle(), work.getImageUrl(), work.getProductCount(),
-				work.getGenre(), work.isGenreGuessed(), typeCounts(id));
+				work.getGenre(), work.isGenreGuessed(), work.isImageManual(), typeCounts(id));
 	}
 
 	@GetMapping("/types")
@@ -150,6 +154,30 @@ public class CatalogController {
 	}
 
 	public record GenreEdit(WorkGenre genre) {
+	}
+
+	/** 관리자: 작품의 대표 사진을 그 작품 상품의 사진으로 정한다. productId가 null이면 다시 자동으로 고른다. */
+	@PutMapping("/admin/works/{id}/image")
+	@Transactional
+	public WorkSummary editImage(@RequestHeader(name = "X-Admin-Token", required = false) String token,
+			@PathVariable Long id, @RequestBody ImageEdit edit) {
+		admin.authorize(token);
+		Work work = works.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+		if (edit.productId() == null) {
+			work.releaseImage();
+			covers.refresh();
+			return WorkSummary.of(work);
+		}
+		String image = products.findWithWorkById(edit.productId())
+			.filter(p -> p.getWork() != null && p.getWork().getId().equals(id))
+			.map(Product::getImageUrl)
+			.filter(url -> !url.isBlank())
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "productId"));
+		work.editImage(image);
+		return WorkSummary.of(work);
+	}
+
+	public record ImageEdit(Long productId) {
 	}
 
 	@GetMapping("/products/{id}")

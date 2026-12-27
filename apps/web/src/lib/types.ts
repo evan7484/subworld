@@ -116,6 +116,8 @@ export interface TypeCount {
 }
 
 export interface WorkDetail extends WorkSummary {
+  /** 대표 사진을 관리자가 골랐는지 */
+  imageManual: boolean;
   types: TypeCount[];
 }
 
