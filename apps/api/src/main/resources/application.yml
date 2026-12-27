@@ -87,6 +87,23 @@ crawler:
         - path: /msf/msf_pd_list.html?cate_no=3208 # 미소녀 피규어
         - path: /prize/prize_pd_list.html?cate_no=248 # 경품 피규어
         - path: /product/list.html?cate_no=2977 # 액션·로봇 피규어
+        # 굿즈샵과 겹치는 상품이 가챠로 남도록 맨 뒤에 둔다.
+        - path: /cap/cap_index.html?cate_no=3450 # 캡슐토이
+          type: GACHA
+    - id: gacha-shop
+      name: 대철이네 가챠
+      base-url: https://gacha-shop.co.kr
+      default-type: GACHA
+      gacha-packing: 랜덤 1개 # "[선택가능]", "[풀세트]"가 없는 상품은 랜덤이다
+      max-pages-per-category: ${CRAWLER_GACHA_PAGES:150}
+      categories:
+        - path: /product/list.html?cate_no=65 # 애니·만화
+        - path: /product/list.html?cate_no=66 # 게임
+        # 산리오·동물 등 애니와 무관한 상품이 많은 분류는 아는 작품만 받는다. 위 분류보다 뒤에 둔다.
+        - path: /product/list.html?cate_no=63 # 캐릭터
+          require-work: true
+        - path: /product/list.html?cate_no=67 # 영화·드라마·특촬
+          require-work: true
     - id: doperecord
       name: 도프레코드
       base-url: https://www.doperecord.com
@@ -148,3 +165,15 @@ catalog:
       aliases: ["니케 승리의여신", "니케 승리의 여신"]
     - title: "봇치 더 록!"
       aliases: ["봇치더락", "봇치 더 락", "봇치 더 락!"]
+    - title: "카드캡터 사쿠라"
+      aliases: ["카드캡터 체리"]
+    - title: "포켓몬스터"
+      aliases: ["포켓몬"]
+    - title: "다마고치"
+      aliases: ["타마고치"]
+    - title: "짱구는 못말려"
+      aliases: ["크레용 신짱"]
+    - title: "은혼"
+      aliases: ["은혼"]
+    - title: "오자마녀 도레미"
+      aliases: ["꼬마마법사 레미", "꼬마 마법사 레미"]

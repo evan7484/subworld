@@ -4,6 +4,7 @@ package world.subculture.api.catalog;
 public enum ProductType {
 	FIGURE("피규어"),
 	GOODS("굿즈"),
+	GACHA("가챠"),
 	CD("CD"),
 	LP("LP"),
 	BLURAY("블루레이·DVD"),

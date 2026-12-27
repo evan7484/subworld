@@ -6,7 +6,7 @@ import Link from "next/link";
 import styled from "styled-components";
 import { TYPE_LABEL, typeSlug, type ProductType } from "@/lib/types";
 
-const NAV_TYPES: ProductType[] = ["FIGURE", "GOODS", "CD", "LP"];
+const NAV_TYPES: ProductType[] = ["FIGURE", "GOODS", "GACHA", "CD", "LP"];
 
 const Bar = styled.header`
   position: sticky;
@@ -18,15 +18,12 @@ const Bar = styled.header`
 
 const Inner = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 28px;
+  gap: 4px 28px;
   width: min(100%, var(--page-width));
   margin: 0 auto;
-  padding: 10px var(--gutter);
-
-  @media (max-width: 720px) {
-    flex-wrap: wrap;
-  }
+  padding: 10px var(--gutter) 6px;
 `;
 
 const Logo = styled(Link)`
@@ -46,8 +43,13 @@ const Logo = styled(Link)`
   }
 `;
 
+/** 메뉴가 많아 로고·검색 아래 줄을 따로 쓴다. */
 const Nav = styled.nav`
   display: flex;
+  order: 3;
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  overflow-x: auto;
   gap: 4px;
   font-size: 0.9375rem;
   font-weight: 500;
@@ -60,13 +62,6 @@ const Nav = styled.nav`
 
   a:hover {
     background: rgba(255, 255, 255, 0.14);
-  }
-
-  @media (max-width: 720px) {
-    order: 3;
-    width: 100%;
-    margin: 0 -10px;
-    overflow-x: auto;
   }
 `;
 

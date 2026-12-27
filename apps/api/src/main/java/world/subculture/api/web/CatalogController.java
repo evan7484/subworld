@@ -109,7 +109,7 @@ public class CatalogController {
 			@RequestParam(required = false) ProductType type, @RequestParam(required = false) String source,
 			@RequestParam(required = false) String q, @RequestParam(required = false) String releaseMonth,
 			@RequestParam(defaultValue = "false") boolean dropped,
-			@RequestParam(required = false) Boolean nendoroid,
+			@RequestParam(required = false) Boolean nendoroid, @RequestParam(required = false) Boolean gacha,
 			@RequestParam(required = false) WorkGenre genre, @RequestParam(required = false) String maker,
 			@RequestParam(required = false) FigureClass figureClass,
 			@RequestParam(required = false) Integer minPrice, @RequestParam(required = false) Integer maxPrice,
@@ -119,7 +119,7 @@ public class CatalogController {
 		String month = blankToNull(releaseMonth);
 		Instant droppedSince = dropped ? Instant.now().minus(DROP_WINDOW) : null;
 		return PageResponse.of(products.search(workId, type, blankToNull(source), likePattern(q),
-				month != null ? parseMonth(month).toString() : null, droppedSince, nendoroid, genre,
+				month != null ? parseMonth(month).toString() : null, droppedSince, nendoroid, gacha, genre,
 				blankToNull(maker), figureClass, minPrice, maxPrice, pageable), items::of);
 	}
 
@@ -163,11 +163,12 @@ public class CatalogController {
 		return new ProductDetail(items.of(product), prices);
 	}
 
-	/** 발매 월별 상품 수. {@code from}을 생략하면 이번 달부터. */
+	/** 발매 월별 상품 수. {@code from}을 생략하면 이번 달부터. {@code gacha}가 true면 가챠만, false면 가챠를 뺀다. */
 	@GetMapping("/releases")
-	public List<ReleaseMonth> releases(@RequestParam(required = false) String from) {
+	public List<ReleaseMonth> releases(@RequestParam(required = false) String from,
+			@RequestParam(required = false) Boolean gacha) {
 		YearMonth start = blankToNull(from) != null ? parseMonth(from) : YearMonth.now(SEOUL);
-		return products.countByReleaseMonth(start.toString())
+		return products.countByReleaseMonth(start.toString(), gacha)
 			.stream()
 			.map(m -> new ReleaseMonth(m.getMonth(), m.getCount()))
 			.toList();

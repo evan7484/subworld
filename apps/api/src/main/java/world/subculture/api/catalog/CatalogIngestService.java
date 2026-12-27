@@ -55,9 +55,11 @@ public class CatalogIngestService {
 		}
 		Product product = products.findBySourceAndExternalId(source, item.externalId())
 			.orElseGet(() -> new Product(source, item.externalId(), now));
+		YearMonth thisMonth = YearMonth.now(SEOUL);
+		ReleaseInfo release = item.type() == ProductType.GACHA ? ReleaseInfo.parseGacha(item.title(), thisMonth)
+				: ReleaseInfo.parse(item.title(), thisMonth);
 		boolean priceChanged = product.update(truncate(item.title(), 500), item.type(), item.subCategory(),
-				item.price(), item.imageUrl(), item.productUrl(), work,
-				ReleaseInfo.parse(item.title(), YearMonth.now(SEOUL)), now);
+				realPrice(item.price()), item.imageUrl(), item.productUrl(), work, release, now);
 		product.classify(item.maker());
 		product = products.save(product);
 		if (priceChanged) {
@@ -102,6 +104,11 @@ public class CatalogIngestService {
 		applyGenreGuesses();
 		products.flush();
 		works.refreshProductCounts();
+	}
+
+	/** 품절·이벤트 상품에 0원이나 1원을 적어 두는 쇼핑몰이 있다. 파는 값이 아니므로 모르는 가격으로 본다. */
+	private static Integer realPrice(Integer price) {
+		return price != null && price >= 100 ? price : null;
 	}
 
 	private static String truncate(String text, int max) {

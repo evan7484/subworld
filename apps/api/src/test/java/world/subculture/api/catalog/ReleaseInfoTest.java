@@ -38,4 +38,15 @@ class ReleaseInfoTest {
 		assertThat(ReleaseInfo.parse("2027년 1월 탁상 달력", NOW).month()).isNull();
 		assertThat(ReleaseInfo.parse("1998년 7월 발매판 복각 LP", NOW).month()).isNull();
 	}
+
+	@Test
+	void gachaPreordersHaveNoYear() {
+		YearMonth december = YearMonth.of(2026, 12);
+		assertThat(ReleaseInfo.parseGacha("[풀세트/예약/5월발매] 마치보케 일본 가챠", december))
+			.isEqualTo(new ReleaseInfo(YearMonth.of(2027, 5), true));
+		assertThat(ReleaseInfo.parseGacha("[예약/12월4주발매] 메지루시", december).month()).isEqualTo(december);
+		assertThat(ReleaseInfo.parseGacha("[예약/11월발매] 메지루시", december).month()).isEqualTo(YearMonth.of(2026, 11));
+		assertThat(ReleaseInfo.parseGacha("[예약/12월발매] 메지루시", YearMonth.of(2027, 1)).month()).isEqualTo(december);
+		assertThat(ReleaseInfo.parseGacha("[5월발매] 메지루시", december).month()).isNull();
+	}
 }

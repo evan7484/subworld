@@ -2,6 +2,9 @@ package world.subculture.api.catalog;
 
 import java.time.Instant;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -46,7 +49,9 @@ public class Product {
 	@Column(nullable = false, length = 500)
 	private String title;
 
+	/** H2가 고정된 ENUM 컬럼을 만들면 종류를 늘릴 수 없어서 문자열로 둔다. 예전 컬럼은 시작할 때 ddl-auto가 바꾼다. */
 	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, length = 20)
 	private ProductType type;
 

@@ -260,6 +260,32 @@ class CatalogApiTest {
 	}
 
 	@Test
+	void placeholderPriceIsUnknown() throws Exception {
+		ingest.ingest("comics-art", new CrawledProduct("s1", "품절된 캡슐토이", ProductType.GACHA, null, 1, null,
+				"https://c/1", null));
+
+		mvc.perform(get("/api/products").param("type", "GACHA"))
+			.andExpect(jsonPath("$.items[0].price").value(org.hamcrest.Matchers.nullValue()));
+	}
+
+	@Test
+	void gachaHasItsOwnReleaseCalendar() throws Exception {
+		java.time.YearMonth next = java.time.YearMonth.now(java.time.ZoneId.of("Asia/Seoul")).plusMonths(1);
+		ingest.ingest("gacha-shop", new CrawledProduct("g1", "[풀세트/예약/" + next.getMonthValue() + "월발매] 봇치 더 록! 일본 가챠",
+				ProductType.GACHA, "세트", 46000, null, "https://g/1", null));
+
+		mvc.perform(get("/api/releases").param("gacha", "true"))
+			.andExpect(jsonPath("$", hasSize(1)))
+			.andExpect(jsonPath("$[0].month").value(next.toString()));
+		mvc.perform(get("/api/releases").param("gacha", "false")).andExpect(jsonPath("$", hasSize(0)));
+		mvc.perform(get("/api/products").param("releaseMonth", next.toString()).param("gacha", "true"))
+			.andExpect(jsonPath("$.totalItems").value(1))
+			.andExpect(jsonPath("$.items[0].typeLabel").value("가챠"))
+			.andExpect(jsonPath("$.items[0].subCategory").value("세트"));
+		mvc.perform(get("/api/products").param("gacha", "false")).andExpect(jsonPath("$.totalItems").value(4));
+	}
+
+	@Test
 	void adminApiRequiresToken() throws Exception {
 		mvc.perform(post("/api/admin/crawl")).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/admin/crawl/runs").header("X-Admin-Token", "wrong")).andExpect(status().isUnauthorized());

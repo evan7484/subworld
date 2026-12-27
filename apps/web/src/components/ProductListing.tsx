@@ -29,7 +29,7 @@ export default async function ProductListing({
 }: {
   basePath: string;
   query: Record<string, string | undefined>;
-  filter: { workId?: number; type?: ProductType; q?: string; releaseMonth?: string; dropped?: boolean };
+  filter: { workId?: number; type?: ProductType; q?: string; releaseMonth?: string; dropped?: boolean; gacha?: boolean };
   sort: SortValue;
   page: number;
   showWork?: boolean;

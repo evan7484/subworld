@@ -16,6 +16,27 @@ public record ReleaseInfo(YearMonth month, boolean preorder) {
 
 	private static final Pattern CONTEXT = Pattern.compile("예약|발매|입고|출시");
 
+	private static final Pattern MONTH_ONLY = Pattern.compile("(?<!\\d)(\\d{1,2})\\s*월\\s*(?:\\d\\s*주)?\\s*발매");
+
+	/**
+	 * 가챠 전문점은 "[예약/5월발매]"처럼 연도 없이 적는다. 몇 달 안에 나올 상품만 예약을 받으므로 지난달부터 열 달 뒤 사이의
+	 * 해로 본다. 예약 상품이 아니면 언제 적은 월인지 알 수 없어 읽지 않는다.
+	 */
+	public static ReleaseInfo parseGacha(String title, YearMonth now) {
+		ReleaseInfo info = parse(title, now);
+		Matcher m = MONTH_ONLY.matcher(title);
+		if (info.month() != null || !info.preorder() || !m.find()) {
+			return info;
+		}
+		int month = Integer.parseInt(m.group(1));
+		if (month < 1 || month > 12) {
+			return info;
+		}
+		YearMonth earliest = now.minusMonths(1);
+		YearMonth candidate = YearMonth.of(earliest.getYear(), month);
+		return new ReleaseInfo(candidate.isBefore(earliest) ? candidate.plusYears(1) : candidate, true);
+	}
+
 	public static ReleaseInfo parse(String title, YearMonth now) {
 		boolean preorder = title.contains("예약");
 		if (!CONTEXT.matcher(title).find()) {

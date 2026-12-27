@@ -54,8 +54,9 @@ public class Cafe24Crawler implements SiteCrawler {
 			categories.addAll(discoverWorkCategories());
 		}
 		log.info("[{}] 카테고리 {}개 수집", id(), categories.size());
+		Set<String> unconditional = new HashSet<>();
 		for (Category category : categories) {
-			crawlCategory(category, sink);
+			crawlCategory(category, unconditional, sink);
 		}
 	}
 
@@ -82,7 +83,19 @@ public class Cafe24Crawler implements SiteCrawler {
 		return result;
 	}
 
-	private void crawlCategory(Category category, Consumer<CrawledProduct> sink) {
+	private CrawledProduct withPacking(CrawledProduct item) {
+		if (item.type() != ProductType.GACHA || item.subCategory() != null || shop.gachaPacking() == null) {
+			return item;
+		}
+		return new CrawledProduct(item.externalId(), item.title(), item.type(), shop.gachaPacking(), item.price(),
+				item.imageUrl(), item.productUrl(), item.workTitle(), item.maker(), item.requireWork());
+	}
+
+	/**
+	 * @param unconditional 작품 조건 없이 이미 받은 상품. 작품이 있어야만 받는 분류에 또 나오면 건너뛴다. 넘기면 작품이 없다고
+	 * 지워졌다가 다음 수집 때 새 상품으로 생겨 가격 기록이 끊긴다
+	 */
+	private void crawlCategory(Category category, Set<String> unconditional, Consumer<CrawledProduct> sink) {
 		ProductType type = category.type() != null ? category.type() : shop.defaultType();
 		Set<String> seen = new HashSet<>();
 		for (int page = 1; page <= shop.maxPagesPerCategory(); page++) {
@@ -101,7 +114,13 @@ public class Cafe24Crawler implements SiteCrawler {
 			for (CrawledProduct item : items) {
 				if (seen.add(item.externalId())) {
 					anyNew = true;
-					sink.accept(item);
+					if (!category.requireWork()) {
+						unconditional.add(item.externalId());
+					}
+					else if (unconditional.contains(item.externalId())) {
+						continue;
+					}
+					sink.accept(withPacking(item));
 				}
 			}
 			if (!anyNew) {
