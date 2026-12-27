@@ -49,7 +49,7 @@ const Title = styled.h1`
   line-height: 1.35;
 `;
 
-const PriceLine = styled.p`
+export const PriceLine = styled.p`
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -84,7 +84,8 @@ const Facts = styled.p`
   }
 `;
 
-const Buy = styled.a`
+/** 쇼핑몰로 나가는 버튼. */
+export const BuyButton = styled.a`
   display: inline-block;
   margin-top: 20px;
   padding: 12px 20px;
@@ -138,9 +139,9 @@ export default function ProductSummary({ product, children }: { product: Product
           )}
           {facts.join(" · ")}
         </Facts>
-        <Buy href={product.productUrl} target="_blank" rel="noopener noreferrer nofollow">
+        <BuyButton href={product.productUrl} target="_blank" rel="noopener noreferrer nofollow">
           {product.source.name}에서 보기 ↗
-        </Buy>
+        </BuyButton>
         {children}
       </div>
     </Wrap>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import styled from "styled-components";
 import { formatCount } from "@/lib/format";
 import { TYPE_COLOR, type ProductType, type TypeCount } from "@/lib/types";
@@ -9,6 +10,19 @@ const List = styled.ul`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+
+  /* 휴대폰에서는 한 줄로 두고 옆으로 민다 */
+  @media (max-width: 640px) {
+    flex-wrap: nowrap;
+    margin: -4px calc(-1 * var(--gutter));
+    padding: 4px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    li {
+      flex: none;
+    }
+  }
 `;
 
 const Tab = styled(Link)<{ $color: string; $active: boolean }>`
@@ -48,12 +62,23 @@ export default function TypeTabs({
   /** "전체" 탭 주소. 없으면 전체 탭을 그리지 않는다 */
   allHref?: string;
 }) {
+  const list = useRef<HTMLUListElement>(null);
+  // 고른 종류가 화면 밖에 있으면 보이는 데까지 옆으로 민다.
+  useEffect(() => {
+    const el = list.current;
+    const current = el?.querySelector<HTMLElement>("[aria-current]");
+    if (!el || !current) return;
+    const box = el.getBoundingClientRect();
+    const tab = current.getBoundingClientRect();
+    el.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
+  }, [active]);
+
   const visible = types.filter((t) => t.count > 0);
   const total = visible.reduce((sum, t) => sum + t.count, 0);
 
   return (
     <nav aria-label="상품 종류">
-      <List>
+      <List ref={list}>
         {allHref && (
           <li>
             <Tab href={allHref} $color="#171A3A" $active={!active} aria-current={!active ? "page" : undefined}>

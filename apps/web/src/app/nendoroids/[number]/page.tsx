@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { editGenderAction, editKoreanAction } from "@/app/admin/nendoroids/actions";
-import { GenderEditList, KoreanEditList, NendoroidHeader, OfferList, RecordPanel } from "@/components/NendoroidViews";
+import { BestOffer, GenderEditList, KoreanEditList, NendoroidHeader, OfferList, RecordPanel } from "@/components/NendoroidViews";
 import UsedMarketLinks from "@/components/UsedMarketLinks";
 import { Main, Notice, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
 import { getAdmin } from "@/lib/admin";
@@ -44,18 +44,12 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
     <>
       <title>{`넨도로이드 ${label} ${n.name} | 서브월드`}</title>
       <NendoroidHeader numberLabel={label} name={n.name} nameJa={n.nameKo ? n.nameJa : null} imageUrl={n.imageUrl} facts={facts}>
+        <BestOffer offers={detail.offers} />
         <div style={{ marginTop: 24 }}>
           <UsedMarketLinks query={`넨도로이드 ${n.nameKo ?? n.number}`} />
         </div>
       </NendoroidHeader>
-      <Section id="record">
-        <SectionHead>
-          <SectionTitle>내 기록</SectionTitle>
-          <Link href="/collection">내 컬렉션 보기</Link>
-        </SectionHead>
-        <RecordPanel item={nendoroidRecordItem(n)} />
-      </Section>
-      <Section>
+      <Section id="offers">
         <SectionHead>
           <SectionTitle>국내 판매처</SectionTitle>
         </SectionHead>
@@ -64,6 +58,13 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
         ) : (
           <Notice>지금 파는 곳이 없습니다.</Notice>
         )}
+      </Section>
+      <Section id="record">
+        <SectionHead>
+          <SectionTitle>내 기록</SectionTitle>
+          <Link href="/collection">내 컬렉션 보기</Link>
+        </SectionHead>
+        <RecordPanel item={nendoroidRecordItem(n)} />
       </Section>
     </>
   );

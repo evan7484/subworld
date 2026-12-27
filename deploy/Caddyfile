@@ -1,0 +1,11 @@
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		# 검색 엔진에 나오지 않게 한다. 정식으로 공개할 때 이 줄을 지운다.
+		X-Robots-Tag "noindex, nofollow"
+	}
+	reverse_proxy web:3000
+}

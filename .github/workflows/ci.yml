@@ -8,6 +8,15 @@ on:
 jobs:
   api:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: subculture
+          POSTGRES_USER: subculture
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U subculture" --health-interval 5s --health-retries 10
     defaults:
       run:
         working-directory: apps/api
@@ -19,6 +28,12 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew test
+      # 배포 환경은 PostgreSQL이다. H2가 넘어가는 쿼리도 여기서는 실패할 수 있다.
+      - run: ./gradlew test --rerun
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/subculture
+          SPRING_DATASOURCE_USERNAME: subculture
+          SPRING_DATASOURCE_PASSWORD: test
 
   web:
     runs-on: ubuntu-latest

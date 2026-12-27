@@ -11,6 +11,8 @@ export const Main = styled.main`
 
 export const Section = styled.section`
   margin-top: 64px;
+  /* 붙어 있는 헤더에 가리지 않게 */
+  scroll-margin-top: 112px;
 `;
 
 export const SectionHead = styled.div`
@@ -45,6 +47,10 @@ export const MoreLink = styled(Link)`
 
 export const PageHead = styled.header`
   padding: 48px 0 8px;
+
+  @media (max-width: 640px) {
+    padding-top: 28px;
+  }
 `;
 
 export const PageTitle = styled.h1`

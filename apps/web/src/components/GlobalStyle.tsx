@@ -38,6 +38,8 @@ const GlobalStyle = createGlobalStyle`
     overflow-wrap: anywhere;
   }
 
+  body:has(dialog[open]) { overflow: hidden; }
+
   a { color: inherit; text-decoration: none; }
   img { display: block; max-width: 100%; }
   h1, h2, h3, p { margin: 0; }

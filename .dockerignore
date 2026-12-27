@@ -1,0 +1,7 @@
+**/.env*
+**/node_modules
+**/.next
+**/.git
+**/*.tsbuildinfo
+apps/api
+deploy
