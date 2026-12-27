@@ -260,6 +260,15 @@ class CatalogApiTest {
 	}
 
 	@Test
+	void placeholderPriceIsUnknown() throws Exception {
+		ingest.ingest("comics-art", new CrawledProduct("s1", "품절된 캡슐토이", ProductType.GACHA, null, 1, null,
+				"https://c/1", null));
+
+		mvc.perform(get("/api/products").param("type", "GACHA"))
+			.andExpect(jsonPath("$.items[0].price").value(org.hamcrest.Matchers.nullValue()));
+	}
+
+	@Test
 	void gachaHasItsOwnReleaseCalendar() throws Exception {
 		java.time.YearMonth next = java.time.YearMonth.now(java.time.ZoneId.of("Asia/Seoul")).plusMonths(1);
 		ingest.ingest("gacha-shop", new CrawledProduct("g1", "[풀세트/예약/" + next.getMonthValue() + "월발매] 봇치 더 록! 일본 가챠",
