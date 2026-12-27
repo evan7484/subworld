@@ -169,6 +169,10 @@ curl -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" "localhost:8080/api/admin/crawl/ru
 **가샤폰 공식 사이트(gashapon.jp)의 발매표는 수집하지 않는다.** 이용 조건이 자동화된 수단으로 정보를 가져가는 것을 금지한다.
 타카라토미아츠도 정보와 사진의 무단 전재를 금지한다. 발매 일정은 국내 쇼핑몰의 예약 상품에서만 얻는다. (2026-12-27 확인)
 
+## 배포
+
+Docker 구성과 순서는 [deploy/README.md](deploy/README.md)에 있다.
+
 ## 넨도로이드 도감
 
 번호가 붙은 넨도로이드 전체를 모은 도감(`/nendoroids`)과, 보유·찜·예약 기록(`/collection`).

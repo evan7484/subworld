@@ -23,7 +23,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 			  and (:source is null or p.source = :source)
 			  and (:q is null or lower(p.title) like :q)
 			  and (:releaseMonth is null or p.releaseMonth = :releaseMonth)
-			  and (:droppedSince is null or (p.priceChangedAt >= :droppedSince and p.price < p.previousPrice))
+			  and (cast(:droppedSince as Instant) is null or (p.priceChangedAt >= :droppedSince and p.price < p.previousPrice))
 			  and (:nendoroid is null
 			       or (:nendoroid = true and (p.nendoroidNumber is not null or p.title like '%넨도로이드%'))
 			       or (:nendoroid = false and p.nendoroidNumber is null and p.title not like '%넨도로이드%'))
