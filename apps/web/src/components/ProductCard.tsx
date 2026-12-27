@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
 import { dropPercent, formatMonth, formatPrice } from "@/lib/format";
-import { TYPE_COLOR, type ProductItem } from "@/lib/types";
+import type { ProductItem } from "@/lib/types";
 
 const Card = styled.li`
   display: flex;
@@ -12,7 +12,7 @@ const Card = styled.li`
   min-width: 0;
 `;
 
-const BuyLink = styled.a`
+const CardLink = styled(Link)`
   display: block;
 
   &:hover h3 {
@@ -87,27 +87,9 @@ const Flag = styled.span<{ $tone: "drop" | "release" }>`
   line-height: 1.6;
 `;
 
-const TypeLine = styled.p<{ $color: string }>`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 18px;
-  color: ${(p) => p.$color};
-  font-size: 0.8125rem;
-  font-weight: 700;
-
-  &::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 2px;
-    background: currentColor;
-  }
-`;
-
 const Title = styled.h3`
   display: -webkit-box;
-  margin-top: 2px;
+  margin-top: 18px;
   overflow: hidden;
   font-size: 0.9375rem;
   font-weight: 500;
@@ -134,7 +116,7 @@ const Meta = styled.p`
   }
 
   s {
-    margin-right: 6px;
+    display: block;
     font-variant-numeric: tabular-nums;
   }
 `;
@@ -143,15 +125,12 @@ export default function ProductCard({ product, showWork = true }: { product: Pro
   const [imageFailed, setImageFailed] = useState(false);
   const drop = dropPercent(product.price, product.previousPrice);
   const release = product.releaseMonth ? `${formatMonth(product.releaseMonth)} 발매` : product.preorder ? "예약" : null;
-  const typeText = product.subCategory ? `${product.typeLabel} ${product.subCategory}` : product.typeLabel;
 
   return (
     <Card>
-      <BuyLink
-        href={product.productUrl}
-        target="_blank"
-        rel="noopener noreferrer nofollow"
-        aria-label={`${product.title}, ${formatPrice(product.price)}${drop ? `, ${drop}% 내림` : ""}, ${product.source.name}에서 새 창으로 열기`}
+      <CardLink
+        href={`/products/${product.id}`}
+        aria-label={`${product.title}, ${formatPrice(product.price)}${drop ? `, ${drop}% 내림` : ""}, ${product.source.name}`}
       >
         <Photo>
           {product.imageUrl && !imageFailed ? (
@@ -168,20 +147,19 @@ export default function ProductCard({ product, showWork = true }: { product: Pro
           {drop ? <Flag $tone="drop">{drop}% 내림</Flag> : release && <Flag $tone="release">{release}</Flag>}
           <PriceTag>{formatPrice(product.price)}</PriceTag>
         </Photo>
-        <TypeLine $color={TYPE_COLOR[product.type]}>{typeText}</TypeLine>
         <Title>{product.title}</Title>
-      </BuyLink>
+      </CardLink>
       <Meta>
+        {drop && product.previousPrice !== null && <s>{formatPrice(product.previousPrice)}</s>}
         {showWork && product.work && (
           <>
             <Link href={`/works/${product.work.id}`}>{product.work.title}</Link>
-            <br />
+            {" · "}
           </>
         )}
-        {drop && product.previousPrice !== null && <s>{formatPrice(product.previousPrice)}</s>}
-        {product.source.name}에서 판매
-        <br />
-        <Link href={`/products/${product.id}`}>가격 변동·중고 찾기</Link>
+        {/* 가챠는 랜덤인지 골라 사는지에 따라 값의 뜻이 달라서 포장을 함께 적는다 */}
+        {product.type === "GACHA" && product.subCategory && `${product.subCategory} · `}
+        {product.source.name}
       </Meta>
     </Card>
   );

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import CatalogTabs from "@/components/CatalogTabs";
 import CollectCard from "@/components/CollectCard";
 import { NendoroidGrid, NendoroidSearch } from "@/components/NendoroidViews";
 import Pagination from "@/components/Pagination";
-import { Chip, ChipList, Main, Notice, PageHead, PageTitle, Section, Skeleton, SortLink, SortList, Toolbar } from "@/components/ui";
+import { Main, Notice, PageHead, PageTitle, Section, Skeleton, SortLink, SortList, Toolbar } from "@/components/ui";
 import { fetchFigures } from "@/lib/api";
 import { first, formatCount, formatPrice, hrefWith, pageFrom } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
@@ -39,18 +40,7 @@ async function FigureList({ searchParams }: Pick<PageProps<"/figures">, "searchP
 
   return (
     <>
-      <ChipList aria-label="종류" style={{ margin: "0 0 16px" }}>
-        <li>
-          <Chip href="/figures" $active={!doll} aria-current={!doll ? "true" : undefined}>
-            피규어
-          </Chip>
-        </li>
-        <li>
-          <Chip href="/figures?kind=doll" $active={doll} aria-current={doll ? "true" : undefined}>
-            넨도로이드 돌
-          </Chip>
-        </li>
-      </ChipList>
+      <CatalogTabs active={doll ? "doll" : "figure"} />
       <NendoroidSearch
         q={q}
         action="/figures"
