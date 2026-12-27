@@ -3,11 +3,18 @@
 import logo from "@/assets/logo.png";
 import Form from "next/form";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { Suspense, useEffect, useRef } from "react";
 import styled from "styled-components";
-import { TYPE_LABEL, typeSlug, type ProductType } from "@/lib/types";
 
-const NAV_TYPES: ProductType[] = ["FIGURE", "GOODS", "GACHA", "CD", "LP"];
+/** `under`: 이 경로들 아래에 있으면 그 메뉴를 지금 있는 곳으로 표시한다. */
+const MENU = [
+  { label: "작품", href: "/works", under: ["/works"] },
+  { label: "상품", href: "/types/figure", under: ["/types", "/products"] },
+  { label: "도감", href: "/figures", under: ["/figures", "/nendoroids"] },
+  { label: "발매 일정", href: "/releases", under: ["/releases"] },
+  { label: "가격 인하", href: "/deals", under: ["/deals"] },
+];
 
 const Bar = styled.header`
   position: sticky;
@@ -70,13 +77,9 @@ const Logo = styled(Link)`
   }
 `;
 
-/** 메뉴가 많아 로고·검색 아래 줄을 따로 쓴다. */
 const Nav = styled.nav`
   display: flex;
-  order: 3;
-  width: calc(100% + 20px);
-  margin: 0 -10px;
-  overflow-x: auto;
+  flex: none;
   gap: 4px;
   font-size: 0.9375rem;
   font-weight: 500;
@@ -91,6 +94,20 @@ const Nav = styled.nav`
     background: rgba(255, 255, 255, 0.14);
   }
 
+  a[aria-current] {
+    background: #fff;
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  /* 한 줄에 다 들어가지 않으면 로고·검색 아래 줄로 내린다 */
+  @media (max-width: 1080px) {
+    order: 3;
+    width: calc(100% + 20px);
+    margin: 0 -10px;
+    overflow-x: auto;
+  }
+
   @media (max-width: 640px) {
     width: calc(100% + 2 * var(--gutter));
     margin: 0 calc(-1 * var(--gutter));
@@ -98,7 +115,8 @@ const Nav = styled.nav`
     scrollbar-width: none;
 
     a {
-      padding: 10px;
+      margin-bottom: 4px;
+      padding: 7px 10px;
     }
 
     /* 가로로 미는 줄이라 바깥으로 그린 초점 테두리는 잘린다 */
@@ -121,7 +139,9 @@ const NavAccount = styled.div`
 const Search = styled(Form)`
   display: flex;
   flex: 1;
-  max-width: 320px;
+  /* 자리가 모자라면 줄을 바꾸지 말고 검색창을 줄인다 */
+  min-width: 0;
+  max-width: 280px;
   margin-left: auto;
 
   input {
@@ -151,7 +171,6 @@ const Search = styled(Form)`
   }
 
   @media (max-width: 640px) {
-    min-width: 0;
     max-width: none;
     margin-left: 4px;
 
@@ -196,6 +215,21 @@ function useHideOnScroll() {
   return ref;
 }
 
+function MenuLinks({ pathname }: { pathname?: string }) {
+  return MENU.map(({ label, href, under }) => {
+    const here = pathname !== undefined && under.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+    return (
+      <Link key={href} href={href} aria-current={here ? (pathname === href ? "page" : "true") : undefined}>
+        {label}
+      </Link>
+    );
+  });
+}
+
+function CurrentMenuLinks() {
+  return <MenuLinks pathname={usePathname()} />;
+}
+
 export default function SiteHeader({
   account,
   navAccount,
@@ -213,16 +247,10 @@ export default function SiteHeader({
           <span>서브월드</span>
         </Logo>
         <Nav aria-label="주요 메뉴">
-          <Link href="/works">작품별</Link>
-          {NAV_TYPES.map((type) => (
-            <Link key={type} href={`/types/${typeSlug(type)}`}>
-              {TYPE_LABEL[type]}
-            </Link>
-          ))}
-          <Link href="/figures">피규어 도감</Link>
-          <Link href="/nendoroids">넨도 도감</Link>
-          <Link href="/releases">발매 일정</Link>
-          <Link href="/deals">가격 인하</Link>
+          {/* 주소를 미리 알 수 없는 화면에서는 현재 위치 표시만 나중에 채운다 */}
+          <Suspense fallback={<MenuLinks />}>
+            <CurrentMenuLinks />
+          </Suspense>
           <NavAccount>{navAccount}</NavAccount>
         </Nav>
         <Search action="/search" role="search">

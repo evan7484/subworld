@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { Suspense } from "react";
+import CatalogTabs from "@/components/CatalogTabs";
 import CollectCard from "@/components/CollectCard";
 import { NendoroidGrid, NendoroidSearch } from "@/components/NendoroidViews";
 import Pagination from "@/components/Pagination";
-import { Chip, ChipList, Main, Notice, PageHead, PageMeta, PageTitle, Section, Skeleton, SortLink, SortList, Toolbar } from "@/components/ui";
+import { Chip, ChipList, Main, Notice, PageHead, PageTitle, Section, Skeleton, SortLink, SortList, Toolbar } from "@/components/ui";
 import { fetchNendoroids } from "@/lib/api";
 import { first, formatCount, hrefWith, pageFrom } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
@@ -110,13 +110,9 @@ export default function NendoroidsPage({ searchParams }: PageProps<"/nendoroids"
       <title>넨도로이드 도감 | 서브월드</title>
       <PageHead>
         <PageTitle>넨도 도감</PageTitle>
-        <PageMeta>
-          <Link href="/figures?kind=doll" style={{ textDecoration: "underline" }}>
-            넨도로이드 돌
-          </Link>
-        </PageMeta>
       </PageHead>
       <Section style={{ marginTop: 24 }}>
+        <CatalogTabs active="nendoroid" />
         <Suspense fallback={<Skeleton $height={480} />}>
           <NendoroidList searchParams={searchParams} />
         </Suspense>

@@ -18,7 +18,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[id]">, "par
 
   return (
     <>
-      <title>{`${product.title} 가격 변동 | 서브월드`}</title>
+      <title>{`${product.title} | 서브월드`}</title>
       <ProductSummary product={product}>
         <div style={{ marginTop: 24 }}>
           <UsedMarketLinks query={usedQuery(product.title)} />
