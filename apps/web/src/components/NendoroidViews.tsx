@@ -2,7 +2,7 @@
 
 import Form from "next/form";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import CollectCard from "./CollectCard";
 import { BuyButton, PriceLine } from "./ProductSummary";
@@ -729,48 +729,6 @@ export function StatsPanel({
         </MoreSeries>
       )}
     </>
-  );
-}
-
-const Providers = styled.div`
-  display: grid;
-  gap: 12px;
-  max-width: 360px;
-
-  a {
-    display: block;
-    padding: 14px 18px;
-    border: 2px solid var(--ink);
-    border-radius: 10px;
-    background: var(--shelf);
-    font-weight: 700;
-    text-align: center;
-  }
-
-  a:hover {
-    background: var(--ink);
-    color: #fff;
-  }
-`;
-
-export function ProviderButtons({ providers, next }: { providers: { id: string; name: string }[]; next: string }) {
-  const [pending, setPending] = useState<string | null>(null);
-  // 로그인 화면에서 뒤로 돌아오면 멈춰 있던 화면이 그대로 살아나므로 표시를 지운다.
-  useEffect(() => {
-    const reset = () => setPending(null);
-    window.addEventListener("pageshow", reset);
-    return () => window.removeEventListener("pageshow", reset);
-  }, []);
-
-  return (
-    <Providers>
-      {providers.map((p) => (
-        // 라우트 핸들러로 가는 전체 이동이라 Link가 아닌 a를 쓴다.
-        <a key={p.id} href={`/auth/login/${p.id}?next=${encodeURIComponent(next)}`} onClick={() => setPending(p.id)}>
-          {pending === p.id && <Spinner aria-hidden />} {p.name}로 로그인
-        </a>
-      ))}
-    </Providers>
   );
 }
 
