@@ -6,6 +6,7 @@
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import time
@@ -58,7 +59,10 @@ def warn_if_old():
 def start_api():
     print("API를 켜는 중", flush=True)
     subprocess.run(["./gradlew", "-q", "bootJar"], cwd=API_DIR, check=True)
-    jar = max((API_DIR / "build/libs").glob("*-SNAPSHOT.jar"), key=lambda p: p.stat().st_mtime)
+    built = max((API_DIR / "build/libs").glob("*-SNAPSHOT.jar"), key=lambda p: p.stat().st_mtime)
+    # 도는 동안 누가 다시 빌드하면 빌드한 파일이 덮어써져 프로그램이 망가진다. 복사본으로 돌린다.
+    jar = API_DIR / "data/collect.jar"
+    shutil.copyfile(built, jar)
     log = open(API_DIR / "data/collect.log", "w")
     # Ctrl+C를 여기서 받아 차례로 끄도록 따로 띄운다.
     api = subprocess.Popen(["java", "-jar", str(jar)], cwd=API_DIR, stdout=log, stderr=log, start_new_session=True)
