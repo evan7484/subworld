@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import styled from "styled-components";
+import { rememberPage } from "./FeedbackForms";
 
 const Foot = styled.footer`
   border-top: 1px solid var(--line);
@@ -47,6 +48,9 @@ export default function SiteFooter() {
           <strong>개인정보처리방침</strong>
         </Link>
         <Link href="/takedown">저작권과 삭제 요청</Link>
+        <Link href="/feedback" onClick={rememberPage}>
+          버그 제보·건의
+        </Link>
       </nav>
     </Foot>
   );

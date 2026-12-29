@@ -7,7 +7,7 @@ import NavigationProgress from "@/components/NavigationProgress";
 import RecordSync from "@/components/RecordSync";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
-import { getAdmin } from "@/lib/admin";
+import { getAdminViewer } from "@/lib/admin";
 import { enabledProviders, getSession } from "@/lib/auth";
 import StyledComponentsRegistry from "@/lib/registry";
 
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 /** 기록은 로그인 없이도 쓴다. 로그인해 있을 때만 계정 백업(RecordSync)이 돈다. */
 async function Account() {
   const session = await getSession();
-  const admin = await getAdmin();
+  const admin = await getAdminViewer();
   return (
     <>
       <AccountMenu loggedIn={session !== null} canLogin={enabledProviders().length > 0} admin={admin !== null} />
@@ -39,7 +39,7 @@ async function Account() {
 /** 휴대폰에서 메뉴 줄 끝에 붙는 계정 메뉴. 백업(RecordSync)은 Account에서 한 번만 돈다. */
 async function NavAccount() {
   const session = await getSession();
-  const admin = await getAdmin();
+  const admin = await getAdminViewer();
   return <NavAccountMenu loggedIn={session !== null} canLogin={enabledProviders().length > 0} admin={admin !== null} />;
 }
 

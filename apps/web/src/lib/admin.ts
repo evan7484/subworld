@@ -2,14 +2,22 @@ import { getSession, type Session } from "./auth";
 
 /**
  * 관리자 확인. 카카오로 로그인했고 회원번호가 ADMIN_KAKAO_IDS(쉼표로 구분)에 있는 사용자만 관리자다.
- * 비어 있으면 관리자가 없다. 관리자 API 토큰은 서버에만 있고 브라우저로 나가지 않는다.
+ * 비어 있으면 관리자가 없다. 제보를 보고 처리하는 화면은 이것만 확인한다.
  */
-export async function getAdmin(): Promise<Session | null> {
+export async function getAdminViewer(): Promise<Session | null> {
   // 설정보다 쿠키를 먼저 읽는다: 그래야 빌드 때의 환경변수로 결과가 굳지 않는다.
   const session = await getSession();
   const ids = (process.env.ADMIN_KAKAO_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
-  if (!process.env.ADMIN_API_TOKEN) return null;
   return session?.kakaoId && ids.includes(session.kakaoId) ? session : null;
+}
+
+/**
+ * 상품 데이터를 고칠 수 있는 관리자. 관리자 API 토큰이 있는 서버(로컬)에서만 있다.
+ * 공개 서버에서 고치면 다음 반영 때 덮어써지므로 거기에는 토큰을 두지 않는다. 토큰은 브라우저로 나가지 않는다.
+ */
+export async function getAdmin(): Promise<Session | null> {
+  const admin = await getAdminViewer();
+  return process.env.ADMIN_API_TOKEN ? admin : null;
 }
 
 export async function editNendoroidKorean(number: string, edit: { nameKo: string; seriesKo: string }): Promise<boolean> {

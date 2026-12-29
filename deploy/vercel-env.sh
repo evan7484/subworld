@@ -21,8 +21,8 @@ put API_BASE_URL "$api"
 put AUTH_URL "$site"
 put INTERNAL_API_TOKEN "$(value INTERNAL_API_TOKEN "$token_env")"
 put AUTH_SECRET "$(openssl rand -hex 32)"
-# ADMIN_*은 넣지 않는다. 고치는 일은 로컬 관리자 페이지에서 하고 공개 서버에는 결과만 보낸다.
-for k in KAKAO_CLIENT_ID KAKAO_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET YES24_API_KEY; do
+# ADMIN_API_TOKEN은 넣지 않는다. 상품을 고치는 일은 로컬 관리자 페이지에서 하고, 공개 사이트의 관리자는 제보만 처리한다.
+for k in ADMIN_KAKAO_IDS KAKAO_CLIENT_ID KAKAO_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET YES24_API_KEY; do
   put "$k" "$(value "$k" "$login_env")"
 done
 echo "다시 배포해야 적용됩니다: vercel redeploy ${site#https://}"

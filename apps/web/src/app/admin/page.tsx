@@ -3,15 +3,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminMenu } from "@/components/NendoroidViews";
 import { Main, PageHead, PageTitle, Section, Skeleton } from "@/components/ui";
-import { getAdmin } from "@/lib/admin";
+import { getAdmin, getAdminViewer } from "@/lib/admin";
 import { fetchNendoroids, fetchWorks } from "@/lib/api";
+import { SITE_URL } from "@/lib/contact";
+import { fetchFeedback } from "@/lib/feedback";
 import { formatCount } from "@/lib/format";
 
-async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
-  await searchParams;
-  // 관리자가 아니면 화면이 있다는 것도 알리지 않는다.
-  if (!(await getAdmin())) notFound();
-
+/** 상품 데이터를 고치는 메뉴. 고칠 수 있는 서버(로컬)에서만 나온다. */
+async function EditMenu() {
   const [names, noName, genders, genres, noGenre] = await Promise.all([
     fetchNendoroids({ guessedKo: true, size: 1 }),
     fetchNendoroids({ missingKo: true, size: 1 }),
@@ -26,9 +25,8 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
     { href: "/admin/works", label: "작품 추정 장르 검토", count: genres.totalItems },
     { href: "/admin/works?fill=missing", label: "작품 장르 없음", count: noGenre.totalItems },
   ];
-
   return (
-    <AdminMenu>
+    <>
       {menu.map((m) => (
         <li key={m.href}>
           <Link href={m.href}>
@@ -40,6 +38,32 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
       <li>
         <Link href="/figures">피규어 묶음 (피규어 화면 아래에서 고치기)</Link>
       </li>
+    </>
+  );
+}
+
+async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
+  await searchParams;
+  // 관리자가 아니면 화면이 있다는 것도 알리지 않는다.
+  if (!(await getAdminViewer())) notFound();
+
+  const canEdit = (await getAdmin()) !== null;
+  return (
+    <AdminMenu>
+      {canEdit ? (
+        // 제보는 공개 서버에 쌓인다. 로컬에서는 공개 사이트의 화면으로 보낸다.
+        <li>
+          <a href={`${SITE_URL}/admin/feedback`}>제보와 신고 (공개 사이트에서 보기)</a>
+        </li>
+      ) : (
+        <li>
+          <Link href="/admin/feedback">
+            제보와 신고
+            <span>{formatCount((await fetchFeedback(false)).totalItems)}</span>
+          </Link>
+        </li>
+      )}
+      {canEdit && <EditMenu />}
     </AdminMenu>
   );
 }
