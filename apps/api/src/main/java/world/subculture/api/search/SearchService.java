@@ -2,6 +2,8 @@ package world.subculture.api.search;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -83,6 +85,41 @@ public class SearchService {
 		}
 		List<Work> found = relatedWorks(query);
 		return new Related(corrected, found, found.isEmpty() ? List.of() : terms(query, found.getFirst()));
+	}
+
+	/**
+	 * 입력하는 동안 추천할 이름.
+	 *
+	 * @param workId 작품이면 그 작품, 캐릭터면 나온 작품
+	 * @param work 캐릭터가 나온 작품명. 작품이면 null
+	 * @param nicknames 줄임말의 키 ("블아")
+	 */
+	public record Name(String label, Long workId, String work, int products, List<String> nicknames) {
+	}
+
+	/** 상품이 있는 작품과 거기 나오는 캐릭터 전부. 상품이 많은 작품이 앞에 온다. */
+	@Transactional(readOnly = true)
+	public List<Name> names() {
+		Map<Long, List<String>> nicknames = new HashMap<>();
+		parser.index()
+			.nicknames()
+			.forEach((nickname, ids) -> ids
+				.forEach(id -> nicknames.computeIfAbsent(id, k -> new ArrayList<>()).add(nickname)));
+		Map<Long, List<String>> characters = new HashMap<>();
+		nendoroids.findCharacterRows()
+			.forEach(row -> characters.computeIfAbsent(row.getWorkId(), k -> new ArrayList<>()).add(row.getName()));
+		List<Name> names = new ArrayList<>();
+		works.findAll()
+			.stream()
+			.filter(w -> w.getProductCount() > 0)
+			.sorted(Comparator.comparingInt(Work::getProductCount).reversed())
+			.forEach(w -> {
+				names.add(new Name(w.getTitle(), w.getId(), null, w.getProductCount(),
+						nicknames.getOrDefault(w.getId(), List.of())));
+				CharacterNames.popular(characters.getOrDefault(w.getId(), List.of()), w.getTitle())
+					.forEach(name -> names.add(new Name(name, w.getId(), w.getTitle(), w.getProductCount(), List.of())));
+			});
+		return names;
 	}
 
 	private static ProductFilter only(SearchQuery query) {

@@ -93,6 +93,18 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long>, Jpa
 	@Query("select n.nameKo from Nendoroid n where n.nameKo is not null order by n.numberValue")
 	List<String> findKoreanNames();
 
+	interface CharacterRow {
+
+		String getName();
+
+		Long getWorkId();
+
+	}
+
+	/** 작품에 이어진 넨도로이드의 한글 이름 전부. */
+	@Query("select n.nameKo as name, n.work.id as workId from Nendoroid n where n.nameKo is not null and n.work is not null order by n.numberValue desc")
+	List<CharacterRow> findCharacterRows();
+
 	@Query("select n.nameKo from Nendoroid n where n.nameKo is not null and n.work.id = :workId order by n.numberValue desc")
 	List<String> findKoreanNamesByWork(@Param("workId") Long workId);
 
