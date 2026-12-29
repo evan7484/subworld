@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { editWorkImageAction } from "@/app/products/actions";
+import { ReportProduct } from "@/components/FeedbackForms";
 import PriceHistory from "@/components/PriceHistory";
 import ProductSummary from "@/components/ProductSummary";
 import UsedMarketLinks from "@/components/UsedMarketLinks";
@@ -28,6 +29,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[id]">, "par
         <div style={{ marginTop: 24 }}>
           <UsedMarketLinks query={usedQuery(product.title)} />
         </div>
+        <ReportProduct productId={product.id} />
       </ProductSummary>
       <Section style={{ maxWidth: 720 }}>
         <SectionHead>

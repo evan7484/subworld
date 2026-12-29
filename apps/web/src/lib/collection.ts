@@ -6,7 +6,7 @@ import type { FigureBackupRecord, NendoroidRecord, Page, RecordStatus } from "./
  */
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
 
-async function call(path: string, init: RequestInit = {}): Promise<Response> {
+export async function callInternal(path: string, init: RequestInit = {}): Promise<Response> {
   const token = process.env.INTERNAL_API_TOKEN;
   if (!token) throw new Error("INTERNAL_API_TOKEN이 설정되지 않았습니다");
   return fetch(new URL(`/api/internal${path}`, API_BASE_URL), {
@@ -21,20 +21,20 @@ async function json<T>(res: Response, what: string): Promise<T> {
 }
 
 export async function upsertUser(provider: string, providerId: string, nickname: string | null) {
-  const res = await call("/users", { method: "POST", body: JSON.stringify({ provider, providerId, nickname }) });
+  const res = await callInternal("/users", { method: "POST", body: JSON.stringify({ provider, providerId, nickname }) });
   return json<{ id: number; nickname: string | null }>(res, "사용자 등록");
 }
 
 /** 회원 탈퇴: 계정과 기록을 모두 지운다. */
 export async function deleteUser(userId: number): Promise<void> {
-  const res = await call(`/users/${userId}`, { method: "DELETE" });
+  const res = await callInternal(`/users/${userId}`, { method: "DELETE" });
   if (!res.ok) throw new Error(`탈퇴 실패 ${res.status}`);
 }
 
 export async function fetchRecords(userId: number, params: { status?: RecordStatus; page?: number; size?: number }) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) if (value !== undefined) query.set(key, String(value));
-  return json<Page<NendoroidRecord>>(await call(`/users/${userId}/records?${query}`), "기록 목록");
+  return json<Page<NendoroidRecord>>(await callInternal(`/users/${userId}/records?${query}`), "기록 목록");
 }
 
 export interface RecordEdit {
@@ -46,7 +46,7 @@ export interface RecordEdit {
 }
 
 export async function saveRecord(userId: number, number: string, edit: RecordEdit): Promise<boolean> {
-  const res = await call(`/users/${userId}/records/${encodeURIComponent(number)}`, {
+  const res = await callInternal(`/users/${userId}/records/${encodeURIComponent(number)}`, {
     method: "PUT",
     body: JSON.stringify(edit),
   });
@@ -54,13 +54,13 @@ export async function saveRecord(userId: number, number: string, edit: RecordEdi
 }
 
 export async function deleteRecord(userId: number, number: string): Promise<void> {
-  await call(`/users/${userId}/records/${encodeURIComponent(number)}`, { method: "DELETE" });
+  await callInternal(`/users/${userId}/records/${encodeURIComponent(number)}`, { method: "DELETE" });
 }
 
 export async function fetchFigureRecords(userId: number, params: { page?: number; size?: number }) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) if (value !== undefined) query.set(key, String(value));
-  return json<Page<FigureBackupRecord>>(await call(`/users/${userId}/figure-records?${query}`), "피규어 기록 목록");
+  return json<Page<FigureBackupRecord>>(await callInternal(`/users/${userId}/figure-records?${query}`), "피규어 기록 목록");
 }
 
 /** title·imageUrl·series는 피규어가 도감에 없을 때만 쓰인다. */
@@ -69,10 +69,10 @@ export async function saveFigureRecord(
   figureId: string,
   edit: RecordEdit & { title: string | null; imageUrl: string | null; series: string | null },
 ): Promise<boolean> {
-  const res = await call(`/users/${userId}/figure-records/${figureId}`, { method: "PUT", body: JSON.stringify(edit) });
+  const res = await callInternal(`/users/${userId}/figure-records/${figureId}`, { method: "PUT", body: JSON.stringify(edit) });
   return res.ok;
 }
 
 export async function deleteFigureRecord(userId: number, figureId: string): Promise<void> {
-  await call(`/users/${userId}/figure-records/${figureId}`, { method: "DELETE" });
+  await callInternal(`/users/${userId}/figure-records/${figureId}`, { method: "DELETE" });
 }
