@@ -46,6 +46,10 @@ const GlobalStyle = createGlobalStyle`
   ul, ol { margin: 0; padding: 0; list-style: none; }
   button, input { font: inherit; color: inherit; }
 
+  /* 필터·정렬·쪽 이동으로 목록이 바뀌는 동안. NavigationProgress가 켜고 끈다. */
+  [data-results] { transition: opacity 0.15s; }
+  html[data-refreshing] [data-results] { opacity: 0.4; transition-delay: 0.3s; }
+
   :focus-visible {
     outline: 3px solid var(--sign);
     outline-offset: 2px;

@@ -81,7 +81,7 @@ async function FigureList({ searchParams }: Pick<PageProps<"/figures">, "searchP
               ))}
             </SortList>
           </Toolbar>
-          <NendoroidGrid>
+          <NendoroidGrid data-results>
             {result.items.map((figure) => (
               <CollectCard
                 key={figure.id}
