@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { reportError } from "@/lib/report-error";
 import { Main, Notice, PageHead, PageTitle } from "@/components/ui";
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
-  useEffect(() => {
-    console.error(error);
-  }, [error]);
+  useEffect(() => reportError(error), [error]);
 
   return (
     <Main>

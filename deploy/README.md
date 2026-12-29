@@ -28,6 +28,8 @@
 
 찜 알림(웹 푸시)은 Vercel에 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`(`npx web-push generate-vapid-keys`), `CRON_SECRET`(`openssl rand -hex 32`)이 있어야 켜진다. 매일 낮 12시대에 Vercel Cron이 `/push/run`을 불러 새 소식을 보낸다. VAPID 키를 바꾸면 이미 켠 알림이 모두 끊긴다.
 
+방문 통계(GA4)는 Vercel의 `NEXT_PUBLIC_GA_ID`, 오류 수집(Sentry)은 Vercel의 `NEXT_PUBLIC_SENTRY_DSN`과 `cloudrun/.env`의 `SENTRY_DSN`을 넣으면 켜진다. 셋 다 공개돼도 되는 값이다. `NEXT_PUBLIC_`은 빌드할 때 들어가므로 넣은 뒤 다시 배포하고, API는 `deploy.sh`를 돌린다. GA 관리 화면의 "향상된 측정 → 페이지 조회 → 브라우저 기록 이벤트"는 꺼야 화면 이동을 두 번 세지 않는다.
+
 ## 평소
 
 ```bash

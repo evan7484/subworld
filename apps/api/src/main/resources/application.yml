@@ -26,6 +26,15 @@ management:
       exposure:
         include: health
 
+# 오류를 모을 곳. SENTRY_DSN이 없으면 아무것도 보내지 않는다. 쿠키, IP, 요청 본문은 보내지 않는다.
+sentry:
+  dsn: ${SENTRY_DSN:}
+  send-default-pii: false
+  max-request-body-size: none
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: warn
+
 crawler:
   user-agent: "SubworldBot/0.1"
   delay-ms: 1500

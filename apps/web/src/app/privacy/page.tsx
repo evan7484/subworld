@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AnalyticsToggle } from "@/components/Analytics";
 import Prose from "@/components/Prose";
 import { Main, PageHead, PageMeta, PageTitle } from "@/components/ui";
 import { CONTACT } from "@/lib/contact";
@@ -99,6 +100,18 @@ export default function PrivacyPage() {
             서버에는 따로 저장하지 않습니다.
           </li>
         </ul>
+
+        <h2>방문 통계와 오류 기록</h2>
+        <p>
+          어떤 화면을 많이 쓰는지 알기 위해 구글 애널리틱스(Google LLC, 미국)를 쓸 수 있습니다. 본 화면의 주소, 들어온 경로,
+          기기와 브라우저 종류, 대략의 지역이 쿠키의 임의 번호와 함께 전달되고 14개월까지 보관됩니다. 검색어와 진열장 이름은
+          보내지 않고, 광고에는 쓰지 않습니다.
+        </p>
+        <p>
+          오류를 고치기 위해 Sentry(Functional Software, Inc., 미국)에 오류 내용, 화면 주소, 브라우저 종류를 보낼 수 있습니다.
+          쿠키, 검색어, 계정 정보는 보내지 않으며 90일 안에 지워집니다.
+        </p>
+        <AnalyticsToggle />
 
         <h2>안전 조치</h2>
         <p>통신을 암호화하고, 로그인한 본인만 자기 기록을 볼 수 있게 합니다. 데이터베이스는 운영자만 접근합니다.</p>

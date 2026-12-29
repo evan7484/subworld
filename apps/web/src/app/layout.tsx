@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Black_Han_Sans, IBM_Plex_Sans_KR } from "next/font/google";
 import { Suspense } from "react";
+import Analytics from "@/components/Analytics";
 import GlobalStyle from "@/components/GlobalStyle";
 import { AccountMenu, NavAccountMenu } from "@/components/NendoroidViews";
 import NavigationProgress from "@/components/NavigationProgress";
@@ -25,6 +26,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "서브월드: 피규어·애니 굿즈 가격 비교와 도감", template: "%s | 서브월드" },
   description: "애니 굿즈, 피규어, CD, LP를 작품별·종류별로 모아 보고 판매하는 쇼핑몰로 바로 이동하세요.",
+  // 네이버 서치어드바이저의 소유 확인. 구글은 public/의 파일로 한다.
+  verification: { other: { "naver-site-verification": "14c5bbbf92a6b0cf919b5e9d651f51ccd3efb7f6" } },
   openGraph: { siteName: "서브월드", locale: "ko_KR", type: "website" },
 };
 
@@ -55,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <GlobalStyle />
           <Suspense fallback={null}>
             <NavigationProgress />
+            <Analytics />
           </Suspense>
           <SiteHeader
             account={
