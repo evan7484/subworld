@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoginCard, LoginMain, ProviderButtons, ProviderPlaceholder } from "@/components/LoginCard";
 import { enabledProviders, safeNext } from "@/lib/auth";
 import { first } from "@/lib/format";
+
+export const metadata: Metadata = {
+  title: "로그인",
+  robots: { index: false },
+};
 
 const ERRORS: Record<string, string> = {
   cancelled: "로그인을 취소했습니다.",
@@ -25,7 +31,6 @@ async function Providers({ searchParams }: Pick<PageProps<"/login">, "searchPara
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <LoginMain>
-      <title>로그인 | 서브월드</title>
       <LoginCard>
         <Suspense fallback={<ProviderPlaceholder />}>
           <Providers searchParams={searchParams} />

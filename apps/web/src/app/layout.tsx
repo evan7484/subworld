@@ -10,6 +10,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { getAdminViewer } from "@/lib/admin";
 import { enabledProviders, getSession } from "@/lib/auth";
+import { SITE_URL } from "@/lib/contact";
 import StyledComponentsRegistry from "@/lib/registry";
 
 const hanSans = Black_Han_Sans({ weight: "400", subsets: ["latin"], variable: "--font-hansans", display: "swap" });
@@ -21,8 +22,10 @@ const plex = IBM_Plex_Sans_KR({
 });
 
 export const metadata: Metadata = {
-  title: { default: "서브월드", template: "%s | 서브월드" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: "서브월드: 피규어·애니 굿즈 가격 비교와 도감", template: "%s | 서브월드" },
   description: "애니 굿즈, 피규어, CD, LP를 작품별·종류별로 모아 보고 판매하는 쇼핑몰로 바로 이동하세요.",
+  openGraph: { siteName: "서브월드", locale: "ko_KR", type: "website" },
 };
 
 /** 기록은 로그인 없이도 쓴다. 로그인해 있을 때만 계정 백업(RecordSync)이 돈다. */

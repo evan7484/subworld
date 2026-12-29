@@ -9,10 +9,6 @@ const nextConfig: NextConfig = {
   }),
   cacheComponents: true,
   partialPrefetching: true,
-  // 검색 엔진에 나오지 않게 한다. 정식으로 공개할 때 지운다.
-  headers: async () => [
-    { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-  ],
   compiler: {
     styledComponents: true,
   },

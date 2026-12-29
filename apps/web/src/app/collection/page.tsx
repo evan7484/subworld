@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -7,6 +8,11 @@ import PushToggle from "@/components/PushToggle";
 import { Main, PageHead, PageTitle, Section, Skeleton } from "@/components/ui";
 import { fetchNendoroidSeries, fetchNendoroids } from "@/lib/api";
 import { enabledProviders, getSession } from "@/lib/auth";
+
+export const metadata: Metadata = {
+  title: "내 컬렉션",
+  robots: { index: false },
+};
 
 /** 수집률의 분모(전체 수, 작품별 수)만 서버에서 받는다. 기록 자체는 브라우저에 있다. */
 async function Collection() {
@@ -48,7 +54,6 @@ async function Backup() {
 export default function CollectionPage() {
   return (
     <Main>
-      <title>내 컬렉션 | 서브월드</title>
       <PageHead>
         <PageTitle>내 컬렉션</PageTitle>
       </PageHead>

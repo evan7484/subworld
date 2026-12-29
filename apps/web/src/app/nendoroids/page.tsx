@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import CatalogTabs from "@/components/CatalogTabs";
 import CollectCard from "@/components/CollectCard";
@@ -9,6 +10,11 @@ import { first, formatCount, hrefWith, pageFrom } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
 import { nendoroidRecordItem } from "@/lib/record-items";
 import { GENDER_LABEL, genderFrom, NENDOROID_GENDERS } from "@/lib/types";
+
+export const metadata: Metadata = {
+  title: "넨도로이드 도감",
+  description: "넨도로이드를 번호와 작품으로 찾고, 국내 판매처의 가격을 비교하고, 내 컬렉션을 기록하세요.",
+};
 
 const SORTS = [
   { value: "number_desc", label: "새 번호순" },
@@ -107,7 +113,6 @@ async function NendoroidList({ searchParams }: Pick<PageProps<"/nendoroids">, "s
 export default function NendoroidsPage({ searchParams }: PageProps<"/nendoroids">) {
   return (
     <Main>
-      <title>넨도로이드 도감 | 서브월드</title>
       <PageHead>
         <PageTitle>넨도 도감</PageTitle>
       </PageHead>

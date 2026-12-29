@@ -1,11 +1,15 @@
+import type { Metadata } from "next";
 import Prose from "@/components/Prose";
 import { Main, PageHead, PageTitle } from "@/components/ui";
 import { CONTACT } from "@/lib/contact";
 
+export const metadata: Metadata = {
+  title: "저작권과 삭제 요청",
+};
+
 export default function TakedownPage() {
   return (
     <Main>
-      <title>저작권과 삭제 요청 | 서브월드</title>
       <PageHead>
         <PageTitle>저작권과 삭제 요청</PageTitle>
       </PageHead>

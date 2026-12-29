@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import MonthTabs from "@/components/MonthTabs";
@@ -8,6 +9,11 @@ import { fetchReleaseMonths } from "@/lib/api";
 import { first, formatMonth, pageFrom, seoulMonth } from "@/lib/format";
 import { sortFrom } from "@/lib/types";
 import { fetchYes24Releases, type Yes24Item } from "@/lib/yes24";
+
+export const metadata: Metadata = {
+  title: "발매 일정",
+  description: "피규어, 애니 굿즈, 가챠, 만화 신간의 발매 일정을 달별로 보고 예약하세요.",
+};
 
 const MAX_MONTHS = 12;
 
@@ -76,7 +82,6 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<"/releases">, "s
 
   return (
     <>
-      <title>{`${formatMonth(month)} 발매 일정 | 서브월드`}</title>
       {kinds}
       <div style={{ marginTop: 20 }}>
         <MonthTabs months={months} active={month} kind={kind} />

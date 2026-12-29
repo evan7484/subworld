@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -8,6 +9,11 @@ import { fetchNendoroids, fetchWorks } from "@/lib/api";
 import { SITE_URL } from "@/lib/contact";
 import { fetchFeedback } from "@/lib/feedback";
 import { formatCount } from "@/lib/format";
+
+export const metadata: Metadata = {
+  title: "관리자",
+  robots: { index: false },
+};
 
 /** 상품 데이터를 고치는 메뉴. 고칠 수 있는 서버(로컬)에서만 나온다. */
 async function EditMenu() {
@@ -71,8 +77,6 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
   return (
     <Main>
-      <title>관리자 | 서브월드</title>
-      <meta name="robots" content="noindex" />
       <PageHead>
         <PageTitle>관리자</PageTitle>
       </PageHead>

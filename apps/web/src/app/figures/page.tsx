@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import CatalogTabs from "@/components/CatalogTabs";
@@ -10,6 +11,11 @@ import { first, formatCount, formatPrice, hrefWith, pageFrom } from "@/lib/forma
 import { pageHrefs } from "@/lib/paging";
 import { figureRecordItem } from "@/lib/record-items";
 import { SORTS, sortFrom, type FigureItem } from "@/lib/types";
+
+export const metadata: Metadata = {
+  title: "피규어 도감",
+  description: "같은 피규어를 파는 쇼핑몰의 가격을 한눈에 비교하고, 가진 것과 찜한 것을 기록하세요.",
+};
 
 /** 카드의 작은 글씨: 작품 · 최저가 · 파는 곳 수 */
 function note(figure: FigureItem): string {
@@ -111,7 +117,6 @@ async function FigureList({ searchParams }: Pick<PageProps<"/figures">, "searchP
 export default function FiguresPage({ searchParams }: PageProps<"/figures">) {
   return (
     <Main>
-      <title>피규어 도감 | 서브월드</title>
       <PageHead>
         <PageTitle>피규어 도감</PageTitle>
       </PageHead>

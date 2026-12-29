@@ -6,4 +6,4 @@ const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
 
 export const CONTACT = email
   ? { href: `mailto:${email}`, label: email, open: false }
-  : { href: "https://github.com/evan7484/subworld/issues/new", label: "GitHub 이슈", open: true };
+  : { href: "https://github.com/evan7484/subworld/issues/new/choose", label: "GitHub 이슈", open: true };

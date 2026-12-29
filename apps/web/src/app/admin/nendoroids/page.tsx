@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { GenderEditList, KoreanEditList, NendoroidSearch } from "@/components/NendoroidViews";
@@ -8,6 +9,11 @@ import { fetchNendoroids } from "@/lib/api";
 import { first, formatCount, hrefWith, nendoroidNumberLabel, pageFrom } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
 import { editGenderAction, editKoreanAction, editKoreanPageAction } from "./actions";
+
+export const metadata: Metadata = {
+  title: "넨도로이드 정보 보정",
+  robots: { index: false },
+};
 
 /** 첫 번째가 기본 화면이다. filter는 검색어가 없을 때만 건다. */
 const TABS = [
@@ -89,8 +95,6 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin/nendoroids"
 export default function AdminNendoroidsPage({ searchParams }: PageProps<"/admin/nendoroids">) {
   return (
     <Main>
-      <title>넨도로이드 정보 보정 | 서브월드</title>
-      <meta name="robots" content="noindex" />
       <PageHead>
         <PageTitle>넨도로이드 정보 보정</PageTitle>
       </PageHead>

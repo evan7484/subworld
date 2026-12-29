@@ -85,6 +85,10 @@ public interface FigureRepository extends JpaRepository<Figure, Long>, JpaSpecif
 	@EntityGraph(attributePaths = "work")
 	List<Figure> findByIdIn(Collection<Long> ids);
 
+	/** 여러 쇼핑몰에서 파는 것: 가격을 견줄 거리가 있는 화면이다. */
+	@Query("select f.id from Figure f where f.shopCount >= 2 order by f.id desc")
+	List<Long> findComparableIds();
+
 	boolean existsByKindIsNull();
 
 	/** @param into 옮겨 갈 작품. null이면 연결만 끊는다 */

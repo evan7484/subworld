@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import ProductListing from "@/components/ProductListing";
 import { Main, PageHead, PageMeta, PageTitle, Section, Skeleton } from "@/components/ui";
 import { first, pageFrom } from "@/lib/format";
 import { sortFrom } from "@/lib/types";
+
+export const metadata: Metadata = {
+  title: "가격 내린 상품",
+  description: "최근 30일 안에 값이 내린 피규어와 애니 굿즈를 쇼핑몰별로 모았습니다.",
+};
 
 async function DealsContent({ searchParams }: Pick<PageProps<"/deals">, "searchParams">) {
   const query = await searchParams;
@@ -25,7 +31,6 @@ async function DealsContent({ searchParams }: Pick<PageProps<"/deals">, "searchP
 export default function DealsPage({ searchParams }: PageProps<"/deals">) {
   return (
     <Main>
-      <title>가격 내린 상품 | 서브월드</title>
       <PageHead>
         <PageTitle>가격 내린 상품</PageTitle>
         <PageMeta>최근 30일</PageMeta>
