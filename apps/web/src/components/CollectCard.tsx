@@ -8,6 +8,10 @@ import type { RecordItem } from "@/lib/record-items";
 import { useRecord } from "@/lib/records-store";
 import { RECORD_COLOR, RECORD_LABEL } from "@/lib/types";
 
+const Card = styled.li`
+  position: relative;
+`;
+
 const CardLink = styled(Link)`
   display: block;
 
@@ -43,11 +47,11 @@ const NoPhoto = styled.div`
   height: 100%;
 `;
 
-/** 상자 번호표. */
-const NumberTag = styled.span`
+/** 상자 번호표. 찜·보유 버튼이 있으면 긴 번호가 "보유"와 겹치지 않게 위에 둔다. */
+const NumberTag = styled.span<{ $top: boolean }>`
   position: absolute;
   left: 8px;
-  bottom: 8px;
+  ${(p) => (p.$top ? "top" : "bottom")}: 8px;
   padding: 1px 8px;
   border-radius: 6px;
   background: var(--ink);
@@ -57,10 +61,9 @@ const NumberTag = styled.span`
   font-variant-numeric: tabular-nums;
 `;
 
-const StatusTag = styled.span<{ $color: string }>`
+const StatusTag = styled.span<{ $color: string; $quick: boolean }>`
   position: absolute;
-  top: 8px;
-  right: 8px;
+  ${(p) => (p.$quick ? "bottom: 8px; left: 8px;" : "top: 8px; right: 8px;")}
   padding: 1px 8px;
   border-radius: 6px;
   background: ${(p) => p.$color};
@@ -98,13 +101,13 @@ export default function CollectCard({
   item: RecordItem;
   /** 작품명 대신 보여줄 말 (가격, 수량·구매가 등) */
   note?: string;
-  /** 보유·찜 버튼을 붙일지. 이미 기록한 것만 모인 "내 컬렉션"에서는 끈다 */
+  /** 사진 위에 찜·보유 버튼을 붙일지. 이미 기록한 것만 모인 "내 컬렉션"에서는 끈다 */
   quick?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const status = useRecord(item.key)?.status;
   return (
-    <li>
+    <Card>
       <CardLink href={item.href}>
         <Photo>
           {item.imageUrl && !failed ? (
@@ -112,13 +115,13 @@ export default function CollectCard({
           ) : (
             <NoPhoto>이미지 없음</NoPhoto>
           )}
-          {item.tag && <NumberTag>{item.tag}</NumberTag>}
-          {status && (!quick || status === "PREORDER") && <StatusTag $color={RECORD_COLOR[status]}>{RECORD_LABEL[status]}</StatusTag>}
+          {item.tag && <NumberTag $top={quick}>{item.tag}</NumberTag>}
+          {status && (!quick || status === "PREORDER") && <StatusTag $color={RECORD_COLOR[status]} $quick={quick}>{RECORD_LABEL[status]}</StatusTag>}
         </Photo>
         <Name lang={item.ja ? "ja" : undefined}>{item.name}</Name>
         <Series>{note ?? item.series ?? ""}</Series>
       </CardLink>
       {quick && <QuickRecord item={item} />}
-    </li>
+    </Card>
   );
 }
