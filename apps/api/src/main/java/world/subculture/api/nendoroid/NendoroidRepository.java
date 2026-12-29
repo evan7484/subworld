@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import world.subculture.api.catalog.TextKeys;
 import world.subculture.api.catalog.Work;
 
 public interface NendoroidRepository extends JpaRepository<Nendoroid, Long> {
@@ -18,7 +19,7 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long> {
 	Optional<Nendoroid> findByNumber(String number);
 
 	/**
-	 * @param q 소문자 LIKE 패턴. 번호·한글·일본어 이름과 작품명에서 찾는다
+	 * @param q {@link TextKeys#likePattern} 결과. 번호·한글·일본어 이름과 작품명에서 찾는다
 	 * @param missingKo true면 한글 이름이 아직 없는 것만 (관리자 보정용)
 	 * @param guessedKo true면 한글이 번역한 값이고 관리자가 아직 확인하지 않은 것만 (관리자 검토용)
 	 * @param gender 이 성별인 것만. null이면 가리지 않는다
@@ -34,8 +35,8 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long> {
 			  and (:gender is null or n.gender = :gender)
 			  and (:missingGender = false or n.gender is null)
 			  and (:guessedGender = false or (n.gender is not null and (n.genderManual is null or n.genderManual = false)))
-			  and (:q is null or lower(n.number) like :q or lower(n.nameKo) like :q or lower(n.seriesKo) like :q
-			       or lower(n.nameJa) like :q or lower(n.seriesJa) like :q)
+			  and (:q is null or replace(lower(n.number), ' ', '') like :q or replace(lower(n.nameKo), ' ', '') like :q or replace(lower(n.seriesKo), ' ', '') like :q
+			       or replace(lower(n.nameJa), ' ', '') like :q or replace(lower(n.seriesJa), ' ', '') like :q)
 			""")
 	Page<Nendoroid> search(@Param("q") String likePattern, @Param("workId") Long workId,
 			@Param("missingKo") boolean missingKo, @Param("guessedKo") boolean guessedKo, @Param("gender") Nendoroid.Gender gender,

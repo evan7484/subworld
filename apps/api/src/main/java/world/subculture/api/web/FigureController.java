@@ -1,7 +1,6 @@
 package world.subculture.api.web;
 
 import java.util.List;
-import java.util.Locale;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -21,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import world.subculture.api.catalog.Product;
 import world.subculture.api.catalog.ProductRepository;
 import world.subculture.api.catalog.ProductType;
+import world.subculture.api.catalog.TextKeys;
 import world.subculture.api.catalog.Work;
 import world.subculture.api.figure.Figure;
 import world.subculture.api.figure.FigureLinker;
@@ -94,7 +94,7 @@ public class FigureController {
 			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sort: latest|price_asc|price_desc");
 		};
 		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE), order);
-		return PageResponse.of(figures.search(kind == Figure.Kind.NENDOROID_DOLL, workId, likePattern(q), pageable), FigureItem::of);
+		return PageResponse.of(figures.search(kind == Figure.Kind.NENDOROID_DOLL, workId, TextKeys.likePattern(q), pageable), FigureItem::of);
 	}
 
 	@GetMapping("/figures/{id}")
@@ -135,14 +135,6 @@ public class FigureController {
 	private FigureDetail toDetail(Figure figure) {
 		return new FigureDetail(FigureItem.of(figure),
 				products.findByFigureIdOrderByPriceAsc(figure.getId()).stream().map(items::of).toList());
-	}
-
-	private static String likePattern(String q) {
-		if (q == null) {
-			return null;
-		}
-		String cleaned = q.replace("%", " ").replace("_", " ").strip().toLowerCase(Locale.ROOT);
-		return cleaned.isEmpty() ? null : "%" + cleaned + "%";
 	}
 
 }

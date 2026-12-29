@@ -71,6 +71,18 @@ class FigureApiTest {
 	}
 
 	@Test
+	void searchIgnoresSpaces() throws Exception {
+		for (String q : new String[] { "고토히토리", "고토 히토리", "고 토히 토리" }) {
+			mvc.perform(get("/api/products").param("q", q)).andExpect(jsonPath("$.totalItems").value(6));
+			mvc.perform(get("/api/figures").param("q", q)).andExpect(jsonPath("$.totalItems").value(1));
+		}
+		mvc.perform(get("/api/figures").param("q", "봇치더록")).andExpect(jsonPath("$.totalItems").value(2));
+		mvc.perform(get("/api/works").param("q", "봇치더록")).andExpect(jsonPath("$.totalItems").value(1));
+		mvc.perform(get("/api/products").param("q", "히토리고토")).andExpect(jsonPath("$.totalItems").value(0));
+		mvc.perform(get("/api/products").param("q", " % ")).andExpect(jsonPath("$.totalItems").value(8));
+	}
+
+	@Test
 	void groupsListingsOfTheSameFigureAndLeavesNendoroidsOut() throws Exception {
 		mvc.perform(get("/api/figures").param("sort", "price_asc"))
 			.andExpect(jsonPath("$.totalItems").value(2))

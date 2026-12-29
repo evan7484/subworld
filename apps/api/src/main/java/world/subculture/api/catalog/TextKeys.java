@@ -22,6 +22,17 @@ public final class TextKeys {
 	}
 
 	/**
+	 * 검색어를 소문자 LIKE 패턴으로 바꾼다. 띄어쓰기를 무시하고 찾도록 공백을 없앤다. 비교하는 컬럼도
+	 * {@code replace(lower(컬럼), ' ', '')}로 맞춰야 한다. 와일드카드 문자가 필요한 검색어는 없어 같이 뺀다.
+	 *
+	 * @return 찾을 글자가 없으면 null
+	 */
+	public static String likePattern(String q) {
+		String cleaned = q == null ? "" : q.replaceAll("[\\s\\p{Z}%_]", "").toLowerCase(Locale.ROOT);
+		return cleaned.isEmpty() ? null : "%" + cleaned + "%";
+	}
+
+	/**
 	 * key가 text 안에 "단어 단위로" 들어 있는지 본다. 띄어쓰기 차이는 무시하되("스트레이독스" = "스트레이 독스"),
 	 * 단어 중간에서 시작하거나 끝나는 일치는 버린다("Megadeth" 속 "gad", "울트라맨이야" 속 "울트라맨").
 	 *
