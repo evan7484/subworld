@@ -69,8 +69,7 @@ public class Cafe24Crawler implements SiteCrawler {
 			try {
 				Map<String, String> found = Cafe24Parser.parseWorkCategories(fetcher.get(shop.baseUrl() + menu.page()),
 						menu.selector());
-				// "블루 록(BLUE LOCK)"처럼 뒤에 붙은 다른 표기는 뗀다.
-				found.replaceAll((path, name) -> name.replaceFirst("(?<=\\S)\\s*\\([^()]*\\)$", ""));
+				found.replaceAll((path, name) -> Cafe24Parser.withoutTrailingParens(name));
 				categories.addAll(workCategories(found, menu.type()));
 			}
 			catch (IOException e) {
