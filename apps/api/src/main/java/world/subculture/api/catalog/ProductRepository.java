@@ -1,6 +1,7 @@
 package world.subculture.api.catalog;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -41,6 +42,33 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 		long getCount();
 
 	}
+
+	/** 도감 한 종을 파는 상품들을 요약한 것. */
+	interface OfferSummary {
+
+		/** 넨도로이드 번호 또는 피규어 ID */
+		String getItem();
+
+		Integer getPrice();
+
+		/** 상품명에 적힌, month 이후의 가장 이른 발매 월 */
+		String getReleaseMonth();
+
+	}
+
+	@Query("""
+			select p.nendoroidNumber as item, min(p.price) as price, 
+			       min(case when p.releaseMonth >= :month then p.releaseMonth end) as releaseMonth from Product p
+			where p.nendoroidNumber in :numbers group by p.nendoroidNumber
+			""")
+	List<OfferSummary> summarizeNendoroids(@Param("numbers") Collection<String> numbers, @Param("month") String month);
+
+	@Query("""
+			select cast(p.figure.id as string) as item, min(p.price) as price, 
+			       min(case when p.releaseMonth >= :month then p.releaseMonth end) as releaseMonth from Product p
+			where p.figure.id in :ids group by p.figure.id
+			""")
+	List<OfferSummary> summarizeFigures(@Param("ids") Collection<Long> ids, @Param("month") String month);
 
 	interface Seen {
 
