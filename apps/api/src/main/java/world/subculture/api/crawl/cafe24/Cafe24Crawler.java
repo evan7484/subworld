@@ -2,6 +2,7 @@ package world.subculture.api.crawl.cafe24;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import world.subculture.api.catalog.ProductType;
 import world.subculture.api.crawl.CrawlProperties.Cafe24Shop;
 import world.subculture.api.crawl.CrawlProperties.Category;
+import world.subculture.api.crawl.CrawlProperties.WorkMenu;
 import world.subculture.api.crawl.CrawledProduct;
 import world.subculture.api.crawl.PoliteFetcher;
 import world.subculture.api.crawl.SiteCrawler;
@@ -31,11 +33,18 @@ public class Cafe24Crawler implements SiteCrawler {
 
 	private final Pattern workTitlePattern;
 
+	private final Pattern excludeTitle;
+
+	/** 종류가 정해진 분류(피규어)에서 받은 상품. 작품별 분류에 또 나와도 그 종류를 지킨다. */
+	private final Map<String, ProductType> knownTypes = new HashMap<>();
+
 	public Cafe24Crawler(Cafe24Shop shop, PoliteFetcher fetcher) {
 		this.shop = shop;
 		this.fetcher = fetcher;
 		this.workTitlePattern = shop.workTitlePattern() == null || shop.workTitlePattern().isBlank() ? null
 				: Pattern.compile(shop.workTitlePattern());
+		this.excludeTitle = shop.excludeTitlePattern() == null || shop.excludeTitlePattern().isBlank() ? null
+				: Pattern.compile(shop.excludeTitlePattern());
 	}
 
 	@Override
@@ -50,10 +59,23 @@ public class Cafe24Crawler implements SiteCrawler {
 
 	@Override
 	public void crawl(Consumer<CrawledProduct> sink) {
+		knownTypes.clear();
 		List<Category> categories = new ArrayList<>(shop.categories());
 		List<Category> extras = new ArrayList<>();
 		if (shop.workCategorySelector() != null && !shop.workCategorySelector().isBlank()) {
 			discoverCategories(categories, extras);
+		}
+		for (WorkMenu menu : shop.workMenus()) {
+			try {
+				Map<String, String> found = Cafe24Parser.parseWorkCategories(fetcher.get(shop.baseUrl() + menu.page()),
+						menu.selector());
+				// "블루 록(BLUE LOCK)"처럼 뒤에 붙은 다른 표기는 뗀다.
+				found.replaceAll((path, name) -> name.replaceFirst("(?<=\\S)\\s*\\([^()]*\\)$", ""));
+				categories.addAll(workCategories(found, menu.type()));
+			}
+			catch (IOException e) {
+				log.warn("[{}] 작품별 메뉴 {} 실패: {}", id(), menu.page(), e.toString());
+			}
 		}
 		log.info("[{}] 카테고리 {}개 수집", id(), categories.size() + extras.size());
 		Set<String> unconditional = new HashSet<>();
@@ -75,7 +97,7 @@ public class Cafe24Crawler implements SiteCrawler {
 			log.warn("[{}] 작품별 카테고리 목록 실패: {}", id(), e.toString());
 			return;
 		}
-		works.addAll(workCategories(Cafe24Parser.parseWorkCategories(page, shop.workCategorySelector())));
+		works.addAll(workCategories(Cafe24Parser.parseWorkCategories(page, shop.workCategorySelector()), null));
 		if (shop.extraCategorySelector() != null && !shop.extraCategorySelector().isBlank()) {
 			Cafe24Parser.parseWorkCategories(page, shop.extraCategorySelector())
 				.keySet()
@@ -85,7 +107,7 @@ public class Cafe24Crawler implements SiteCrawler {
 		}
 	}
 
-	private List<Category> workCategories(Map<String, String> found) {
+	private List<Category> workCategories(Map<String, String> found, ProductType type) {
 		List<Category> result = new ArrayList<>();
 		for (Map.Entry<String, String> entry : found.entrySet()) {
 			if (shop.excludeWorks().contains(entry.getValue())) {
@@ -94,9 +116,22 @@ public class Cafe24Crawler implements SiteCrawler {
 			if (shop.maxWorkCategories() > 0 && result.size() >= shop.maxWorkCategories()) {
 				break;
 			}
-			result.add(new Category(entry.getKey(), null, entry.getValue(), false));
+			result.add(new Category(entry.getKey(), type, entry.getValue(), false));
 		}
 		return result;
+	}
+
+	private CrawledProduct withKnownType(CrawledProduct item, ProductType categoryType) {
+		if (categoryType != null) {
+			knownTypes.put(item.externalId(), item.type());
+			return item;
+		}
+		ProductType known = knownTypes.get(item.externalId());
+		if (known == null || known == item.type() || item.type() != shop.defaultType()) {
+			return item;
+		}
+		return new CrawledProduct(item.externalId(), item.title(), known, item.subCategory(), item.price(),
+				item.imageUrl(), item.productUrl(), item.workTitle(), item.maker(), item.requireWork());
 	}
 
 	private CrawledProduct withPacking(CrawledProduct item) {
@@ -135,10 +170,13 @@ public class Cafe24Crawler implements SiteCrawler {
 					if (skipKnown && unconditional.contains(item.externalId())) {
 						continue;
 					}
+					if (excludeTitle != null && excludeTitle.matcher(item.title()).find()) {
+						continue;
+					}
 					if (!category.requireWork()) {
 						unconditional.add(item.externalId());
 					}
-					sink.accept(withPacking(item));
+					sink.accept(withPacking(withKnownType(item, category.type())));
 				}
 			}
 			if (!anyNew) {

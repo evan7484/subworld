@@ -12,7 +12,7 @@ public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 		@DefaultValue("1500") long delayMs, @DefaultValue("20000") int timeoutMs,
 		@DefaultValue("false") boolean runOnStartup, @DefaultValue("0 0 4 * * *") String cron,
 		@DefaultValue("") String adminToken, @DefaultValue Animate animate, @DefaultValue List<Cafe24Shop> cafe24,
-		@DefaultValue FigureFarm figurefarm) {
+		@DefaultValue FigureFarm figurefarm, @DefaultValue Laftel laftel) {
 
 	/**
 	 * @param maxBrands 수집할 작품(브랜드) 수 상한. 0이면 전부
@@ -42,6 +42,8 @@ public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 	 * 받고, 작품은 상품명으로 맞춘다
 	 * @param workCategoryPage 작품별 카테고리 메뉴가 있는 페이지 경로
 	 * @param workTitlePattern 상품명 앞부분에서 작품명을 뽑는 정규식(그룹 1이 작품명). 일치한 앞부분은 상품명에서 뗀다
+	 * @param workMenus 작품별 메뉴가 여러 페이지에 나뉘어 있을 때 (피규어용, 굿즈용)
+	 * @param excludeTitlePattern 상품명이 이 정규식과 맞으면 받지 않는다
 	 * @param maxWorkCategories 작품별 카테고리 수집 상한. 0이면 전부
 	 * @param categories 작품과 무관하게 고정으로 수집할 카테고리
 	 * @param gachaPacking 가챠 상품명에 구성이 적혀 있지 않을 때의 구성 ("랜덤 1개"). 알 수 없으면 null
@@ -51,7 +53,18 @@ public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 			String extraCategorySelector,
 			@DefaultValue("/") String workCategoryPage, String workTitlePattern,
 			@DefaultValue List<String> excludeWorks, @DefaultValue("0") int maxWorkCategories,
-			@DefaultValue("3") int maxPagesPerCategory, @DefaultValue List<Category> categories, String gachaPacking) {
+			@DefaultValue("3") int maxPagesPerCategory, @DefaultValue List<Category> categories, String gachaPacking,
+			@DefaultValue List<WorkMenu> workMenus, String excludeTitlePattern) {
+	}
+
+	/** @param type 이 메뉴에 걸린 상품의 기본 종류. null이면 쇼핑몰 기본값 */
+	public record WorkMenu(String page, String selector, ProductType type) {
+	}
+
+	/** @param maxPerRun 한 번에 읽을 상품 페이지 수. 0이면 전부 */
+	public record Laftel(@DefaultValue("false") boolean enabled, @DefaultValue("laftel-store") String id,
+			@DefaultValue("라프텔 스토어") String name, @DefaultValue("https://store.laftel.net") String baseUrl,
+			@DefaultValue("600") int maxPerRun) {
 	}
 
 	/**
