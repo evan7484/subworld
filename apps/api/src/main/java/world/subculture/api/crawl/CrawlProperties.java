@@ -38,6 +38,8 @@ public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 	 * Cafe24 호스팅 쇼핑몰 설정. 마크업이 공통이라 설정만 추가하면 새 쇼핑몰을 수집할 수 있다.
 	 *
 	 * @param workCategorySelector "작품별 카테고리" 링크를 고르는 CSS 선택자. 링크 텍스트가 작품명이 된다
+	 * @param extraCategorySelector 같은 페이지에서 작품이 아닌 분류(제조사별) 링크를 고르는 선택자. 작품별 분류에 없던 상품만
+	 * 받고, 작품은 상품명으로 맞춘다
 	 * @param workCategoryPage 작품별 카테고리 메뉴가 있는 페이지 경로
 	 * @param workTitlePattern 상품명 앞부분에서 작품명을 뽑는 정규식(그룹 1이 작품명). 일치한 앞부분은 상품명에서 뗀다
 	 * @param maxWorkCategories 작품별 카테고리 수집 상한. 0이면 전부
@@ -46,6 +48,7 @@ public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 	 */
 	public record Cafe24Shop(String id, String name, String baseUrl, @DefaultValue("true") boolean enabled,
 			@DefaultValue("ETC") ProductType defaultType, String workCategorySelector,
+			String extraCategorySelector,
 			@DefaultValue("/") String workCategoryPage, String workTitlePattern,
 			@DefaultValue List<String> excludeWorks, @DefaultValue("0") int maxWorkCategories,
 			@DefaultValue("3") int maxPagesPerCategory, @DefaultValue List<Category> categories, String gachaPacking) {

@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
+import org.jsoup.nodes.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,26 +51,41 @@ public class Cafe24Crawler implements SiteCrawler {
 	@Override
 	public void crawl(Consumer<CrawledProduct> sink) {
 		List<Category> categories = new ArrayList<>(shop.categories());
+		List<Category> extras = new ArrayList<>();
 		if (shop.workCategorySelector() != null && !shop.workCategorySelector().isBlank()) {
-			categories.addAll(discoverWorkCategories());
+			discoverCategories(categories, extras);
 		}
-		log.info("[{}] 카테고리 {}개 수집", id(), categories.size());
+		log.info("[{}] 카테고리 {}개 수집", id(), categories.size() + extras.size());
 		Set<String> unconditional = new HashSet<>();
 		for (Category category : categories) {
-			crawlCategory(category, unconditional, sink);
+			crawlCategory(category, category.requireWork(), unconditional, sink);
+		}
+		// 작품별 분류에서 받은 상품을 또 받으면 쇼핑몰이 알려 준 작품을 잃는다.
+		for (Category category : extras) {
+			crawlCategory(category, true, unconditional, sink);
 		}
 	}
 
-	private List<Category> discoverWorkCategories() {
-		Map<String, String> found;
+	private void discoverCategories(List<Category> works, List<Category> extras) {
+		Document page;
 		try {
-			found = Cafe24Parser.parseWorkCategories(fetcher.get(shop.baseUrl() + shop.workCategoryPage()),
-					shop.workCategorySelector());
+			page = fetcher.get(shop.baseUrl() + shop.workCategoryPage());
 		}
 		catch (IOException e) {
 			log.warn("[{}] 작품별 카테고리 목록 실패: {}", id(), e.toString());
-			return List.of();
+			return;
 		}
+		works.addAll(workCategories(Cafe24Parser.parseWorkCategories(page, shop.workCategorySelector())));
+		if (shop.extraCategorySelector() != null && !shop.extraCategorySelector().isBlank()) {
+			Cafe24Parser.parseWorkCategories(page, shop.extraCategorySelector())
+				.keySet()
+				.stream()
+				.limit(shop.maxWorkCategories() > 0 ? shop.maxWorkCategories() : Long.MAX_VALUE)
+				.forEach(path -> extras.add(new Category(path, null, null, false)));
+		}
+	}
+
+	private List<Category> workCategories(Map<String, String> found) {
 		List<Category> result = new ArrayList<>();
 		for (Map.Entry<String, String> entry : found.entrySet()) {
 			if (shop.excludeWorks().contains(entry.getValue())) {
@@ -92,10 +108,12 @@ public class Cafe24Crawler implements SiteCrawler {
 	}
 
 	/**
+	 * @param skipKnown true면 앞 분류에서 이미 받은 상품을 건너뛴다
 	 * @param unconditional 작품 조건 없이 이미 받은 상품. 작품이 있어야만 받는 분류에 또 나오면 건너뛴다. 넘기면 작품이 없다고
 	 * 지워졌다가 다음 수집 때 새 상품으로 생겨 가격 기록이 끊긴다
 	 */
-	private void crawlCategory(Category category, Set<String> unconditional, Consumer<CrawledProduct> sink) {
+	private void crawlCategory(Category category, boolean skipKnown, Set<String> unconditional,
+			Consumer<CrawledProduct> sink) {
 		ProductType type = category.type() != null ? category.type() : shop.defaultType();
 		Set<String> seen = new HashSet<>();
 		for (int page = 1; page <= shop.maxPagesPerCategory(); page++) {
@@ -114,11 +132,11 @@ public class Cafe24Crawler implements SiteCrawler {
 			for (CrawledProduct item : items) {
 				if (seen.add(item.externalId())) {
 					anyNew = true;
+					if (skipKnown && unconditional.contains(item.externalId())) {
+						continue;
+					}
 					if (!category.requireWork()) {
 						unconditional.add(item.externalId());
-					}
-					else if (unconditional.contains(item.externalId())) {
-						continue;
 					}
 					sink.accept(withPacking(item));
 				}

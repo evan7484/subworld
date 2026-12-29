@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -148,4 +149,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
 		long getCount();
 	}
+
+	/** @param into 옮겨 갈 작품. null이면 연결만 끊는다 */
+	@Modifying(flushAutomatically = true)
+	@Query("update Product x set x.work = :into where x.work = :from")
+	void moveWork(@Param("from") Work from, @Param("into") Work into);
 }

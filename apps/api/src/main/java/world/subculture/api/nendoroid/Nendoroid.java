@@ -231,6 +231,21 @@ public class Nendoroid {
 		return changed;
 	}
 
+	/**
+	 * 연결된 작품이 다른 작품으로 합쳐지거나 지워졌다. 관리자가 적은 작품명은 그대로 둔다.
+	 *
+	 * @param into 합쳐진 작품. null이면 작품명을 비워 다시 채우게 한다
+	 */
+	public void replaceWork(Work into) {
+		this.work = into;
+		if (!koManual) {
+			this.seriesKo = into != null ? into.getTitle() : null;
+			if (into == null) {
+				this.seriesKoGuessed = false;
+			}
+		}
+	}
+
 	/** 이름이나 작품명이 번역한 값이고 관리자가 아직 확인하지 않았는지. */
 	public boolean isKoGuessed() {
 		return !koManual && (Boolean.TRUE.equals(nameKoGuessed) || Boolean.TRUE.equals(seriesKoGuessed));

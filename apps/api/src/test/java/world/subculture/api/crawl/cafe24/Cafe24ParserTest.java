@@ -29,6 +29,25 @@ class Cafe24ParserTest {
 	}
 
 	@Test
+	void tellsWorkMenuFromMakerMenuOfTheSameShape() {
+		Document page = Jsoup.parse("""
+				<ul class="menuCategory">
+				<li><a href="/product/list.html?cate_no=137">작품별 모아보기 <span>(9)</span></a>
+				<ul><li><a href="/product/list.html?cate_no=138">ㄱ,ㄴ</a>
+				<ul class="subCategory"><li><a href="/product/list.html?cate_no=184">가면라이더 <span>(4)</span></a></li></ul></li></ul></li>
+				<li><a href="/product/list.html?cate_no=143">제조사별 모아보기 <span>(8)</span></a>
+				<ul><li><a href="/product/list.html?cate_no=157">ㄱ,ㄴ</a>
+				<ul class="subCategory"><li><a href="/product/list.html?cate_no=144">굿스마일 계열 <span>(7)</span></a></li></ul></li></ul></li>
+				</ul>""", BASE);
+		String menu = "li:has(> a[href=\"/product/list.html?cate_no=%d\"]) ul.subCategory > li > a";
+
+		assertThat(Cafe24Parser.parseWorkCategories(page, menu.formatted(137)))
+			.containsExactly(Map.entry("/product/list.html?cate_no=184", "가면라이더"));
+		assertThat(Cafe24Parser.parseWorkCategories(page, menu.formatted(143)))
+			.containsExactly(Map.entry("/product/list.html?cate_no=144", "굿스마일 계열"));
+	}
+
+	@Test
 	void readsProductsAcrossSkinVariants() {
 		List<CrawledProduct> items = Cafe24Parser.parseList(Fixtures.html("cafe24-list.html", BASE), BASE,
 				ProductType.ETC, null, null, false);
