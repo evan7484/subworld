@@ -36,6 +36,7 @@ import world.subculture.api.nendoroid.NendoroidRepository;
 import world.subculture.api.nendoroid.NendoroidSyncService;
 import world.subculture.api.web.Dtos.SourceRef;
 import world.subculture.api.web.Dtos.WorkRef;
+import world.subculture.api.search.SearchParser;
 
 /** 넨도로이드 도감 API. 읽기는 공개, 수집 실행과 한글 정보 수정은 관리자 토큰이 필요하다. */
 @RestController
@@ -60,8 +61,11 @@ public class NendoroidController {
 
 	private final AdminGuard admin;
 
+	private final SearchParser parser;
+
 	public NendoroidController(NendoroidRepository nendoroids, ProductRepository products, WorkRepository works,
-			CrawlerRegistry registry, NendoroidSyncService sync, NendoroidLinker linker, AdminGuard admin) {
+			CrawlerRegistry registry, NendoroidSyncService sync, NendoroidLinker linker, AdminGuard admin, SearchParser parser) {
+		this.parser = parser;
 		this.nendoroids = nendoroids;
 		this.products = products;
 		this.works = works;
@@ -134,7 +138,7 @@ public class NendoroidController {
 		};
 		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
 				order);
-		return PageResponse.of(nendoroids.search(TextKeys.likePattern(q), workId, missingKo, guessedKo, gender,
+		return PageResponse.of(nendoroids.search(parser.parse(q), workId, missingKo, guessedKo, gender,
 				missingGender, guessedGender, pageable), NendoroidItem::of);
 	}
 

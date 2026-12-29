@@ -24,7 +24,6 @@ import org.springframework.web.server.ResponseStatusException;
 import world.subculture.api.catalog.Product;
 import world.subculture.api.catalog.ProductRepository;
 import world.subculture.api.catalog.ProductType;
-import world.subculture.api.catalog.TextKeys;
 import world.subculture.api.catalog.Work;
 import world.subculture.api.figure.Figure;
 import world.subculture.api.figure.FigureLinker;
@@ -32,6 +31,7 @@ import world.subculture.api.figure.FigureRepository;
 import world.subculture.api.figure.FigureTitle;
 import world.subculture.api.web.Dtos.ProductItem;
 import world.subculture.api.web.Dtos.WorkRef;
+import world.subculture.api.search.SearchParser;
 
 /**
  * 피규어 도감: 여러 쇼핑몰의 같은 피규어를 하나로 묶어 보여준다. 번호 있는 넨도로이드는 넨도 도감에 따로 있고,
@@ -78,8 +78,11 @@ public class FigureController {
 
 	private final AdminGuard admin;
 
+	private final SearchParser parser;
+
 	public FigureController(FigureRepository figures, ProductRepository products, FigureLinker linker,
-			ProductItems items, AdminGuard admin) {
+			ProductItems items, AdminGuard admin, SearchParser parser) {
+		this.parser = parser;
 		this.figures = figures;
 		this.products = products;
 		this.linker = linker;
@@ -100,7 +103,7 @@ public class FigureController {
 			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sort: latest|price_asc|price_desc");
 		};
 		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE), order);
-		return PageResponse.of(figures.search(kind == Figure.Kind.NENDOROID_DOLL, workId, TextKeys.likePattern(q), pageable), FigureItem::of);
+		return PageResponse.of(figures.search(kind == Figure.Kind.NENDOROID_DOLL, workId, parser.parse(q), pageable), FigureItem::of);
 	}
 
 	/** 여러 종을 한 번에. 받은 순서대로 돌려주고, 없는 것은 뺀다. */
