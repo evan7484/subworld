@@ -1,0 +1,25 @@
+name: 삭제·수집 중단 요청
+description: 쇼핑몰, 제조사, 권리자가 정보를 내리거나 수집을 멈추길 원할 때
+title: "[삭제 요청] "
+labels: [takedown]
+body:
+  - type: markdown
+    attributes:
+      value: 누구나 볼 수 있는 곳입니다. 전화번호나 개인 메일은 적지 마세요. 확인하는 대로 내리고 다시 수집하지 않습니다.
+  - type: input
+    id: company
+    attributes:
+      label: 회사 또는 쇼핑몰 이름
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 내릴 범위
+      placeholder: 쇼핑몰 전체, 또는 서브월드의 상품 주소
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: 이유

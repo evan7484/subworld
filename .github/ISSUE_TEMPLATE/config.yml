@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 상품 정보가 틀렸어요
+    url: https://subworld.vercel.app
+    about: 그 상품 화면의 "상품 정보가 이상해요"로 알려 주세요. 로그인하지 않아도 됩니다.
+  - name: 간단한 제보와 건의
+    url: https://subworld.vercel.app/feedback
+    about: GitHub 계정이 없어도 보낼 수 있습니다.
