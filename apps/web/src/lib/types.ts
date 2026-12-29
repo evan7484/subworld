@@ -263,8 +263,6 @@ export interface NendoroidRecord {
 export interface CollectionStats {
   ownedKinds: number;
   ownedQuantity: number;
-  wish: number;
-  preorder: number;
   totalSpent: number;
   catalogSize: number;
   series: { series: string; owned: number; total: number }[];

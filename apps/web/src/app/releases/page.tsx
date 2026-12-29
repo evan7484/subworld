@@ -45,14 +45,16 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<"/releases">, "s
     </ChipList>
   );
 
-  // 쇼핑몰 예약 상품과 YES24 예약·신간을 월별로 합쳐 센다.
-  const counts = new Map<string, number>(shopMonths.map((m) => [m.month, m.count]));
+  // 쇼핑몰 예약 상품과 YES24 예약·신간을 월별로 따로 센다.
+  const counts = new Map(shopMonths.map((m) => [m.month, { shop: m.count, yes24: 0 }]));
   for (const item of [...yes24.figures, ...yes24.books]) {
     const month = item.date!.slice(0, 7);
-    if (month >= thisMonth) counts.set(month, (counts.get(month) ?? 0) + 1);
+    if (month < thisMonth) continue;
+    const count = counts.get(month) ?? { shop: 0, yes24: 0 };
+    counts.set(month, { ...count, yes24: count.yes24 + 1 });
   }
   const months = [...counts]
-    .map(([month, count]) => ({ month, count }))
+    .map(([month, count]) => ({ month, ...count }))
     .sort((a, b) => a.month.localeCompare(b.month))
     .slice(0, MAX_MONTHS);
 
@@ -68,8 +70,7 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<"/releases">, "s
   }
 
   const requested = first(query.month);
-  const month = months.find((m) => m.month === requested)?.month ?? months[0].month;
-  const shopCount = shopMonths.find((m) => m.month === month)?.count ?? 0;
+  const { month, shop: shopCount } = months.find((m) => m.month === requested) ?? months[0];
   const figures = yes24.figures.filter(inMonth(month));
   const books = yes24.books.filter(inMonth(month));
 
