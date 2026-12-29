@@ -49,7 +49,7 @@ async function WorkList({ searchParams }: Pick<PageProps<"/works">, "searchParam
       <PageMeta style={{ marginBottom: 24 }}>
         {genre ? `${GENRE_LABEL[genre]} ` : ""}작품 {formatCount(works.totalItems)}개
       </PageMeta>
-      <WorkGrid>
+      <WorkGrid data-results>
         {works.items.map((work) => (
           <WorkCard key={work.id} work={work} />
         ))}

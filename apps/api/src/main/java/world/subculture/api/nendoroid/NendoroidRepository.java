@@ -1,5 +1,6 @@
 package world.subculture.api.nendoroid;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,6 +43,9 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long> {
 			@Param("missingKo") boolean missingKo, @Param("guessedKo") boolean guessedKo, @Param("gender") Nendoroid.Gender gender,
 			@Param("missingGender") boolean missingGender, @Param("guessedGender") boolean guessedGender,
 			Pageable pageable);
+
+	@EntityGraph(attributePaths = "work")
+	List<Nendoroid> findByNumberIn(Collection<String> numbers);
 
 	long countByNameKoIsNotNull();
 

@@ -1,5 +1,7 @@
 package world.subculture.api.figure;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -32,6 +34,9 @@ public interface FigureRepository extends JpaRepository<Figure, Long> {
 
 	@EntityGraph(attributePaths = "work")
 	Optional<Figure> findWithWorkById(Long id);
+
+	@EntityGraph(attributePaths = "work")
+	List<Figure> findByIdIn(Collection<Long> ids);
 
 	boolean existsByKindIsNull();
 

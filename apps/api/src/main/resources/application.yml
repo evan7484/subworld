@@ -92,6 +92,44 @@ crawler:
         # 굿즈샵과 겹치는 상품이 가챠로 남도록 맨 뒤에 둔다.
         - path: /cap/cap_index.html?cate_no=3450 # 캡슐토이
           type: GACHA
+    - id: dokidoki
+      name: 도키도키굿즈
+      base-url: https://dokidokigoods.co.kr
+      default-type: GOODS
+      work-menus:
+        - page: /product/list.html?cate_no=24 # 장르로 찾기
+          selector: 'ul.menuCategory > li > a'
+      exclude-works: ["굿즈 서포트", "그외장르"]
+      max-pages-per-category: ${CRAWLER_MAX_PAGES:50}
+      categories:
+        - path: /product/list.html?cate_no=287 # 피규어
+          type: FIGURE
+        - path: /product/list.html?cate_no=65 # 기타상품
+    - id: rabbits
+      name: 래빗츠컴퍼니
+      base-url: https://rabbits.kr
+      default-type: FIGURE
+      # "성인 피규어" 분류는 읽지 않는다. 다른 분류에 섞인 것도 전문 브랜드 이름으로 거른다.
+      exclude-title-pattern: '(?i)성인|19금|암컷|(?<![a-z])(native|binding|q-?six|sky ?tube|hotvenus|insight)(?![a-z])|네이티브|바인딩|스카이튜브'
+      work-menus:
+        - page: /category/작품별/196/
+          selector: 'ul.menuCategory > li > a'
+        - page: /category/굿즈/253/ # 초성 아래에 작품이 있다
+          selector: 'ul.menuCategory ul.subCategory > li > a'
+          type: GOODS
+      max-pages-per-category: ${CRAWLER_MAX_PAGES:120}
+      categories:
+        - path: /category/경품-피규어/47/
+        - path: /category/굿스마일-컴퍼니/45/
+    - id: artplex
+      name: 아트플렉스
+      base-url: https://artplex.co.kr
+      default-type: GOODS
+      # 게임 굿즈와 애니 굿즈 메뉴의 아래 단계가 작품이다.
+      work-category-selector: 'li:has(> a[href$="/66/"]) > ul.sub_cate01 > li > a, li:has(> a[href$="/88/"]) > ul.sub_cate01 > li > a'
+      # 메뉴에 없는 작품은 전체 상품에서 받는다.
+      extra-category-selector: 'li > a[href$="/50/"]'
+      max-pages-per-category: ${CRAWLER_ARTPLEX_PAGES:320}
     - id: gacha-shop
       name: 대철이네 가챠
       base-url: https://gacha-shop.co.kr
@@ -130,6 +168,9 @@ crawler:
         - path: /category/cd/50/
           type: CD
           require-work: true
+  laftel:
+    enabled: true
+    max-per-run: ${CRAWLER_LAFTEL_MAX:600}
   figurefarm:
     enabled: true
     max-works: ${CRAWLER_MAX_WORKS:0}
@@ -173,7 +214,7 @@ catalog:
   # 쇼핑몰마다 표기가 달라 자동으로는 못 맞추는 작품명. 새로 발견하면 여기에 추가한다.
   work-aliases:
     - title: "승리의 여신: 니케"
-      aliases: ["니케 승리의여신", "니케 승리의 여신"]
+      aliases: ["니케 승리의여신", "니케 승리의 여신", "니케"]
     - title: "봇치 더 록!"
       aliases: ["봇치더락", "봇치 더 락", "봇치 더 락!"]
     - title: "카드캡터 사쿠라"
@@ -239,7 +280,7 @@ catalog:
     - title: "뮤즈 대시"
       aliases: ["Muse Dash"]
     - title: "WIND BREAKER"
-      aliases: ["윈드브레이커"]
+      aliases: ["윈드브레이커", "윈드 브레이커", "윈브레"]
     - title: "BanG Dream!"
       aliases: ["뱅드림"]
     - title: "더 킹 오브 파이터즈"
@@ -263,6 +304,20 @@ catalog:
     - title: "천원돌파 그렌라간"
       aliases: ["그렌라간"]
   # 쇼핑몰이 작품 자리에 적지만 작품이 아닌 이름 (제조사, 기타 분류). 이 이름으로는 작품을 만들지 않는다.
+    - title: "프로젝트 세카이"
+      aliases: ["프로세카"]
+    - title: "보컬로이드"
+      aliases: ["하츠네 미쿠"]
+    - title: "무기미도: Path to Nowhere"
+      aliases: ["무기미도"]
+    - title: "SK∞ 에스케이 에이트"
+      aliases: ["에스케이 에이트"]
+    - title: "히프노시스 마이크 Division Rap Battle"
+      aliases: ["히프노시스 마이크"]
+    - title: "Dr.STONE (닥터스톤)"
+      aliases: ["닥터 스톤"]
+    - title: "트위스티드 원더랜드"
+      aliases: ["디즈니 트위스티드 원더랜드"]
   not-works:
     ["굿스마일 계열", "골든헤드", "네이티브 계열", "다이키공업", "디자인코코(Design COCO)", "리코루느", "러블리", "리보즈 (Ribose)",
      "리버스스튜디오", "LEMOE", "림랜드", "레이즈드림", "메가하우스", "미메요이 (MIMEYOI)", "맥스큐트", "미토스",

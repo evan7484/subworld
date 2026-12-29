@@ -2,7 +2,9 @@ package world.subculture.api.catalog;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -44,6 +46,22 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 			@Param("genre") WorkGenre genre, @Param("maker") String maker,
 			@Param("figureClass") FigureClass figureClass, @Param("minPrice") Integer minPrice,
 			@Param("maxPrice") Integer maxPrice, Pageable pageable);
+
+	interface Seen {
+
+		String getExternalId();
+
+		Instant getLastSeenAt();
+
+	}
+
+	@Query("select p.externalId as externalId, p.lastSeenAt as lastSeenAt from Product p where p.source = :source")
+	List<Seen> findSeen(@Param("source") String source);
+
+	/** 상품 번호 → 마지막으로 본 때 */
+	default Map<String, Instant> lastSeenBySource(String source) {
+		return findSeen(source).stream().collect(Collectors.toMap(Seen::getExternalId, Seen::getLastSeenAt));
+	}
 
 	interface NameCount {
 

@@ -143,6 +143,17 @@ const Search = styled(Form)`
   min-width: 0;
   max-width: 280px;
   margin-left: auto;
+  border-radius: 6px;
+
+  /* 입력칸만 두르면 버튼과 맞닿은 쪽이 잘려 보인다. 버튼까지 한 덩어리로 두른다. */
+  &:has(input:focus-visible) {
+    outline: 3px solid var(--sign);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible {
+    outline: 0;
+  }
 
   input {
     flex: 1;

@@ -40,6 +40,12 @@ final class Cafe24Parser {
 		return categories;
 	}
 
+	/** "블루 록(BLUE LOCK) ()"처럼 뒤에 붙은 다른 표기와 빈 상품 수를 뗀다. 괄호뿐인 이름은 그대로 둔다. */
+	static String withoutTrailingParens(String name) {
+		String bare = name.replaceFirst("(?:\\s*\\([^()]*\\))+\\s*$", "").strip();
+		return bare.isEmpty() ? name : bare;
+	}
+
 	/**
 	 * @param workTitle 카테고리 전체가 한 작품일 때의 작품명. 없으면 null
 	 * @param workTitlePattern 상품명 앞부분에서 작품명을 뽑는 정규식(그룹 1). 없으면 null

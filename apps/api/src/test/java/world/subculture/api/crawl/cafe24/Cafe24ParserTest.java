@@ -29,6 +29,14 @@ class Cafe24ParserTest {
 	}
 
 	@Test
+	void dropsOtherSpellingsAfterWorkName() {
+		assertThat(Cafe24Parser.withoutTrailingParens("스파이 패밀리 (SPY×FAMILY) ()")).isEqualTo("스파이 패밀리");
+		assertThat(Cafe24Parser.withoutTrailingParens("기븐(given)")).isEqualTo("기븐");
+		assertThat(Cafe24Parser.withoutTrailingParens("5등분의 신부 ()")).isEqualTo("5등분의 신부");
+		assertThat(Cafe24Parser.withoutTrailingParens("(이름)")).isEqualTo("(이름)");
+	}
+
+	@Test
 	void tellsWorkMenuFromMakerMenuOfTheSameShape() {
 		Document page = Jsoup.parse("""
 				<ul class="menuCategory">

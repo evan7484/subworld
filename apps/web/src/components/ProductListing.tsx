@@ -140,7 +140,7 @@ export default async function ProductListing({
           ))}
         </SortList>
       </Toolbar>
-      <ProductGrid>
+      <ProductGrid data-results>
         {result.items.map((product) => (
           <ProductCard key={product.id} product={product} showWork={showWork} />
         ))}

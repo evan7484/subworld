@@ -86,7 +86,7 @@ async function NendoroidList({ searchParams }: Pick<PageProps<"/nendoroids">, "s
               ))}
             </SortList>
           </Toolbar>
-          <NendoroidGrid>
+          <NendoroidGrid data-results>
             {result.items.map((n) => (
               <CollectCard key={n.number} item={nendoroidRecordItem(n)} />
             ))}

@@ -1,8 +1,11 @@
 package world.subculture.api.web;
 
+
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -40,6 +43,8 @@ import world.subculture.api.web.Dtos.WorkRef;
 public class NendoroidController {
 
 	private static final int MAX_PAGE_SIZE = 60;
+
+	private static final int MAX_BATCH = 300;
 
 	private final NendoroidRepository nendoroids;
 
@@ -131,6 +136,17 @@ public class NendoroidController {
 				order);
 		return PageResponse.of(nendoroids.search(TextKeys.likePattern(q), workId, missingKo, guessedKo, gender,
 				missingGender, guessedGender, pageable), NendoroidItem::of);
+	}
+
+	/** 번호 여러 개를 한 번에. 받은 순서대로 돌려주고, 없는 번호는 뺀다. */
+	@GetMapping("/nendoroids/batch")
+	@Transactional(readOnly = true)
+	public List<NendoroidItem> batch(@RequestParam List<String> numbers) {
+		List<String> keys = numbers.stream().map(n -> n.strip().toLowerCase(Locale.ROOT)).distinct().limit(MAX_BATCH).toList();
+		Map<String, Nendoroid> found = nendoroids.findByNumberIn(keys)
+			.stream()
+			.collect(Collectors.toMap(Nendoroid::getNumber, n -> n));
+		return keys.stream().map(found::get).filter(Objects::nonNull).map(NendoroidItem::of).toList();
 	}
 
 	@GetMapping("/nendoroids/{number}")

@@ -71,6 +71,16 @@ class FigureApiTest {
 	}
 
 	@Test
+	void batchKeepsOrderAndSkipsUnknown() throws Exception {
+		long a = figureOf("a");
+		long b = figureOf("b");
+		mvc.perform(get("/api/figures/batch").param("ids", b + ",999999," + a))
+			.andExpect(jsonPath("$.length()").value(2))
+			.andExpect(jsonPath("$[0].id").value(b))
+			.andExpect(jsonPath("$[1].id").value(a));
+	}
+
+	@Test
 	void searchIgnoresSpaces() throws Exception {
 		for (String q : new String[] { "고토히토리", "고토 히토리", "고 토히 토리" }) {
 			mvc.perform(get("/api/products").param("q", q)).andExpect(jsonPath("$.totalItems").value(6));

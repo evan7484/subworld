@@ -2,10 +2,11 @@
 
 import Form from "next/form";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import CollectCard from "./CollectCard";
 import { BuyButton, PriceLine } from "./ProductSummary";
+import CollectionTools from "./CollectionTools";
 import { Spinner } from "./ui";
 import styled from "styled-components";
 import { formatCount, formatPrice, nendoroidNumberLabel } from "@/lib/format";
@@ -40,6 +41,17 @@ export const NendoroidGrid = styled.ul`
 const SearchForm = styled(Form)`
   display: flex;
   max-width: 420px;
+  border-radius: 8px;
+
+  /* 입력칸만 두르면 버튼과 맞닿은 쪽이 잘려 보인다. 버튼까지 한 덩어리로 두른다. */
+  &:has(input:focus-visible) {
+    outline: 3px solid var(--sign);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible {
+    outline: 0;
+  }
 
   input {
     flex: 1;
@@ -742,12 +754,20 @@ const Providers = styled.div`
 `;
 
 export function ProviderButtons({ providers, next }: { providers: { id: string; name: string }[]; next: string }) {
+  const [pending, setPending] = useState<string | null>(null);
+  // 로그인 화면에서 뒤로 돌아오면 멈춰 있던 화면이 그대로 살아나므로 표시를 지운다.
+  useEffect(() => {
+    const reset = () => setPending(null);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
+
   return (
     <Providers>
       {providers.map((p) => (
         // 라우트 핸들러로 가는 전체 이동이라 Link가 아닌 a를 쓴다.
-        <a key={p.id} href={`/auth/login/${p.id}?next=${encodeURIComponent(next)}`}>
-          {p.name}로 로그인
+        <a key={p.id} href={`/auth/login/${p.id}?next=${encodeURIComponent(next)}`} onClick={() => setPending(p.id)}>
+          {pending === p.id && <Spinner aria-hidden />} {p.name}로 로그인
         </a>
       ))}
     </Providers>
@@ -961,7 +981,7 @@ function SaveAllButton({ count }: { count: number }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending}>
-      {pending ? "저장 중…" : `이 쪽 ${count}종 모두 확인`}
+      {pending && <Spinner aria-hidden />} {pending ? "저장 중…" : `이 쪽 ${count}종 모두 확인`}
     </button>
   );
 }
@@ -1306,6 +1326,7 @@ export function MyCollection({
   return (
     <>
       <StatsPanel stats={stats} nendoroidOwned={nendoroidOwned} />
+      <CollectionTools records={records} />
       <FilterBar role="group" aria-label="종류로 거르기">
         <button type="button" aria-pressed={kind === null} onClick={pick(() => setKind(null))}>
           전체 {records.length}
@@ -1335,7 +1356,7 @@ export function MyCollection({
         <>
           <NendoroidGrid>
             {visible.slice(0, shown).map((record) => (
-              <CollectCard key={record.item.key} item={record.item} note={recordNote(record)} />
+              <CollectCard key={record.item.key} item={record.item} note={recordNote(record)} quick={false} />
             ))}
           </NendoroidGrid>
           {visible.length > shown && (
