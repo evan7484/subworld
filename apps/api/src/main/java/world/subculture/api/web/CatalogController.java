@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import world.subculture.api.catalog.FigureClass;
-import world.subculture.api.catalog.TextKeys;
 import world.subculture.api.catalog.WorkGenre;
 import world.subculture.api.web.Dtos.Facets;
 import world.subculture.api.web.Dtos.Option;
@@ -31,6 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import world.subculture.api.catalog.PricePointRepository;
 import world.subculture.api.catalog.Product;
+import world.subculture.api.catalog.ProductFilter;
 import world.subculture.api.catalog.ProductRepository;
 import world.subculture.api.catalog.ProductType;
 import world.subculture.api.catalog.Work;
@@ -46,6 +46,9 @@ import world.subculture.api.web.Dtos.TypeCount;
 import world.subculture.api.web.Dtos.WorkDetail;
 import world.subculture.api.web.Dtos.WorkRef;
 import world.subculture.api.web.Dtos.WorkSummary;
+import world.subculture.api.search.SearchParser;
+import world.subculture.api.search.SearchQuery;
+import world.subculture.api.search.SearchService;
 
 /** 프론트엔드가 쓰는 읽기 전용 카탈로그 API. */
 @RestController
@@ -74,8 +77,15 @@ public class CatalogController {
 
 	private final WorkCovers covers;
 
+	private final SearchParser parser;
+
+	private final SearchService search;
+
 	public CatalogController(WorkRepository works, ProductRepository products, CrawlerRegistry registry,
-			PricePointRepository pricePoints, ProductItems items, AdminGuard admin, WorkCovers covers) {
+			PricePointRepository pricePoints, ProductItems items, AdminGuard admin, WorkCovers covers, SearchParser parser,
+			SearchService search) {
+		this.parser = parser;
+		this.search = search;
 		this.covers = covers;
 		this.admin = admin;
 		this.items = items;
@@ -93,7 +103,7 @@ public class CatalogController {
 			@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "24") int size) {
 		PageRequest pageable = PageRequest.of(pageIndex(page), pageSize(size),
 				Sort.by(Sort.Order.desc("productCount"), Sort.Order.asc("title")));
-		return PageResponse.of(works.search(TextKeys.likePattern(q), genre, missingGenre, guessedGenre, pageable), WorkSummary::of);
+		return PageResponse.of(works.search(parser.parse(q), genre, missingGenre, guessedGenre, pageable), WorkSummary::of);
 	}
 
 	@GetMapping("/works/{id}")
@@ -119,12 +129,28 @@ public class CatalogController {
 			@RequestParam(required = false) Integer minPrice, @RequestParam(required = false) Integer maxPrice,
 			@RequestParam(defaultValue = "latest") String sort, @RequestParam(defaultValue = "1") int page,
 			@RequestParam(defaultValue = "24") int size) {
-		PageRequest pageable = PageRequest.of(pageIndex(page), pageSize(size), productSort(sort));
+		SearchQuery query = parser.parse(q);
+		// 검색어가 없으면 관련도라는 것이 없으니 새로 들어온 순으로 보여준다.
+		boolean byRelevance = sort.equals("relevance") && query != null;
+		PageRequest pageable = PageRequest.of(pageIndex(page), pageSize(size),
+				byRelevance ? Sort.unsorted() : productSort(sort.equals("relevance") ? "latest" : sort));
 		String month = blankToNull(releaseMonth);
 		Instant droppedSince = dropped ? Instant.now().minus(DROP_WINDOW) : null;
-		return PageResponse.of(products.search(workId, type, blankToNull(source), TextKeys.likePattern(q),
+		return PageResponse.of(products.findAll(new ProductFilter(workId, type, blankToNull(source), query,
 				month != null ? parseMonth(month).toString() : null, droppedSince, nendoroid, gacha, genre,
-				blankToNull(maker), figureClass, minPrice, maxPrice, pageable), items::of);
+				blankToNull(maker), figureClass, minPrice, maxPrice, byRelevance), pageable), items::of);
+	}
+
+	/** @param corrected 결과가 없어 고친 검색어. 이 값으로 다시 찾으면 결과가 있다 */
+	public record RelatedSearch(String corrected, List<WorkSummary> works, List<String> terms) {
+	}
+
+	/** 검색 화면에 곁들일 관련 작품과 검색어. */
+	@GetMapping("/search/related")
+	public RelatedSearch related(@RequestParam String q) {
+		SearchService.Related related = search.related(q);
+		return new RelatedSearch(related.corrected(), related.works().stream().map(WorkSummary::of).toList(),
+				related.terms());
 	}
 
 	/** 상품 목록 필터의 선택지. 작품이나 종류를 주면 그 안에 상품이 있는 것만 나온다. */

@@ -21,15 +21,9 @@ public final class TextKeys {
 		return sb.toString();
 	}
 
-	/**
-	 * 검색어를 소문자 LIKE 패턴으로 바꾼다. 띄어쓰기를 무시하고 찾도록 공백을 없앤다. 비교하는 컬럼도
-	 * {@code replace(lower(컬럼), ' ', '')}로 맞춰야 한다. 와일드카드 문자가 필요한 검색어는 없어 같이 뺀다.
-	 *
-	 * @return 찾을 글자가 없으면 null
-	 */
-	public static String likePattern(String q) {
-		String cleaned = q == null ? "" : q.replaceAll("[\\s\\p{Z}%_]", "").toLowerCase(Locale.ROOT);
-		return cleaned.isEmpty() ? null : "%" + cleaned + "%";
+	/** 검색어에서 공백을 없애고 소문자로 바꾼다. LIKE 와일드카드가 필요한 검색어는 없어 같이 뺀다. */
+	public static String compact(String q) {
+		return q == null ? "" : q.replaceAll("[\\s\\p{Z}%_\\\\]", "").toLowerCase(Locale.ROOT);
 	}
 
 	/**

@@ -8,44 +8,39 @@ import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface ProductRepository extends JpaRepository<Product, Long> {
+public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
 
 	Optional<Product> findBySourceAndExternalId(String source, String externalId);
 
+	/** {@link ProductFilter}로 찾는다. */
+	@Override
 	@EntityGraph(attributePaths = "work")
+	Page<Product> findAll(Specification<Product> filter, Pageable pageable);
+
+	/** 작품의 상품을 종류와 피규어 분류로 센 것, 많은 순. */
 	@Query("""
-			select p from Product p
-			where (:workId is null or p.work.id = :workId)
-			  and (:type is null or p.type = :type)
-			  and (:source is null or p.source = :source)
-			  and (:q is null or replace(lower(p.title), ' ', '') like :q)
-			  and (:releaseMonth is null or p.releaseMonth = :releaseMonth)
-			  and (cast(:droppedSince as Instant) is null or (p.priceChangedAt >= :droppedSince and p.price < p.previousPrice))
-			  and (:nendoroid is null
-			       or (:nendoroid = true and (p.nendoroidNumber is not null or p.title like '%넨도로이드%'))
-			       or (:nendoroid = false and p.nendoroidNumber is null and p.title not like '%넨도로이드%'))
-			  and (:gacha is null
-			       or (:gacha = true and p.type = world.subculture.api.catalog.ProductType.GACHA)
-			       or (:gacha = false and p.type <> world.subculture.api.catalog.ProductType.GACHA))
-			  and (:genre is null or exists (select 1 from Work w where w = p.work and w.genre = :genre))
-			  and (:maker is null or p.maker = :maker)
-			  and (:figureClass is null or p.figureClass = :figureClass)
-			  and (:minPrice is null or p.price >= :minPrice)
-			  and (:maxPrice is null or p.price <= :maxPrice)
+			select p.type as type, p.figureClass as figureClass, count(p) as count from Product p
+			where p.work.id = :workId group by p.type, p.figureClass order by count(p) desc
 			""")
-	Page<Product> search(@Param("workId") Long workId, @Param("type") ProductType type,
-			@Param("source") String source, @Param("q") String likePattern,
-			@Param("releaseMonth") String releaseMonth, @Param("droppedSince") Instant droppedSince,
-			@Param("nendoroid") Boolean nendoroid, @Param("gacha") Boolean gacha,
-			@Param("genre") WorkGenre genre, @Param("maker") String maker,
-			@Param("figureClass") FigureClass figureClass, @Param("minPrice") Integer minPrice,
-			@Param("maxPrice") Integer maxPrice, Pageable pageable);
+	List<KindCount> countKinds(@Param("workId") Long workId);
+
+	interface KindCount {
+
+		ProductType getType();
+
+		FigureClass getFigureClass();
+
+		long getCount();
+
+	}
 
 	interface Seen {
 
