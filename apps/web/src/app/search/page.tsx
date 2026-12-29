@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import ProductListing from "@/components/ProductListing";
-import WorkCard from "@/components/WorkCard";
-import { Main, Notice, PageHead, PageTitle, Section, SectionHead, SectionTitle, Skeleton, WorkGrid } from "@/components/ui";
+import { WorkRow, WorkRowList } from "@/components/WorkCard";
+import { Main, Notice, PageHead, PageTitle, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
 import { fetchWorks } from "@/lib/api";
 import { productFiltersFrom } from "@/lib/filters";
 import { first, pageFrom } from "@/lib/format";
@@ -37,11 +37,11 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searc
           <SectionHead>
             <SectionTitle>작품</SectionTitle>
           </SectionHead>
-          <WorkGrid>
+          <WorkRowList>
             {works.items.map((work) => (
-              <WorkCard key={work.id} work={work} />
+              <WorkRow key={work.id} work={work} />
             ))}
-          </WorkGrid>
+          </WorkRowList>
         </Section>
       )}
       <Section style={{ marginTop: 48 }}>

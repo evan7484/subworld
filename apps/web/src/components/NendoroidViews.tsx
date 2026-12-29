@@ -567,17 +567,11 @@ export function RecordPanel({ item }: { item: RecordItem }) {
   );
 }
 
-const Tiles = styled.dl`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-
-  div {
-    padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--shelf);
-  }
+const Summary = styled.dl`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
 
   dt {
     color: var(--ink-soft);
@@ -585,9 +579,10 @@ const Tiles = styled.dl`
   }
 
   dd {
-    margin: 2px 0 0;
-    font-size: 1.5rem;
+    margin: 0;
+    font-size: 1.25rem;
     font-weight: 700;
+    line-height: 1.4;
     font-variant-numeric: tabular-nums;
   }
 
@@ -597,13 +592,21 @@ const Tiles = styled.dl`
     font-size: 0.8125rem;
     font-weight: 400;
   }
+
+  @media (max-width: 480px) {
+    gap: 8px 20px;
+
+    dd {
+      font-size: 1.125rem;
+    }
+  }
 `;
 
 const Progress = styled.ul`
   display: grid;
-  gap: 10px;
-  max-width: 640px;
-  margin-top: 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 10px 32px;
+  margin-top: 16px;
 
   li {
     display: grid;
@@ -626,9 +629,9 @@ const Progress = styled.ul`
 
   i {
     grid-column: 1 / -1;
-    height: 8px;
+    height: 6px;
     overflow: hidden;
-    border-radius: 4px;
+    border-radius: 3px;
     background: var(--line);
   }
 
@@ -639,6 +642,42 @@ const Progress = styled.ul`
     background: ${RECORD_COLOR.OWNED};
   }
 `;
+
+const MoreSeries = styled.details`
+  margin-top: 12px;
+
+  summary {
+    width: fit-content;
+    padding: 4px 0;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  summary:hover {
+    color: var(--ink);
+  }
+`;
+
+const TOP_SERIES = 3;
+
+function SeriesProgress({ series }: Pick<CollectionStats, "series">) {
+  return (
+    <Progress aria-label="넨도로이드 작품별 수집률">
+      {series.map((s) => (
+        <li key={s.series}>
+          <span>{s.series}</span>
+          <em>
+            {s.owned} / {s.total}
+          </em>
+          <i>
+            <b style={{ width: `${s.total > 0 ? Math.min(100, (s.owned / s.total) * 100) : 0}%` }} />
+          </i>
+        </li>
+      ))}
+    </Progress>
+  );
+}
 
 export function StatsPanel({
   stats,
@@ -651,7 +690,7 @@ export function StatsPanel({
   const percent = stats.catalogSize > 0 ? (nendoroidOwned / stats.catalogSize) * 100 : 0;
   return (
     <>
-      <Tiles>
+      <Summary>
         <div>
           <dt>보유</dt>
           <dd>
@@ -669,29 +708,13 @@ export function StatsPanel({
           <dt>쓴 돈</dt>
           <dd>{formatPrice(stats.totalSpent)}</dd>
         </div>
-        <div>
-          <dt>찜</dt>
-          <dd>{formatCount(stats.wish)}종</dd>
-        </div>
-        <div>
-          <dt>예약</dt>
-          <dd>{formatCount(stats.preorder)}종</dd>
-        </div>
-      </Tiles>
-      {stats.series.length > 0 && (
-        <Progress aria-label="넨도로이드 작품별 수집률">
-          {stats.series.map((s) => (
-            <li key={s.series}>
-              <span>{s.series}</span>
-              <em>
-                {s.owned} / {s.total}
-              </em>
-              <i>
-                <b style={{ width: `${s.total > 0 ? Math.min(100, (s.owned / s.total) * 100) : 0}%` }} />
-              </i>
-            </li>
-          ))}
-        </Progress>
+      </Summary>
+      {stats.series.length > 0 && <SeriesProgress series={stats.series.slice(0, TOP_SERIES)} />}
+      {stats.series.length > TOP_SERIES && (
+        <MoreSeries>
+          <summary>다른 작품 {stats.series.length - TOP_SERIES}개</summary>
+          <SeriesProgress series={stats.series.slice(TOP_SERIES)} />
+        </MoreSeries>
       )}
     </>
   );
@@ -1166,7 +1189,7 @@ const FilterBar = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 40px 0 20px;
+  margin: 28px 0 20px;
 
   button {
     padding: 6px 14px;
@@ -1263,8 +1286,6 @@ export function MyCollection({
     const stats: CollectionStats = {
       ownedKinds: owned.length,
       ownedQuantity: owned.reduce((sum, r) => sum + r.quantity, 0),
-      wish: records.filter((r) => r.status === "WISH").length,
-      preorder: records.filter((r) => r.status === "PREORDER").length,
       totalSpent: owned.reduce((sum, r) => sum + (r.pricePaid ?? 0) * r.quantity, 0),
       catalogSize,
       series: [...bySeries]

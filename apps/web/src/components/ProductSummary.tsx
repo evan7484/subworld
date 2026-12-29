@@ -99,7 +99,48 @@ export const BuyButton = styled.a`
   }
 `;
 
-export default function ProductSummary({ product, children }: { product: ProductItem; children?: React.ReactNode }) {
+const Actions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+
+  ${BuyButton} {
+    margin-top: 0;
+  }
+
+  @media (max-width: 480px) {
+    > a {
+      flex: 1 1 auto;
+      padding-inline: 12px;
+      text-align: center;
+    }
+  }
+`;
+
+const DexButton = styled(Link)`
+  display: inline-block;
+  padding: 10px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  font-weight: 700;
+
+  &:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+`;
+
+export default function ProductSummary({
+  product,
+  dexHref,
+  children,
+}: {
+  product: ProductItem;
+  /** 이 상품이 도감에 있으면 그 주소 */
+  dexHref?: string;
+  children?: React.ReactNode;
+}) {
   const [failed, setFailed] = useState(false);
   const drop = dropPercent(product.price, product.previousPrice);
   const facts = [
@@ -139,9 +180,12 @@ export default function ProductSummary({ product, children }: { product: Product
           )}
           {facts.join(" · ")}
         </Facts>
-        <BuyButton href={product.productUrl} target="_blank" rel="noopener noreferrer nofollow">
-          {product.source.name}에서 보기 ↗
-        </BuyButton>
+        <Actions>
+          <BuyButton href={product.productUrl} target="_blank" rel="noopener noreferrer nofollow">
+            {product.source.name}에서 보기 ↗
+          </BuyButton>
+          {dexHref && <DexButton href={dexHref}>도감에서 비교·기록</DexButton>}
+        </Actions>
         {children}
       </div>
     </Wrap>
