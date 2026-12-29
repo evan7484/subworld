@@ -12,4 +12,6 @@ public interface FigureRecordRepository extends JpaRepository<FigureRecord, Long
 
 	Page<FigureRecord> findByUserId(Long userId, Pageable pageable);
 
+	void deleteByUserId(Long userId);
+
 }

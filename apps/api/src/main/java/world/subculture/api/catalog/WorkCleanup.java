@@ -13,6 +13,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import world.subculture.api.Jobs;
 import world.subculture.api.figure.FigureLinker;
 import world.subculture.api.figure.FigureRepository;
 import world.subculture.api.nendoroid.NendoroidLinker;
@@ -57,7 +58,7 @@ public class WorkCleanup {
 	}
 
 	/** 대표 사진 고르기와 피규어 묶기보다 먼저 돈다. */
-	@EventListener(ApplicationReadyEvent.class)
+	@EventListener(classes = ApplicationReadyEvent.class, condition = Jobs.ENABLED)
 	@Order(Ordered.HIGHEST_PRECEDENCE)
 	@Transactional
 	public void run() {

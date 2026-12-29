@@ -10,3 +10,4 @@ apps/api/data/
 # deploy: 비밀값, DB 덤프와 백업
 deploy/out/
 deploy/backups/
+.neon

@@ -3,9 +3,16 @@
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
-		# 검색 엔진에 나오지 않게 한다. 정식으로 공개할 때 이 줄을 지운다.
 		X-Robots-Tag "noindex, nofollow"
 	}
-	reverse_proxy web:3000
+	# 관리자용(/api/admin)과 사용자 기록(/api/internal)은 API가 토큰으로 막는다.
+	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8080
+	}
+	handle {
+		respond 404
+	}
 }

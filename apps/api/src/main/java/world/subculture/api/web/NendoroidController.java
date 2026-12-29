@@ -129,7 +129,7 @@ public class NendoroidController {
 		};
 		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
 				order);
-		return PageResponse.of(nendoroids.search(likePattern(q), workId, missingKo, guessedKo, gender,
+		return PageResponse.of(nendoroids.search(TextKeys.likePattern(q), workId, missingKo, guessedKo, gender,
 				missingGender, guessedGender, pageable), NendoroidItem::of);
 	}
 
@@ -211,13 +211,5 @@ public class NendoroidController {
 
 	private static String blankToNull(String s) {
 		return s == null || s.isBlank() ? null : s.strip();
-	}
-
-	private static String likePattern(String q) {
-		if (q == null) {
-			return null;
-		}
-		String cleaned = q.replace("%", " ").replace("_", " ").strip().toLowerCase(Locale.ROOT);
-		return cleaned.isEmpty() ? null : "%" + cleaned + "%";
 	}
 }

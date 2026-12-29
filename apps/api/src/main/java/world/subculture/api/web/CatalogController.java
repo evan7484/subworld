@@ -7,7 +7,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -19,6 +18,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import world.subculture.api.catalog.FigureClass;
+import world.subculture.api.catalog.TextKeys;
 import world.subculture.api.catalog.WorkGenre;
 import world.subculture.api.web.Dtos.Facets;
 import world.subculture.api.web.Dtos.Option;
@@ -93,7 +93,7 @@ public class CatalogController {
 			@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "24") int size) {
 		PageRequest pageable = PageRequest.of(pageIndex(page), pageSize(size),
 				Sort.by(Sort.Order.desc("productCount"), Sort.Order.asc("title")));
-		return PageResponse.of(works.search(likePattern(q), genre, missingGenre, guessedGenre, pageable), WorkSummary::of);
+		return PageResponse.of(works.search(TextKeys.likePattern(q), genre, missingGenre, guessedGenre, pageable), WorkSummary::of);
 	}
 
 	@GetMapping("/works/{id}")
@@ -122,7 +122,7 @@ public class CatalogController {
 		PageRequest pageable = PageRequest.of(pageIndex(page), pageSize(size), productSort(sort));
 		String month = blankToNull(releaseMonth);
 		Instant droppedSince = dropped ? Instant.now().minus(DROP_WINDOW) : null;
-		return PageResponse.of(products.search(workId, type, blankToNull(source), likePattern(q),
+		return PageResponse.of(products.search(workId, type, blankToNull(source), TextKeys.likePattern(q),
 				month != null ? parseMonth(month).toString() : null, droppedSince, nendoroid, gacha, genre,
 				blankToNull(maker), figureClass, minPrice, maxPrice, pageable), items::of);
 	}
@@ -242,14 +242,5 @@ public class CatalogController {
 
 	private static String blankToNull(String s) {
 		return s == null || s.isBlank() ? null : s;
-	}
-
-	/** LIKE 와일드카드 문자를 이스케이프하지 않고 제거한다: 검색어에 %나 _가 필요한 경우가 없다. */
-	private static String likePattern(String q) {
-		if (q == null) {
-			return null;
-		}
-		String cleaned = q.replace("%", " ").replace("_", " ").strip().toLowerCase(Locale.ROOT);
-		return cleaned.isEmpty() ? null : "%" + cleaned + "%";
 	}
 }

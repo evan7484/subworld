@@ -26,7 +26,7 @@ public interface FigureRepository extends JpaRepository<Figure, Long> {
 			  and ((:doll = true and f.kind = world.subculture.api.figure.Figure.Kind.NENDOROID_DOLL)
 			       or (:doll = false and (f.kind is null or f.kind = world.subculture.api.figure.Figure.Kind.FIGURE)))
 			  and (:workId is null or f.work.id = :workId)
-			  and (:q is null or f.searchText like :q)
+			  and (:q is null or replace(f.searchText, ' ', '') like :q)
 			""")
 	Page<Figure> search(@Param("doll") boolean doll, @Param("workId") Long workId, @Param("q") String likePattern, Pageable pageable);
 

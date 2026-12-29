@@ -19,7 +19,7 @@ public interface WorkRepository extends JpaRepository<Work, Long> {
 	 */
 	@Query("""
 			select w from Work w
-			where w.productCount > 0 and (:q is null or lower(w.title) like :q)
+			where w.productCount > 0 and (:q is null or replace(lower(w.title), ' ', '') like :q)
 			  and (:genre is null or w.genre = :genre)
 			  and (:missingGenre = false or w.genre is null)
 			  and (:guessedGenre = false or (w.genre is not null and (w.genreManual is null or w.genreManual = false)))

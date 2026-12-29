@@ -1,4 +1,4 @@
-# 서버 한 대에서 전부 돌린다. 밖으로는 caddy(80, 443)만 열린다.
+# API와 DB를 서버 한 대에서 돌린다. 웹은 Vercel에 있다. 밖으로는 caddy(80, 443)만 열린다.
 name: subworld
 
 services:
@@ -35,31 +35,10 @@ services:
       start_period: 120s
       retries: 5
 
-  web:
-    build:
-      context: ..
-      dockerfile: apps/web/Dockerfile
-    restart: unless-stopped
-    depends_on:
-      api: { condition: service_healthy }
-    environment:
-      API_BASE_URL: http://api:8080
-      AUTH_URL: https://${DOMAIN:?}
-      AUTH_SECRET: ${AUTH_SECRET:?}
-      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?}
-      ADMIN_API_TOKEN: ${ADMIN_API_TOKEN:?}
-      ADMIN_KAKAO_IDS: ${ADMIN_KAKAO_IDS:-}
-      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
-      KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      YES24_API_KEY: ${YES24_API_KEY:-}
-    mem_limit: 768m
-
   caddy:
     image: caddy:2
     restart: unless-stopped
-    depends_on: [web]
+    depends_on: [api]
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"

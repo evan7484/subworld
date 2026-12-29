@@ -28,6 +28,8 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew test
+        env:
+          PUBLISH_TEST_URL: jdbc:postgresql://localhost:5432/subculture
       # 배포 환경은 PostgreSQL이다. H2가 넘어가는 쿼리도 여기서는 실패할 수 있다.
       - run: ./gradlew test --rerun
         env:

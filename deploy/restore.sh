@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 docker compose up -d --wait db
 docker compose exec -T db pg_restore -l < "$dump" > /dev/null  # 깨진 파일이면 여기서 멈춘다
 ./backup.sh
-docker compose stop api web
+docker compose stop api
 docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U subculture -d postgres \
   -c 'drop database subculture with (force)' -c 'create database subculture'
 docker compose exec -T db pg_restore -U subculture -d subculture --no-owner --exit-on-error < "$dump"

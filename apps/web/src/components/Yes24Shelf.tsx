@@ -103,7 +103,7 @@ function Card({ item, note }: { item: Yes24Item; note?: string }) {
       >
         <Cover>
           {item.cover && !failed ? (
-            <img src={item.cover} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+            <img src={item.cover} alt="" loading="lazy" onError={() => setFailed(true)} />
           ) : (
             "이미지 없음"
           )}

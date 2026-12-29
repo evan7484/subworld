@@ -138,7 +138,6 @@ export default function ProductCard({ product, showWork = true }: { product: Pro
               src={product.imageUrl}
               alt=""
               loading="lazy"
-              referrerPolicy="no-referrer"
               onError={() => setImageFailed(true)}
             />
           ) : (

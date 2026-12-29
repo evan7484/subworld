@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import DeleteAccount from "@/components/DeleteAccount";
 import { BackupBox, BackupStatus, MyCollection } from "@/components/NendoroidViews";
 import { Main, PageHead, PageTitle, Section, Skeleton } from "@/components/ui";
 import { fetchNendoroidSeries, fetchNendoroids } from "@/lib/api";
@@ -23,6 +24,7 @@ async function Backup() {
       <BackupBox>
         <strong>{session.nickname ? `${session.nickname} 님 계정에 백업 중` : "계정에 백업 중"}</strong>
         <BackupStatus />
+        <DeleteAccount />
       </BackupBox>
     );
   }
