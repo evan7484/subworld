@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  # 손으로 돌리면 API 코드가 그대로여도 다시 배포한다.
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   api:
@@ -49,3 +54,49 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint:web
       - run: pnpm build:web
+
+  # API 코드가 바뀐 채로 main에 들어오면 Cloud Run에 올린다. 권한은 deploy/cloudrun/github.sh가 만든다.
+  # 환경변수와 크기 설정은 deploy.sh로 정한 것을 그대로 쓰고 이미지만 바꾼다.
+  deploy-api:
+    needs: [api, web]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency: deploy-api
+    env:
+      PROJECT: subworld-api-c57688
+      REGION: asia-southeast1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE" 2> /dev/null && git diff --quiet "$BEFORE" "$GITHUB_SHA" -- apps/api; then
+            echo "API 코드가 그대로라 배포하지 않습니다."
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+      # 구글 권한을 다루므로 버전 대신 커밋으로 고정한다.
+      - if: steps.changed.outputs.deploy
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/844904271531/locations/global/workloadIdentityPools/github/providers/subworld
+          service_account: github-deploy@subworld-api-c57688.iam.gserviceaccount.com
+      - if: steps.changed.outputs.deploy
+        run: |
+          image="$REGION-docker.pkg.dev/$PROJECT/cloud-run-source-deploy/subworld-api:$GITHUB_SHA"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$image" apps/api
+          docker push -q "$image"
+          gcloud run deploy subworld-api --project "$PROJECT" --region "$REGION" --image "$image" --quiet
+      - if: steps.changed.outputs.deploy
+        run: |
+          url="$(gcloud run services describe subworld-api --project "$PROJECT" --region "$REGION" --format 'value(status.url)')"
+          curl -fsS -m 60 --retry 10 --retry-delay 3 --retry-all-errors "$url/actuator/health"
+          curl -fsS -m 60 -o /dev/null "$url/api/products?size=1"

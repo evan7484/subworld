@@ -18,7 +18,8 @@
 5. `./budget.sh` → `./deploy.sh`. 빈 DB에 표가 만들어지고 API 주소가 나온다. 반영할 곳도 `apps/api/.env`에 적힌다.
 6. 로컬 API를 다시 켠 뒤 `deploy/publish.sh`. 처음에는 로컬의 사용자 기록도 같이 간다.
 7. `deploy/vercel-env.sh <API 주소> https://subworld.vercel.app` → `vercel redeploy subworld.vercel.app`
-8. 로그인 주소를 등록한다.
+8. `deploy/cloudrun/github.sh`: main에 병합하면 API가 배포되도록 권한을 만든다. 비밀 키는 만들지 않는다.
+9. 로그인 주소를 등록한다.
    - 카카오 개발자 콘솔 → 카카오 로그인 → Redirect URI에 `https://subworld.vercel.app/auth/callback/kakao`, 플랫폼 Web에 `https://subworld.vercel.app`
    - 구글 클라우드 콘솔 → OAuth 클라이언트 → 승인된 리디렉션 URI에 `https://subworld.vercel.app/auth/callback/google`, 동의 화면을 "프로덕션"으로 게시
 
@@ -27,8 +28,10 @@
 ```bash
 deploy/publish.sh crawl      # 새로 수집하고 반영. 로컬 API를 새벽 4시에 켜 두면 알아서 한다
 deploy/publish.sh            # 관리자 페이지에서 고친 것만 바로 반영
-deploy/cloudrun/deploy.sh    # API 코드를 고쳤을 때. 표가 바뀌었다면 반영보다 먼저 한다
+deploy/cloudrun/deploy.sh    # 환경변수나 크기를 바꿀 때. API 코드는 main에 병합하면 GitHub Actions가 올린다
 ```
+
+표가 바뀌는 코드라면 API 배포가 끝난 뒤에 반영한다. 화면(Vercel)이 API보다 몇 분 먼저 바뀌므로, 화면이 새 API를 쓰면 API를 먼저 병합한다. 배포만 다시 하려면 `gh workflow run ci.yml`.
 
 ## 요금
 
