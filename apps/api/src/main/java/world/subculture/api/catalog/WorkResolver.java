@@ -3,9 +3,11 @@ package world.subculture.api.catalog;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
@@ -28,6 +30,8 @@ public class WorkResolver {
 	/** 다른 표기의 키 → 대표 작품명 */
 	private final Map<String, String> canonicalTitleByAliasKey = new HashMap<>();
 
+	private final Set<String> notWorkKeys = new HashSet<>();
+
 	private volatile List<WorkKey> matchIndex;
 
 	public WorkResolver(WorkRepository works, CatalogProperties properties) {
@@ -37,14 +41,29 @@ public class WorkResolver {
 				canonicalTitleByAliasKey.put(TextKeys.normalize(other), alias.title());
 			}
 		}
+		properties.notWorks().forEach(name -> notWorkKeys.add(TextKeys.normalize(name)));
 	}
 
-	/** @return 작품명이 글자·숫자를 하나도 담고 있지 않으면 null */
+	boolean isNotWork(String normKey) {
+		return notWorkKeys.contains(normKey);
+	}
+
+	/** 다른 표기의 키 → 대표 작품명 */
+	Map<String, String> aliases() {
+		return canonicalTitleByAliasKey;
+	}
+
+	/** 작품을 지우거나 합친 뒤에 부른다. */
+	void forgetIndex() {
+		matchIndex = null;
+	}
+
+	/** @return 작품명이 글자·숫자를 하나도 담고 있지 않거나 작품이 아닌 이름(제조사)이면 null */
 	public Work findOrCreate(String workTitle) {
 		String title = SERIES_SUFFIX.matcher(workTitle.strip()).replaceFirst("");
 		title = canonicalTitleByAliasKey.getOrDefault(TextKeys.normalize(title), title);
 		String key = TextKeys.normalize(title);
-		if (key.isEmpty()) {
+		if (key.isEmpty() || notWorkKeys.contains(key)) {
 			return null;
 		}
 		Optional<Work> exact = works.findByNormKey(key);

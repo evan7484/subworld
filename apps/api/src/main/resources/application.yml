@@ -73,7 +73,9 @@ crawler:
       default-type: FIGURE
       # 왼쪽 메뉴의 "작품별 모아보기 > 초성 > 작품" 중 가장 안쪽 단계가 작품이다.
       work-category-page: /product/list.html?cate_no=137
-      work-category-selector: "ul.subCategory > li > a"
+      work-category-selector: 'li:has(> a[href="/product/list.html?cate_no=137"]) ul.subCategory > li > a'
+      # 같은 메뉴의 "제조사별 모아보기"는 모양이 같지만 작품이 아니다.
+      extra-category-selector: 'li:has(> a[href="/product/list.html?cate_no=143"]) ul.subCategory > li > a'
       max-work-categories: ${CRAWLER_MAX_WORKS:0}
       max-pages-per-category: ${CRAWLER_MAX_PAGES:50}
     - id: comics-art
@@ -177,3 +179,92 @@ catalog:
       aliases: ["은혼"]
     - title: "오자마녀 도레미"
       aliases: ["꼬마마법사 레미", "꼬마 마법사 레미"]
+    - title: "SPY×FAMILY"
+      aliases: ["스파이 패밀리"]
+    - title: "벽람항로(아주르 레인)"
+      aliases: ["벽람항로"]
+    - title: "붕괴 : 스타레일"
+      aliases: ["스타레일"]
+    - title: "붕괴 3rd"
+      aliases: ["붕괴3"]
+    - title: "헌터×헌터"
+      aliases: ["헌터x헌터"]
+    - title: "미소녀 전사 세일러문"
+      aliases: ["세일러문"]
+    - title: "THE IDOLM@STER"
+      aliases: ["아이돌 마스터"]
+    - title: "전생했더니 슬라임이었던 건에 대하여"
+      aliases: ["전생했더니 슬라임"]
+    - title: "무직전생 이세계에 갔으면 최선을 다한다"
+      aliases: ["무직전생"]
+    - title: "마법소녀 마도카 마기카"
+      aliases: ["마도카 마기카"]
+    - title: "명일방주"
+      aliases: ["명일방주(아크나이츠)"]
+    - title: "명조: 워더링 웨이브"
+      aliases: ["명조"]
+    - title: "청춘 돼지는 바니 걸 선배의 꿈을 꾸지 않는다"
+      aliases: ["청춘돼지", "청춘돼지는 바니걸 선배의"]
+    - title: "가끔씩 툭하고 러시아어로 부끄러워하는 옆자리의 아랴 양"
+      aliases: ["러시부끄(가끔씩툭하고~)", "러시부끄"]
+    - title: "이 멋진 세계에 축복을"
+      aliases: ["코노스바(이멋진세계에축볼을)", "코노스바"]
+    - title: "던전에서 만남을 추구하면 안되는걸까"
+      aliases: ["던전에서만남을추구하면안되는걸가"]
+    - title: "나의 히어로 아카데미아"
+      aliases: ["히어로아카데미아"]
+    - title: "가정교사 히트맨 REBORN!"
+      aliases: ["가정교사 히트맨 리본!"]
+    - title: "마동왕 그랑조트"
+      aliases: ["그랑죠"]
+    - title: "신세기 GPX 사이버 포뮬러"
+      aliases: ["사이버포뮬러", "신세기 사이버 포뮬러"]
+    - title: "고깔모자의 아틀리에"
+      aliases: ["고깔모자 아틀리에"]
+    - title: "초(超) 가구야 공주!"
+      aliases: ["초 가구야 공주"]
+    - title: "ALIEN STAGE"
+      aliases: ["에일리언 스테이지"]
+    - title: "트릭컬 리바이브"
+      aliases: ["트릭컬 RE:VIVE"]
+    - title: "뮤즈 대시"
+      aliases: ["Muse Dash"]
+    - title: "WIND BREAKER"
+      aliases: ["윈드브레이커"]
+    - title: "BanG Dream!"
+      aliases: ["뱅드림"]
+    - title: "더 킹 오브 파이터즈"
+      aliases: ["킹 오브 파이터즈"]
+    - title: "프린세스 커넥트! Re:Dive"
+      aliases: ["프린세스 커넥트"]
+    - title: "니어 오토마타"
+      aliases: ["NieR:Automata", "NieR:Automata(니어 오토마타)"]
+    - title: "디지몬 어드벤처"
+      aliases: ["디지몬 어드벤쳐"]
+    - title: "마블"
+      aliases: ["MARVEL 마블"]
+    - title: "유루캠△"
+      aliases: ["유루캠Δ"]
+    - title: "산리오"
+      aliases: ["산리오 캐릭터즈"]
+    - title: "역시 내 청춘 러브 코미디는 잘못됐다"
+      aliases: ["역시 내 청춘 러브코메디는 잘못됐다"]
+    - title: "보루토 나루토 넥스트 제너레이션즈"
+      aliases: ["보루토"]
+    - title: "천원돌파 그렌라간"
+      aliases: ["그렌라간"]
+  # 쇼핑몰이 작품 자리에 적지만 작품이 아닌 이름 (제조사, 기타 분류). 이 이름으로는 작품을 만들지 않는다.
+  not-works:
+    ["굿스마일 계열", "골든헤드", "네이티브 계열", "다이키공업", "디자인코코(Design COCO)", "리코루느", "러블리", "리보즈 (Ribose)",
+     "리버스스튜디오", "LEMOE", "림랜드", "레이즈드림", "메가하우스", "미메요이 (MIMEYOI)", "맥스큐트", "미토스",
+     "모쇼", "모델웨이", "마기아츠 (Magi Art)", "매드하우스", "MSGM프로젝트", "버텍스", "블리츠웨이", "비숍론도",
+     "바인딩 (BINDING)", "비브라스타", "비비버튼", "베어판다", "벨파인", "블로키", "부시로드", "센티넬",
+     "세가", "시키아님(SIKIANIM)", "스피리테일", "스퀘어에닉스", "스카이X스튜디오", "스네일쉘", "솔라레인(Solarain)", "CCS토이즈",
+     "쓰리제로", "알터", "웨이브", "에이펙스 (APEX)", "이스트림", "액션토이즈", "아마쿠니", "아스트럼디자인",
+     "인피니티스튜디오", "애니기프트(Anigift)", "애니메스터(Animester)", "엔소토이즈", "앨리스글린트", "유니온크리에이티브", "애니게임", "오렌지캣",
+     "아트스톰", "오마하(OMAHA)", "알파맥스", "엑스플러스(X-PLUS)", "에이디멘션", "ASCENDIA", "AFORCE", "장도모형",
+     "젠틀맨(Gentlemen)", "조이토이", "창모완 (TRON-MODEL)", "코토부키야", "큐즈Q", "퀸테드", "카와디자인", "키위토이즈",
+     "컴투스", "큐식스", "켈베로스프로젝트", "쿠로게임즈", "타카라토미", "타이토", "트라이이글스", "플레어",
+     "퓨어 (PURE)", "파티룩", "포즈플러스(POSE+)", "플럼(PLUM)", "핑크챰", "핑크망고", "하나비", "핫토이",
+     "하비맥스", "후류", "하비사쿠라", "힐링", "하코이리무스메", "하비레인저", "반프레스토", "오렌지루즈",
+     "에이펙스토이즈", "제일복권", "일러스트피규어", "기타"]

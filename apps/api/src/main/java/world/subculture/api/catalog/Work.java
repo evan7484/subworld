@@ -101,6 +101,21 @@ public class Work {
 		return genre;
 	}
 
+	void rename(String title, String normKey) {
+		this.title = title;
+		this.normKey = normKey;
+	}
+
+	/** 합쳐져 사라질 작품에 관리자가 정해 둔 것이 있으면 이어받는다. */
+	void inheritManual(Work other) {
+		if (Boolean.TRUE.equals(other.genreManual) && !Boolean.TRUE.equals(genreManual)) {
+			editGenre(other.genre);
+		}
+		if (other.isImageManual() && !isImageManual()) {
+			editImage(other.imageUrl);
+		}
+	}
+
 	/** 관리자가 직접 정한다. null이면 장르 없음으로 두고, 추정값도 다시 채우지 않는다. */
 	public void editGenre(WorkGenre genre) {
 		this.genre = genre;

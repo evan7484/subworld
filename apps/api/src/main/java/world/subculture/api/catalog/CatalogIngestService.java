@@ -40,8 +40,10 @@ public class CatalogIngestService {
 	@Transactional
 	public boolean ingest(String source, CrawledProduct item) {
 		Instant now = Instant.now();
-		Work work = item.workTitle() != null ? workResolver.findOrCreate(item.workTitle())
-				: workResolver.matchByProductTitle(item.title()).orElse(null);
+		Work work = item.workTitle() != null ? workResolver.findOrCreate(item.workTitle()) : null;
+		if (work == null) {
+			work = workResolver.matchByProductTitle(item.title()).orElse(null);
+		}
 		if (work == null && item.requireWork()) {
 			// 예전 실행에서 잘못 연결돼 들어온 상품이면 치운다.
 			products.findBySourceAndExternalId(source, item.externalId()).ifPresent(stale -> {
