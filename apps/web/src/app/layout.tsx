@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import GlobalStyle from "@/components/GlobalStyle";
 import { AccountMenu, NavAccountMenu } from "@/components/NendoroidViews";
 import NavigationProgress from "@/components/NavigationProgress";
+import { PushSync } from "@/components/PushToggle";
 import RecordSync from "@/components/RecordSync";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           />
           {children}
           <SiteFooter />
+          <PushSync />
         </StyledComponentsRegistry>
       </body>
     </html>

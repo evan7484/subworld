@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import DeleteAccount from "@/components/DeleteAccount";
 import { BackupBox, BackupStatus, MyCollection } from "@/components/NendoroidViews";
+import PushToggle from "@/components/PushToggle";
 import { Main, PageHead, PageTitle, Section, Skeleton } from "@/components/ui";
 import { fetchNendoroidSeries, fetchNendoroids } from "@/lib/api";
 import { enabledProviders, getSession } from "@/lib/auth";
@@ -15,6 +17,13 @@ async function Collection() {
       seriesTotals={Object.fromEntries(series.map((s) => [s.series, s.total]))}
     />
   );
+}
+
+/** 키를 요청 때 읽는다: 그래야 빌드 때의 환경변수로 굳지 않는다. */
+async function Push() {
+  await connection();
+  const publicKey = process.env.VAPID_PUBLIC_KEY;
+  return publicKey ? <PushToggle publicKey={publicKey} /> : null;
 }
 
 async function Backup() {
@@ -46,6 +55,9 @@ export default function CollectionPage() {
       <Section style={{ marginTop: 24 }}>
         <Suspense fallback={<Skeleton $height={320} />}>
           <Collection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Push />
         </Suspense>
         <Suspense fallback={null}>
           <Backup />
