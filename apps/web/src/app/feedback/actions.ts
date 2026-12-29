@@ -2,7 +2,9 @@
 
 import { createHmac } from "node:crypto";
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { MAX_MESSAGE, REASON_LABEL, sendFeedback, type FeedbackReason } from "@/lib/feedback";
+import { notifyFeedback } from "@/lib/notify";
 
 export interface FeedbackState {
   ok: boolean;
@@ -31,6 +33,8 @@ function isBot(form: FormData): boolean {
 async function send(body: Omit<Parameters<typeof sendFeedback>[0], "client">, done: string): Promise<FeedbackState> {
   try {
     const result = await sendFeedback({ ...body, client: await clientKey() });
+    // 보낸 사람은 알림을 기다리지 않는다.
+    if (result === "ok") after(() => notifyFeedback(body.kind, body.reason));
     return result === "ok" ? { ok: true, message: done } : { ok: false, message: result === "limited" ? LIMITED : FAILED };
   } catch (error) {
     console.error("제보 저장 실패", error);
