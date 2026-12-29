@@ -1,0 +1,28 @@
+name: 작업
+description: 만들거나 고칠 일
+labels: [enhancement]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: 왜
+      description: 지금 무엇이 불편한지, 하고 나면 무엇이 좋아지는지
+    validations:
+      required: true
+  - type: textarea
+    id: todo
+    attributes:
+      label: 할 일
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 끝난 기준
+      description: 무엇이 되면 닫을지
+  - type: textarea
+    id: notes
+    attributes:
+      label: 참고
+      description: 링크, 화면, 걸리는 점

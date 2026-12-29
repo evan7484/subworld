@@ -66,6 +66,9 @@ public interface WorkRepository extends JpaRepository<Work, Long>, JpaSpecificat
 		}, pageable);
 	}
 
+	@Query("select w.id from Work w where w.productCount > 0 order by w.productCount desc")
+	List<Long> findListedIds();
+
 	@Modifying
 	@Query("update Work w set w.productCount = (select count(p) from Product p where p.work = w)")
 	void refreshProductCounts();

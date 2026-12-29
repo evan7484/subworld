@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { GenreEditList, NendoroidSearch } from "@/components/NendoroidViews";
@@ -8,6 +9,11 @@ import { fetchWorks } from "@/lib/api";
 import { first, formatCount, hrefWith, pageFrom } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
 import { editGenreAction } from "./actions";
+
+export const metadata: Metadata = {
+  title: "작품 장르 보정",
+  robots: { index: false },
+};
 
 async function AdminContent({ searchParams }: Pick<PageProps<"/admin/works">, "searchParams">) {
   const query = await searchParams;
@@ -82,8 +88,6 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin/works">, "s
 export default function AdminWorksPage({ searchParams }: PageProps<"/admin/works">) {
   return (
     <Main>
-      <title>작품 장르 보정 | 서브월드</title>
-      <meta name="robots" content="noindex" />
       <PageHead>
         <PageTitle>작품 장르 보정</PageTitle>
       </PageHead>

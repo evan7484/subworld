@@ -132,4 +132,15 @@ class SearchApiTest {
 			.andExpect(jsonPath("$[0].work").doesNotExist())
 			.andExpect(jsonPath("$[0].nicknames[?(@ == '블아')]").exists());
 	}
+
+	@Test
+	void sitemapListsWorksButOnlyComparableFigures() throws Exception {
+		mvc.perform(get("/api/sitemap"))
+			.andExpect(jsonPath("$.works.length()").value(4))
+			.andExpect(jsonPath("$.figures.length()").value(0));
+		ingest.ingest("other", new CrawledProduct("5", "고토 히토리 1/7", ProductType.FIGURE, null, 9000, null,
+				"https://other/5", "봇치 더 록!"));
+		linker.relink();
+		mvc.perform(get("/api/sitemap")).andExpect(jsonPath("$.figures.length()").value(1));
+	}
 }

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import ProductListing from "@/components/ProductListing";
@@ -7,6 +8,16 @@ import { fetchTypes } from "@/lib/api";
 import { productFiltersFrom } from "@/lib/filters";
 import { first, pageFrom } from "@/lib/format";
 import { nendoFilterFrom, PRODUCT_TYPES, sortFrom, TYPE_LABEL, typeFromSlug, typeSlug, type ProductType } from "@/lib/types";
+
+export async function generateMetadata({ params }: PageProps<"/types/[type]">): Promise<Metadata> {
+  const type = typeFromSlug((await params).type);
+  if (!type) return {};
+  return {
+    title: `${TYPE_LABEL[type]} 모아보기`,
+    description: `여러 쇼핑몰의 애니 ${TYPE_LABEL[type]} 상품을 작품, 제조사, 가격으로 골라 봅니다.`,
+    alternates: { canonical: `/types/${typeSlug(type)}` },
+  };
+}
 
 const TYPE_HREFS = Object.fromEntries(PRODUCT_TYPES.map((t) => [t, `/types/${typeSlug(t)}`])) as Record<
   ProductType,
@@ -20,7 +31,6 @@ async function TypeContent({ params, searchParams }: PageProps<"/types/[type]">)
 
   return (
     <>
-      <title>{`${TYPE_LABEL[type]} 모아보기 | 서브월드`}</title>
       <PageHead>
         <PageTitle>{TYPE_LABEL[type]}</PageTitle>
       </PageHead>

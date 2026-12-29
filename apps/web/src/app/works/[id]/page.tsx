@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -11,6 +12,17 @@ import { fetchWork } from "@/lib/api";
 import { productFiltersFrom } from "@/lib/filters";
 import { first, formatCount, hrefWith, pageFrom } from "@/lib/format";
 import { GENRE_LABEL, PRODUCT_TYPES, sortFrom, typeFromSlug, typeSlug, type ProductType, nendoFilterFrom } from "@/lib/types";
+
+export async function generateMetadata({ params }: PageProps<"/works/[id]">): Promise<Metadata> {
+  const id = Number((await params).id);
+  const work = Number.isInteger(id) && id > 0 ? await fetchWork(id) : null;
+  if (!work) return {};
+  return {
+    title: `${work.title} 피규어·굿즈`,
+    description: `${work.title}의 피규어, 굿즈, 음반 ${formatCount(work.productCount)}개를 쇼핑몰별 가격과 발매 일정으로 모아 봅니다.`,
+    alternates: { canonical: `/works/${id}` },
+  };
+}
 
 const SHELF_SIZE = 12;
 
@@ -49,7 +61,6 @@ async function WorkContent({ params, searchParams }: PageProps<"/works/[id]">) {
 
   return (
     <>
-      <title>{`${work.title} 굿즈 모아보기 | 서브월드`}</title>
       <PageHead>
         <PageTitle>{work.title}</PageTitle>
         <PageMeta>

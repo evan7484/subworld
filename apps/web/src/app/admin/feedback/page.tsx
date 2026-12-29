@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import FeedbackList from "@/components/FeedbackList";
@@ -8,6 +9,11 @@ import { fetchFeedback } from "@/lib/feedback";
 import { first, formatCount, hrefWith, pageFrom } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
 import { handleFeedbackAction } from "./actions";
+
+export const metadata: Metadata = {
+  title: "제보와 신고",
+  robots: { index: false },
+};
 
 async function Content({ searchParams }: Pick<PageProps<"/admin/feedback">, "searchParams">) {
   const query = await searchParams;
@@ -61,8 +67,6 @@ async function Content({ searchParams }: Pick<PageProps<"/admin/feedback">, "sea
 export default function AdminFeedbackPage({ searchParams }: PageProps<"/admin/feedback">) {
   return (
     <Main>
-      <title>제보와 신고 | 서브월드</title>
-      <meta name="robots" content="noindex" />
       <PageHead>
         <PageTitle>제보와 신고</PageTitle>
       </PageHead>

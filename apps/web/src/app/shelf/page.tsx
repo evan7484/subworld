@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import CollectCard from "@/components/CollectCard";
@@ -6,6 +7,11 @@ import { Main, Notice, PageHead, PageMeta, PageTitle, Section, Skeleton } from "
 import { fetchFigureBatch, fetchNendoroidBatch } from "@/lib/api";
 import { figureRecordItem, nendoroidRecordItem } from "@/lib/record-items";
 import { parseShelf } from "@/lib/shelf";
+
+export const metadata: Metadata = {
+  title: "진열장",
+  robots: { index: false },
+};
 
 async function Shelf({ searchParams }: Pick<PageProps<"/shelf">, "searchParams">) {
   const shelf = parseShelf(await searchParams);
@@ -49,7 +55,6 @@ async function Shelf({ searchParams }: Pick<PageProps<"/shelf">, "searchParams">
 export default function ShelfPage({ searchParams }: PageProps<"/shelf">) {
   return (
     <Main>
-      <title>진열장 | 서브월드</title>
       <Suspense fallback={<Skeleton $height={480} style={{ marginTop: 48 }} />}>
         <Shelf searchParams={searchParams} />
       </Suspense>

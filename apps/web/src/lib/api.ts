@@ -124,6 +124,11 @@ export function fetchRelated(q: string) {
   return getOrThrow<RelatedSearch>("/api/search/related", { q });
 }
 
+/** 검색 엔진에 알릴 화면들. */
+export function fetchSitemap() {
+  return getOrThrow<{ works: number[]; nendoroids: string[]; figures: number[] }>("/api/sitemap");
+}
+
 /** 검색창 자동완성에 쓸 작품과 캐릭터 이름 전부. */
 export function fetchSearchNames() {
   return getOrThrow<{ label: string; workId: number; work: string | null; products: number; nicknames: string[] }[]>(

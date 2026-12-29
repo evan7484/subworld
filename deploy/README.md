@@ -43,10 +43,9 @@ deploy/cloudrun/deploy.sh    # 환경변수나 크기를 바꿀 때. API 코드�
 - Cloud Run은 월 180,000 vCPU초, 이미지 저장 0.5GB, 나가는 데이터 1GB까지 무료다. Neon은 1GB, 월 100 CU시간, 전송 5GB를 넘으면 요금 대신 멈춘다.
 - `budget.sh`가 만든 함수는 예산을 넘기면 결제를 끊는다. 집계가 늦어 조금 넘길 수 있다. 끊기면 API가 멈추고, 콘솔의 Billing에서 다시 연결한 뒤 `deploy.sh`를 돌려야 한다.
 
-## 정식 공개 전
+## 검색 노출
 
-- `apps/web/next.config.ts`의 `X-Robots-Tag`는 검색 엔진 노출을 막는다. 공개할 때 지운다.
-- 굿스마일 공식 사진과 상품 정보를 쓰는 문제를 정리한다.
+`apps/web/src/app/robots.ts`와 `sitemap.ts`가 정한다. 작품, 넨도로이드, 여러 쇼핑몰에서 파는 피규어만 알리고 상품 상세와 필터 화면은 막는다. 다 열면 검색 로봇이 무료 한도를 쓴다.
 
 ---
 

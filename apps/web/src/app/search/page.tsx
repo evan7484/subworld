@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import ProductListing from "@/components/ProductListing";
 import { WorkRow, WorkRowList } from "@/components/WorkCard";
@@ -6,6 +7,11 @@ import { fetchRelated } from "@/lib/api";
 import { productFiltersFrom } from "@/lib/filters";
 import { first, hrefWith, pageFrom } from "@/lib/format";
 import { nendoFilterFrom, RELEVANCE, sortFrom } from "@/lib/types";
+
+export async function generateMetadata({ searchParams }: PageProps<"/search">): Promise<Metadata> {
+  const q = first((await searchParams).q)?.trim();
+  return { title: q ? `“${q}” 검색 결과` : "검색", robots: { index: false } };
+}
 
 async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searchParams">) {
   const query = await searchParams;
@@ -31,7 +37,6 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searc
 
   return (
     <>
-      <title>{`"${q}" 검색 결과 | 서브월드`}</title>
       <PageHead>
         <PageTitle>“{q}” 검색 결과</PageTitle>
         {corrected && <PageMeta>“{typed}”에 맞는 상품이 없어 “{corrected}”로 찾았습니다.</PageMeta>}

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -11,6 +12,18 @@ import { figureRecordItem } from "@/lib/record-items";
 import type { FigureDetail } from "@/lib/types";
 import { usedQuery } from "@/lib/used";
 import { moveOfferAction } from "../actions";
+
+export async function generateMetadata({ params }: PageProps<"/figures/[id]">): Promise<Metadata> {
+  const id = Number((await params).id);
+  const detail = Number.isInteger(id) && id > 0 ? await fetchFigure(id) : null;
+  if (!detail) return {};
+  const { name, work } = detail.figure;
+  return {
+    title: `${name} 피규어 가격 비교`,
+    description: `${work ? `${work.title} ` : ""}${name} 피규어를 파는 쇼핑몰의 가격을 비교합니다.`,
+    alternates: { canonical: `/figures/${id}` },
+  };
+}
 
 /** 관리자만 보는 칸: 자동으로 묶은 것이 틀렸을 때 상품을 떼어내거나 다른 피규어로 옮긴다. */
 async function AdminTools({ detail, status }: { detail: FigureDetail; status: "moved" | "failed" | null }) {
@@ -83,7 +96,6 @@ async function FigureContent({ params, searchParams }: PageProps<"/figures/[id]"
 
   return (
     <>
-      <title>{`${figure.name} | 피규어 도감 | 서브월드`}</title>
       <NendoroidHeader kicker={figure.kind === "NENDOROID_DOLL" ? "넨도로이드 돌" : "피규어"} name={figure.name} nameJa={null} imageUrl={figure.imageUrl} facts={facts}>
         <BestOffer offers={offerItems} />
         <div style={{ marginTop: 24 }}>

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -10,6 +11,19 @@ import { fetchNendoroid } from "@/lib/api";
 import { formatMonth, formatYen, nendoroidNumberLabel } from "@/lib/format";
 import { nendoroidRecordItem } from "@/lib/record-items";
 import { GENDER_LABEL } from "@/lib/types";
+
+export async function generateMetadata({ params }: PageProps<"/nendoroids/[number]">): Promise<Metadata> {
+  const number = decodeURIComponent((await params).number).toLowerCase();
+  const detail = /^[0-9a-z-]{1,10}$/.test(number) ? await fetchNendoroid(number) : null;
+  if (!detail) return {};
+  const n = detail.nendoroid;
+  const name = `넨도로이드 ${nendoroidNumberLabel(n.number)} ${n.name}`;
+  return {
+    title: name,
+    description: `${name}${n.series ? ` (${n.series})` : ""}의 국내 판매처와 가격, 발매 정보를 봅니다.`,
+    alternates: { canonical: `/nendoroids/${n.number}` },
+  };
+}
 
 async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]">, "params">) {
   const number = decodeURIComponent((await params).number).toLowerCase();
@@ -42,7 +56,6 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
 
   return (
     <>
-      <title>{`넨도로이드 ${label} ${n.name} | 서브월드`}</title>
       <NendoroidHeader numberLabel={label} name={n.name} nameJa={n.nameKo ? n.nameJa : null} imageUrl={n.imageUrl} facts={facts}>
         <BestOffer offers={detail.offers} />
         <div style={{ marginTop: 24 }}>

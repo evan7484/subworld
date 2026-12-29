@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { editWorkImageAction } from "@/app/products/actions";
@@ -9,6 +10,13 @@ import { Main, Section, SectionHead, SectionTitle, Skeleton } from "@/components
 import { getAdmin } from "@/lib/admin";
 import { fetchProduct, fetchWork } from "@/lib/api";
 import { usedQuery } from "@/lib/used";
+
+export async function generateMetadata({ params }: PageProps<"/products/[id]">): Promise<Metadata> {
+  const id = Number((await params).id);
+  const detail = Number.isInteger(id) && id > 0 ? await fetchProduct(id) : null;
+  // 쇼핑몰의 상품 화면과 내용이 겹치므로 검색 결과에는 내지 않는다.
+  return { title: detail?.product.title, robots: { index: false } };
+}
 
 async function ProductContent({ params }: Pick<PageProps<"/products/[id]">, "params">) {
   const id = Number((await params).id);
@@ -24,7 +32,6 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[id]">, "par
 
   return (
     <>
-      <title>{`${product.title} | 서브월드`}</title>
       <ProductSummary product={product} dexHref={dexHref}>
         <div style={{ marginTop: 24 }}>
           <UsedMarketLinks query={usedQuery(product.title)} />

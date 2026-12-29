@@ -93,6 +93,9 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long>, Jpa
 	@Query("select n.nameKo from Nendoroid n where n.nameKo is not null order by n.numberValue")
 	List<String> findKoreanNames();
 
+	@Query("select n.number from Nendoroid n order by n.numberValue desc, n.number")
+	List<String> findAllNumbers();
+
 	interface CharacterRow {
 
 		String getName();
