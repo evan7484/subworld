@@ -25,6 +25,12 @@ export async function upsertUser(provider: string, providerId: string, nickname:
   return json<{ id: number; nickname: string | null }>(res, "사용자 등록");
 }
 
+/** 회원 탈퇴: 계정과 기록을 모두 지운다. */
+export async function deleteUser(userId: number): Promise<void> {
+  const res = await call(`/users/${userId}`, { method: "DELETE" });
+  if (!res.ok) throw new Error(`탈퇴 실패 ${res.status}`);
+}
+
 export async function fetchRecords(userId: number, params: { status?: RecordStatus; page?: number; size?: number }) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) if (value !== undefined) query.set(key, String(value));

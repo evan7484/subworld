@@ -124,6 +124,13 @@ export function deleteLocalRecord(key: string) {
   write({ ...all, [key]: { ...existing, deleted: true, dirty: true, updatedAt: new Date().toISOString() } });
 }
 
+/** 계정을 지울 때: 브라우저의 기록을 아직 백업하지 않은 것으로 돌려, 나중에 다시 가입해도 남게 한다. */
+export function forgetBackup() {
+  const next: RecordMap = {};
+  for (const [key, record] of Object.entries(read())) if (!record.deleted) next[key] = { ...record, dirty: true };
+  write(next);
+}
+
 /**
  * 백업이 끝난 뒤: 계정의 기록으로 바꾸되, 백업하는 사이에 또 고친 것은 남긴다.
  * `pushed`는 이번에 올린 기록의 키 → 올릴 때의 updatedAt.

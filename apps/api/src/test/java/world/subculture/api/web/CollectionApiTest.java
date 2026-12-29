@@ -171,6 +171,28 @@ class CollectionApiTest {
 	}
 
 	@Test
+	void deletingAccountRemovesOnlyThatUsersData() throws Exception {
+		long other = loginAs("google", "222");
+		for (long id : new long[] { userId, other }) {
+			mvc.perform(internal(put("/api/internal/users/" + id + "/records/407")).content("{\"status\":\"OWNED\"}"));
+			mvc.perform(internal(put("/api/internal/users/" + id + "/figure-records/999999"))
+				.content("{\"status\":\"OWNED\",\"title\":\"도감에 없는 피규어\"}")).andExpect(status().isOk());
+		}
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+			.delete("/api/internal/users/" + userId)).andExpect(status().isUnauthorized());
+
+		mvc.perform(internal(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+			.delete("/api/internal/users/" + userId))).andExpect(status().isNoContent());
+
+		mvc.perform(internal(get("/api/internal/users/" + userId + "/records"))).andExpect(status().isNotFound());
+		mvc.perform(internal(get("/api/internal/users/" + userId + "/figure-records")))
+			.andExpect(jsonPath("$.totalItems").value(0));
+		mvc.perform(internal(get("/api/internal/users/" + other + "/records"))).andExpect(jsonPath("$.totalItems").value(1));
+		mvc.perform(internal(get("/api/internal/users/" + other + "/figure-records")))
+			.andExpect(jsonPath("$.totalItems").value(1));
+	}
+
+	@Test
 	void recordsAreSeparatePerUser() throws Exception {
 		long other = loginAs("google", "222");
 		mvc.perform(internal(put("/api/internal/users/" + userId + "/records/407")).content("{\"status\":\"OWNED\"}"));

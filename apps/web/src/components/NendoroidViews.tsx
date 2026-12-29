@@ -184,7 +184,7 @@ export function NendoroidHeader({
     <Wrap>
       <Photo>
         {imageUrl && !failed ? (
-          <img src={imageUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+          <img src={imageUrl} alt="" onError={() => setFailed(true)} />
         ) : (
           "이미지 없음"
         )}
@@ -999,7 +999,7 @@ export function KoreanEditList({
           <form action={save}>
             <input type="hidden" name="number" value={n.number} />
             <input type="hidden" name="back" value={back} />
-            {n.imageUrl ? <img src={n.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i />}
+            {n.imageUrl ? <img src={n.imageUrl} alt="" loading="lazy" /> : <i />}
             <p>
               <strong>{nendoroidNumberLabel(n.number)}</strong> <span lang="ja">{n.nameJa}</span>
               <small lang={n.nameKo ? undefined : "ja"}>{n.series}</small>
@@ -1115,7 +1115,7 @@ export function GenderEditList({
           <form action={save}>
             <input type="hidden" name="number" value={n.number} />
             <input type="hidden" name="back" value={back} />
-            {n.imageUrl ? <img src={n.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i />}
+            {n.imageUrl ? <img src={n.imageUrl} alt="" loading="lazy" /> : <i />}
             <p>
               <strong>{nendoroidNumberLabel(n.number)}</strong> <span lang={n.nameKo ? undefined : "ja"}>{n.name}</span>
               <small lang={n.nameKo ? undefined : "ja"}>{n.series}</small>
@@ -1158,7 +1158,7 @@ export function GenreEditList({
           <form action={save}>
             <input type="hidden" name="id" value={w.id} />
             <input type="hidden" name="back" value={back} />
-            {w.imageUrl ? <img src={w.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i />}
+            {w.imageUrl ? <img src={w.imageUrl} alt="" loading="lazy" /> : <i />}
             <p>
               <Link href={`/works/${w.id}`}>
                 <strong>{w.title}</strong>

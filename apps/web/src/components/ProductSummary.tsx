@@ -152,7 +152,7 @@ export default function ProductSummary({
     <Wrap>
       <Photo>
         {product.imageUrl && !failed ? (
-          <img src={product.imageUrl} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+          <img src={product.imageUrl} alt="" onError={() => setFailed(true)} />
         ) : (
           "이미지 없음"
         )}

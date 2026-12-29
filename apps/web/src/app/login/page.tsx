@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { ProviderButtons } from "@/components/NendoroidViews";
 import { Main, Notice, PageHead, PageMeta, PageTitle, Section, Skeleton } from "@/components/ui";
@@ -8,6 +9,7 @@ const ERRORS: Record<string, string> = {
   cancelled: "로그인을 취소했습니다.",
   state: "로그인 요청이 만료됐습니다. 다시 시도해 주세요.",
   failed: "로그인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+  delete: "탈퇴하지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
   provider: "지원하지 않는 로그인 방법입니다.",
 };
 
@@ -42,7 +44,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <PageHead>
         <PageTitle>로그인</PageTitle>
         <PageMeta>
-          별명만 받고 이메일은 받지 않습니다.
+          별명만 받고 이메일은 받지 않습니다. <Link href="/privacy">개인정보처리방침</Link>
         </PageMeta>
       </PageHead>
       <Section style={{ marginTop: 24 }}>

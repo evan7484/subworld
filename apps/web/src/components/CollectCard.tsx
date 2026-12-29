@@ -104,7 +104,7 @@ export default function CollectCard({
       <CardLink href={item.href}>
         <Photo>
           {item.imageUrl && !failed ? (
-            <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+            <img src={item.imageUrl} alt="" loading="lazy" onError={() => setFailed(true)} />
           ) : (
             <NoPhoto>이미지 없음</NoPhoto>
           )}

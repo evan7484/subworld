@@ -44,7 +44,7 @@ import world.subculture.api.web.NendoroidController.NendoroidItem;
 
 /**
  * 사용자별 넨도로이드 기록. 웹 서버만 부르는 내부 API다: 로그인은 웹(Next.js)이 처리하고, 확인된 사용자 ID를 경로에
- * 실어 보낸다. 그래서 모든 요청에 X-Internal-Token이 있어야 하고, 이 경로는 외부에 노출하면 안 된다.
+ * 실어 보낸다. 그래서 모든 요청에 X-Internal-Token이 있어야 하고, 토큰은 웹 서버 밖으로 나가면 안 된다.
  */
 @RestController
 @RequestMapping("/api/internal")
@@ -150,10 +150,24 @@ public class CollectionController {
 		return new UserRef(user.getId(), user.getNickname());
 	}
 
+	/** 회원 탈퇴. 계정과 기록을 모두 지운다. */
+	@DeleteMapping("/users/{userId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Transactional
+	public void deleteUser(@PathVariable Long userId) {
+		records.deleteByUserId(userId);
+		figureRecords.deleteByUserId(userId);
+		users.deleteById(userId);
+	}
+
+	/** 탈퇴한 사용자는 404다. 빈 목록을 주면 다른 기기의 웹이 브라우저 기록까지 지운다. */
 	@GetMapping("/users/{userId}/records")
 	@Transactional(readOnly = true)
 	public PageResponse<RecordItem> list(@PathVariable Long userId, @RequestParam(required = false) Status status,
 			@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "48") int size) {
+		if (!users.existsById(userId)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		}
 		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
 				Sort.by(Sort.Order.desc("nendoroid.numberValue"), Sort.Order.desc("nendoroid.number")));
 		return PageResponse.of(records.findByUser(userId, status, pageable), RecordItem::of);

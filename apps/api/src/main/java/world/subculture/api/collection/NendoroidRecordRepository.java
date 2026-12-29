@@ -43,6 +43,8 @@ public interface NendoroidRecordRepository extends JpaRepository<NendoroidRecord
 			""")
 	List<SeriesOwned> ownedBySeries(@Param("userId") Long userId, Pageable pageable);
 
+	void deleteByUserId(Long userId);
+
 	interface NumberStatus {
 		String getNumber();
 

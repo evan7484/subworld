@@ -133,7 +133,7 @@ const Thumb = styled.div`
 function WorkImage({ work }: { work: WorkSummary }) {
   const [failed, setFailed] = useState(false);
   return work.imageUrl && !failed ? (
-    <img src={work.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+    <img src={work.imageUrl} alt="" loading="lazy" onError={() => setFailed(true)} />
   ) : (
     <Initial aria-hidden>{work.title.slice(0, 1)}</Initial>
   );
