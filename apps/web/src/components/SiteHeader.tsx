@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
 import styled from "styled-components";
+import SearchBox from "./SearchBox";
 
 /** `under`: 이 경로들 아래에 있으면 그 메뉴를 지금 있는 곳으로 표시한다. */
 const MENU = [
@@ -137,6 +138,7 @@ const NavAccount = styled.div`
 `;
 
 const Search = styled(Form)`
+  position: relative;
   display: flex;
   flex: 1;
   /* 자리가 모자라면 줄을 바꾸지 말고 검색창을 줄인다 */
@@ -265,7 +267,7 @@ export default function SiteHeader({
           <NavAccount>{navAccount}</NavAccount>
         </Nav>
         <Search action="/search" role="search">
-          <input type="search" name="q" placeholder="작품명, 상품명" aria-label="검색어" required />
+          <SearchBox />
           <button type="submit" aria-label="검색">
             <span>검색</span>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>

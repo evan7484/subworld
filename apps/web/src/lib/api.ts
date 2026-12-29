@@ -124,6 +124,13 @@ export function fetchRelated(q: string) {
   return getOrThrow<RelatedSearch>("/api/search/related", { q });
 }
 
+/** 검색창 자동완성에 쓸 작품과 캐릭터 이름 전부. */
+export function fetchSearchNames() {
+  return getOrThrow<{ label: string; workId: number; work: string | null; products: number; nicknames: string[] }[]>(
+    "/api/search/names",
+  );
+}
+
 export function fetchFigure(id: number) {
   return get<FigureDetail>(`/api/figures/${id}`);
 }
