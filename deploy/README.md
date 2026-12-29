@@ -24,6 +24,8 @@
    - 카카오 개발자 콘솔 → 앱 → 플랫폼 키 → REST API 키 → 카카오 로그인 리다이렉트 URI에 `https://subworld.vercel.app/auth/callback/kakao`
    - 구글 클라우드 콘솔 → OAuth 클라이언트 → 승인된 리디렉션 URI에 `https://subworld.vercel.app/auth/callback/google`, 동의 화면을 "프로덕션"으로 게시
 
+새 제보를 디스코드로 받으려면 채널 설정 → 연동 → 웹후크에서 주소를 만들어 `vercel env add DISCORD_WEBHOOK_URL production --sensitive`로 넣고 다시 배포한다.
+
 ## 평소
 
 ```bash
