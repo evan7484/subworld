@@ -1,15 +1,19 @@
 package world.subculture.api.crawl;
 
+import java.util.List;
+import java.time.Duration;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.jsoup.Connection;
+import org.jsoup.HttpStatusException;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,12 +27,25 @@ public class PoliteFetcher {
 
 	private final CrawlProperties properties;
 
+	static {
+		// jsoup이 기본으로 쓰는 HttpClient는 본문을 받다가 연결이 죽으면(컴퓨터가 잠들었을 때 등) 끝없이 기다린다.
+		System.setProperty("jsoup.useHttpClient", "false");
+	}
+
 	private final Map<String, RobotsRules> robotsByHost = new ConcurrentHashMap<>();
 
 	private final Map<String, Long> lastRequestAt = new ConcurrentHashMap<>();
 
+	private final List<Duration> retryWaits;
+
+	@Autowired
 	public PoliteFetcher(CrawlProperties properties) {
+		this(properties, List.of(Duration.ofSeconds(10), Duration.ofMinutes(1), Duration.ofMinutes(3)));
+	}
+
+	PoliteFetcher(CrawlProperties properties, List<Duration> retryWaits) {
 		this.properties = properties;
+		this.retryWaits = retryWaits;
 	}
 
 	/**
@@ -47,8 +64,23 @@ public class PoliteFetcher {
 			throw new RobotsDisallowedException(url);
 		}
 		long delay = Math.max(properties.delayMs(), robots.crawlDelayMs() != null ? robots.crawlDelayMs() : 0);
-		throttle(origin, delay);
-		return connect(url).get();
+		for (int attempt = 0;; attempt++) {
+			throttle(origin, delay);
+			try {
+				return connect(url).get();
+			}
+			catch (HttpStatusException e) {
+				throw e;
+			}
+			catch (IOException e) {
+				// 잠깐 끊긴 것 때문에 분류 하나를 통째로 건너뛰지 않는다.
+				if (attempt >= retryWaits.size()) {
+					throw e;
+				}
+				log.info("{} 다시 시도함: {}", url, e.toString());
+				sleep(retryWaits.get(attempt));
+			}
+		}
 	}
 
 	/** @return 규칙을 확인하지 못했으면 null */
@@ -88,17 +120,21 @@ public class PoliteFetcher {
 		return slash > 0 ? ua.substring(0, slash) : ua;
 	}
 
+	private static void sleep(Duration wait) {
+		try {
+			Thread.sleep(wait);
+		}
+		catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("크롤링이 중단됨", e);
+		}
+	}
+
 	private void throttle(String origin, long delayMs) {
 		synchronized (origin.intern()) {
 			long wait = lastRequestAt.getOrDefault(origin, 0L) + delayMs - System.currentTimeMillis();
 			if (wait > 0) {
-				try {
-					Thread.sleep(wait);
-				}
-				catch (InterruptedException e) {
-					Thread.currentThread().interrupt();
-					throw new IllegalStateException("크롤링이 중단됨", e);
-				}
+				sleep(Duration.ofMillis(wait));
 			}
 			lastRequestAt.put(origin, System.currentTimeMillis());
 		}

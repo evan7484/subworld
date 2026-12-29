@@ -31,11 +31,15 @@ public class DbCleaner {
 
 	private final world.subculture.api.search.SearchParser search;
 
+	private final world.subculture.api.feedback.FeedbackRepository feedback;
+
 	public DbCleaner(world.subculture.api.figure.FigureRepository figures,
 			world.subculture.api.collection.FigureRecordRepository figureRecords,
 			NendoroidRecordRepository records, AppUserRepository users, NendoroidRepository nendoroids,
 			PricePointRepository pricePoints, ProductRepository products, WorkRepository works,
-			world.subculture.api.search.SearchParser search) {
+			world.subculture.api.search.SearchParser search,
+			world.subculture.api.feedback.FeedbackRepository feedback) {
+		this.feedback = feedback;
 		this.search = search;
 		this.figures = figures;
 		this.figureRecords = figureRecords;
@@ -48,6 +52,7 @@ public class DbCleaner {
 	}
 
 	public void clear() {
+		feedback.deleteAll();
 		figureRecords.deleteAll();
 		records.deleteAll();
 		users.deleteAll();
