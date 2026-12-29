@@ -123,4 +123,13 @@ class SearchApiTest {
 		mvc.perform(get("/api/search/related").param("q", "고토 히토리"))
 			.andExpect(jsonPath("$.works[0].title").value("봇치 더 록!"));
 	}
+
+	@Test
+	void listsWorksWithNicknamesForSuggestions() throws Exception {
+		mvc.perform(get("/api/search/names"))
+			.andExpect(jsonPath("$[0].label").value("블루 아카이브"))
+			.andExpect(jsonPath("$[0].products").value(3))
+			.andExpect(jsonPath("$[0].work").doesNotExist())
+			.andExpect(jsonPath("$[0].nicknames[?(@ == '블아')]").exists());
+	}
 }

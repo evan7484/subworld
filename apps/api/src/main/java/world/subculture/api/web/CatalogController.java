@@ -145,6 +145,12 @@ public class CatalogController {
 	public record RelatedSearch(String corrected, List<WorkSummary> works, List<String> terms) {
 	}
 
+	/** 검색창 자동완성에 쓸 작품과 캐릭터 이름 전부. 웹이 한 번 받아 두고 쓴다. */
+	@GetMapping("/search/names")
+	public List<SearchService.Name> names() {
+		return search.names();
+	}
+
 	/** 검색 화면에 곁들일 관련 작품과 검색어. */
 	@GetMapping("/search/related")
 	public RelatedSearch related(@RequestParam String q) {
