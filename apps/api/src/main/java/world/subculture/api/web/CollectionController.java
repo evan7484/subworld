@@ -1,7 +1,5 @@
 package world.subculture.api.web;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -10,7 +8,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -52,7 +49,7 @@ public class CollectionController {
 
 	private static final int MAX_PAGE_SIZE = 60;
 
-	private final String internalToken;
+	private final InternalGuard guard;
 
 	private final AppUserRepository users;
 
@@ -64,12 +61,12 @@ public class CollectionController {
 
 	private final FigureRepository figures;
 
-	public CollectionController(@Value("${internal.api-token:}") String internalToken, AppUserRepository users,
+	public CollectionController(InternalGuard guard, AppUserRepository users,
 			NendoroidRecordRepository records, NendoroidRepository nendoroids, FigureRecordRepository figureRecords,
 			FigureRepository figures) {
 		this.figureRecords = figureRecords;
 		this.figures = figures;
-		this.internalToken = internalToken;
+		this.guard = guard;
 		this.users = users;
 		this.records = records;
 		this.nendoroids = nendoroids;
@@ -125,13 +122,7 @@ public class CollectionController {
 	/** 모든 요청에 앞서 내부 토큰을 확인한다. */
 	@ModelAttribute
 	void authorize(@RequestHeader(name = "X-Internal-Token", required = false) String token) {
-		if (internalToken == null || internalToken.isBlank()) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "내부 API가 비활성화됨 (internal.api-token 미설정)");
-		}
-		if (token == null || !MessageDigest.isEqual(internalToken.getBytes(StandardCharsets.UTF_8),
-				token.getBytes(StandardCharsets.UTF_8))) {
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-		}
+		guard.authorize(token);
 	}
 
 	/** 로그인한 사용자를 찾거나 만든다. */
