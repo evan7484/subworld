@@ -26,6 +26,8 @@
 
 새 제보를 디스코드로 받으려면 채널 설정 → 연동 → 웹후크에서 주소를 만들어 `vercel env add DISCORD_WEBHOOK_URL production --sensitive`로 넣고 다시 배포한다.
 
+찜 알림(웹 푸시)은 Vercel에 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`(`npx web-push generate-vapid-keys`), `CRON_SECRET`(`openssl rand -hex 32`)이 있어야 켜진다. 매일 낮 12시대에 Vercel Cron이 `/push/run`을 불러 새 소식을 보낸다. VAPID 키를 바꾸면 이미 켠 알림이 모두 끊긴다.
+
 ## 평소
 
 ```bash

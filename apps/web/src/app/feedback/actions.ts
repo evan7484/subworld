@@ -1,8 +1,8 @@
 "use server";
 
-import { createHmac } from "node:crypto";
 import { headers } from "next/headers";
 import { after } from "next/server";
+import { clientKey } from "@/lib/client-key";
 import { MAX_MESSAGE, REASON_LABEL, sendFeedback, type FeedbackReason } from "@/lib/feedback";
 import { notifyFeedback } from "@/lib/notify";
 
@@ -13,13 +13,6 @@ export interface FeedbackState {
 
 const LIMITED = "잠시 동안 너무 많이 보냈습니다. 10분 뒤 다시 보내 주세요.";
 const FAILED = "보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
-
-/** 주소를 알아볼 수 없는 값으로 바꾼다. 짧은 시간의 횟수를 셀 때만 쓴다. */
-async function clientKey(): Promise<string> {
-  const h = await headers();
-  const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
-  return createHmac("sha256", process.env.INTERNAL_API_TOKEN ?? "").update(ip).digest("base64url").slice(0, 22);
-}
 
 function text(form: FormData, name: string, max: number): string {
   return String(form.get(name) ?? "").trim().slice(0, max);
