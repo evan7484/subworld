@@ -7,6 +7,7 @@ import { formatCount, formatMonth, hrefWith } from "@/lib/format";
 const Bar = styled.nav`
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
 `;
 
