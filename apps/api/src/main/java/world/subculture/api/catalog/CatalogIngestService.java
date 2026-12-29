@@ -9,6 +9,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import world.subculture.api.Jobs;
 import world.subculture.api.crawl.CrawledProduct;
 
 /** 크롤러가 넘긴 상품을 (source, externalId) 기준으로 넣거나 갱신한다. */
@@ -73,7 +74,7 @@ public class CatalogIngestService {
 	/**
 	 * 발매 정보와 가격 이력이 생기기 전에 수집된 상품을 다음 수집을 기다리지 않고 채운다. 한 번 채우면 대상이 없어진다.
 	 */
-	@EventListener(ApplicationReadyEvent.class)
+	@EventListener(classes = ApplicationReadyEvent.class, condition = Jobs.ENABLED)
 	@Transactional
 	public void backfill() {
 		pricePoints.seedMissing();

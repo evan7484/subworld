@@ -1,0 +1,22 @@
+# 읽기와 사용자 기록만 맡는 서버용. postgres 프로필과 같이 쓴다. 수집과 정리는 로컬에서 하고 결과만 받는다 (CatalogPublisher).
+spring:
+  main:
+    # 쓰지 않는 수집 코드를 만들지 않아 빨리 뜬다.
+    lazy-initialization: true
+  datasource:
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 0
+      # 쉬고 있던 DB가 깨어나는 시간을 기다린다.
+      connection-timeout: 20000
+
+server:
+  port: ${PORT:8080}
+
+jobs:
+  enabled: false
+
+crawler:
+  cron: "-"
+  run-on-startup: false
+  admin-token: ""

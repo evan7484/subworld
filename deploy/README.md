@@ -1,6 +1,50 @@
 # 배포
 
-서버 한 대에 Docker로 웹, API, PostgreSQL, Caddy(https)를 띄운다. 밖에는 80·443만 열리고 API와 DB는 컨테이너끼리만 통신한다.
+| 역할 | 위치 |
+|---|---|
+| 화면 | Vercel (`https://subworld.vercel.app`). main에 병합하면 알아서 배포된다 |
+| API | Google Cloud Run. 요청이 없으면 꺼진다 |
+| DB | Neon PostgreSQL |
+| 수집, 관리자 페이지 | 이 컴퓨터. 끝나면 바뀐 상품만 Neon에 보낸다 |
+
+상품 데이터의 원본은 이 컴퓨터(`apps/api/data`), 사용자 기록의 원본은 Neon이다. 반영할 때마다 사용자 기록을 `apps/api/data/user-backup`에 받아 둔다.
+
+## 처음 한 번
+
+1. [Neon](https://neon.com)에서 프로젝트를 만든다. 지역은 Singapore. 저장소 맨 위에서 `neon link`와 `neon env pull`을 하면 접속 정보가 `.env.local`에 적힌다.
+2. 구글 클라우드에 새 프로젝트를 만들고 결제 계정을 연결한다. 로그인용 프로젝트와 따로 둬야 결제가 끊겨도 서로 영향이 없다.
+3. [gcloud](https://cloud.google.com/sdk/docs/install-sdk)를 깔고 `gcloud auth login`.
+4. `cd deploy/cloudrun && cp .env.example .env`, `PROJECT_ID`를 채운다.
+5. `./budget.sh` → `./deploy.sh`. 빈 DB에 표가 만들어지고 API 주소가 나온다. 반영할 곳도 `apps/api/.env`에 적힌다.
+6. 로컬 API를 다시 켠 뒤 `deploy/publish.sh`. 처음에는 로컬의 사용자 기록도 같이 간다.
+7. `deploy/vercel-env.sh <API 주소> https://subworld.vercel.app` → `vercel redeploy subworld.vercel.app`
+8. 로그인 주소를 등록한다.
+   - 카카오 개발자 콘솔 → 카카오 로그인 → Redirect URI에 `https://subworld.vercel.app/auth/callback/kakao`, 플랫폼 Web에 `https://subworld.vercel.app`
+   - 구글 클라우드 콘솔 → OAuth 클라이언트 → 승인된 리디렉션 URI에 `https://subworld.vercel.app/auth/callback/google`, 동의 화면을 "프로덕션"으로 게시
+
+## 평소
+
+```bash
+deploy/publish.sh crawl      # 새로 수집하고 반영. 로컬 API를 새벽 4시에 켜 두면 알아서 한다
+deploy/publish.sh            # 관리자 페이지에서 고친 것만 바로 반영
+deploy/cloudrun/deploy.sh    # API 코드를 고쳤을 때. 표가 바뀌었다면 반영보다 먼저 한다
+```
+
+## 요금
+
+- Cloud Run은 월 180,000 vCPU초, 이미지 저장 0.5GB, 나가는 데이터 1GB까지 무료다. Neon은 1GB, 월 100 CU시간, 전송 5GB를 넘으면 요금 대신 멈춘다.
+- `budget.sh`가 만든 함수는 예산을 넘기면 결제를 끊는다. 집계가 늦어 조금 넘길 수 있다. 끊기면 API가 멈추고, 콘솔의 Billing에서 다시 연결한 뒤 `deploy.sh`를 돌려야 한다.
+
+## 정식 공개 전
+
+- `apps/web/next.config.ts`의 `X-Robots-Tag`는 검색 엔진 노출을 막는다. 공개할 때 지운다.
+- 굿스마일 공식 사진과 상품 정보를 쓰는 문제를 정리한다.
+
+---
+
+# 서버 한 대로 옮길 때
+
+오라클 같은 서버가 생기면 API와 DB를 `compose.yml`로 옮길 수 있다. 2GB 이상이어야 하고 수집도 서버가 한다.
 
 ## 1. 서버
 
@@ -12,7 +56,7 @@
 
 AWS Lightsail(Ubuntu)이면 Networking 탭에서 80, 443을 연다. 2GB 서버는 이미지를 빌드할 메모리가 모자랄 수 있으니 스왑을 먼저 만든다.
 
-도메인의 A 레코드를 서버 IP로 연결한다. https 인증서는 도메인이 연결된 뒤에 Caddy가 알아서 받는다.
+API 주소는 방문자에게 보이지 않으니 도메인이 없어도 된다. IP가 1.2.3.4면 `1-2-3-4.sslip.io`가 그 서버를 가리킨다. 도메인이 있으면 A 레코드를 서버 IP로 연결한다. https 인증서는 Caddy가 알아서 받는다.
 
 ## 2. 설치
 
@@ -24,12 +68,12 @@ sudo usermod -aG docker ubuntu && exit      # 다시 접속해야 적용된다
 
 git clone https://github.com/evan7484/subworld.git && cd subworld/deploy
 ./init-env.sh        # .env를 만들고 비밀번호와 토큰을 새로 채운다
-nano .env            # DOMAIN과 카카오·구글·YES24 값을 적는다
+nano .env            # DOMAIN을 적는다
 docker compose up -d --build
-docker compose ps    # 넷 다 running, api는 healthy
+docker compose ps    # 셋 다 running, api는 healthy
 ```
 
-`https://도메인`이 안 열리면 `docker compose logs caddy`를 본다. 인증서를 못 받는다면 대개 A 레코드나 80·443 포트 문제다.
+`https://<DOMAIN>/api/works`가 안 열리면 `docker compose logs caddy`를 본다. 인증서를 못 받는다면 대개 A 레코드나 80·443 포트 문제다.
 
 ## 3. 지금 데이터 옮기기
 
@@ -50,19 +94,14 @@ scp -i <키> deploy/out/subworld-*.dump ubuntu@<서버 IP>:subworld/deploy/
 docker compose exec api sh -c 'curl -X POST -H "X-Admin-Token: $CRAWLER_ADMIN_TOKEN" localhost:8080/api/admin/crawl'
 ```
 
-## 4. 로그인
+## 4. Vercel 연결
 
-- 카카오 개발자 콘솔 → 카카오 로그인 → Redirect URI에 `https://도메인/auth/callback/kakao`, 플랫폼 Web에 `https://도메인`
-- 구글 클라우드 콘솔 → OAuth 클라이언트 → 승인된 리디렉션 URI에 `https://도메인/auth/callback/google`, 동의 화면을 "프로덕션"으로 게시
-
-카카오 회원번호는 카카오 앱이 같으면 그대로라 `ADMIN_KAKAO_IDS`도 로컬 값을 쓰면 된다.
-
-로그인하지 않은 사람의 기록은 브라우저에 주소별로 저장된다. `localhost`에서 적은 기록은 로그인해서 백업한 뒤 덤프를 만들어야 옮겨진다.
+서버의 `.env`를 내려받아 `deploy/vercel-env.sh https://<DOMAIN> https://subworld.vercel.app <받은 .env>`를 돌리고 다시 배포한다. 그 뒤 받은 파일은 지운다.
 
 ## 5. 운영
 
 ```bash
-./update.sh          # 새 코드 받아 다시 띄우기
+./update.sh          # 새 API 코드 받아 다시 띄우기 (웹은 main에 병합하면 Vercel이 알아서 한다)
 ./backup.sh          # backups/에 DB 저장, 14일 지난 것은 삭제
 ./restore.sh backups/<파일>
 docker compose logs -f api
@@ -76,8 +115,3 @@ docker compose logs -f api
 
 백업이 서버 안에만 있으면 서버가 없어질 때 같이 없어진다. 오라클 무료 서버는 사용량이 적으면 회수될 수 있으니 가끔 로컬로 내려받는다:
 `scp -i <키> "ubuntu@<서버 IP>:subworld/deploy/backups/*" <보관할 곳>`
-
-## 6. 정식 공개 전
-
-- `Caddyfile`의 `X-Robots-Tag` 줄은 검색 엔진 노출을 막는다. 공개할 때 지운다.
-- 굿스마일 공식 사진과 상품 정보를 쓰는 문제를 정리한다.

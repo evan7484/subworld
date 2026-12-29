@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import world.subculture.api.Jobs;
 import world.subculture.api.catalog.ProductRepository.CoverCandidate;
 import world.subculture.api.crawl.CrawlService;
 
@@ -42,7 +43,7 @@ public class WorkCovers {
 		this.crawls = crawls;
 	}
 
-	@EventListener(ApplicationReadyEvent.class)
+	@EventListener(classes = ApplicationReadyEvent.class, condition = Jobs.ENABLED)
 	public void onReady() {
 		// 다른 후처리(넨도로이드 번호 연결 등)가 모두 등록된 뒤라서 그 다음에 돈다.
 		crawls.onCrawlFinished(this::refresh);

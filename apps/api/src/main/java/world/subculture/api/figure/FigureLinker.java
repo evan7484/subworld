@@ -18,6 +18,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import world.subculture.api.Jobs;
 import world.subculture.api.catalog.Product;
 import world.subculture.api.catalog.ProductRepository;
 import world.subculture.api.catalog.Work;
@@ -47,7 +48,7 @@ public class FigureLinker {
 	}
 
 	/** 피규어 묶음이 생기기 전에 수집된 상품을 다음 크롤링을 기다리지 않고 묶는다. */
-	@EventListener(ApplicationReadyEvent.class)
+	@EventListener(classes = ApplicationReadyEvent.class, condition = Jobs.ENABLED)
 	@Transactional
 	public void backfill() {
 		if (figures.count() == 0 || figures.existsByKindIsNull()) {

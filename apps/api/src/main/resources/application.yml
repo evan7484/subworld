@@ -153,6 +153,15 @@ internal:
   # 웹 서버가 사용자 기록 API(/api/internal/**)를 부를 때 쓰는 토큰. 비어 있으면 그 API가 꺼진다.
   api-token: ${INTERNAL_API_TOKEN:}
 
+publish:
+  # 수집이 끝나면 상품 데이터를 공개 서버의 PostgreSQL에 반영한다. 비어 있으면 하지 않는다.
+  # 예: jdbc:postgresql://<호스트>/neondb?sslmode=require
+  url: ${PUBLISH_DB_URL:}
+  username: ${PUBLISH_DB_USERNAME:}
+  password: ${PUBLISH_DB_PASSWORD:}
+  # 반영할 때마다 공개 서버의 사용자 기록을 여기에 받아 둔다.
+  backup-dir: data/user-backup
+
 nendoroid:
   # 매일 크롤링이 끝난 뒤 공식 목록에서 새 번호를 확인한다.
   sync-with-crawl: ${NENDOROID_SYNC:true}
