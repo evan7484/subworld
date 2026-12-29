@@ -156,6 +156,15 @@ export function fetchNendoroids(params: {
   });
 }
 
+/** 번호 여러 개를 한 번에. 없는 번호는 빠진다. */
+export async function fetchNendoroidBatch(numbers: string[]): Promise<NendoroidItem[]> {
+  return numbers.length === 0 ? [] : getOrThrow<NendoroidItem[]>("/api/nendoroids/batch", { numbers: numbers.join(",") });
+}
+
+export async function fetchFigureBatch(ids: string[]): Promise<FigureItem[]> {
+  return ids.length === 0 ? [] : getOrThrow<FigureItem[]>("/api/figures/batch", { ids: ids.join(",") });
+}
+
 export function fetchNendoroid(number: string) {
   return get<NendoroidDetail>(`/api/nendoroids/${encodeURIComponent(number)}`);
 }

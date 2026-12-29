@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import CollectCard from "./CollectCard";
 import { BuyButton, PriceLine } from "./ProductSummary";
+import CollectionTools from "./CollectionTools";
 import { Spinner } from "./ui";
 import styled from "styled-components";
 import { formatCount, formatPrice, nendoroidNumberLabel } from "@/lib/format";
@@ -1314,6 +1315,7 @@ export function MyCollection({
   return (
     <>
       <StatsPanel stats={stats} nendoroidOwned={nendoroidOwned} />
+      <CollectionTools records={records} />
       <FilterBar role="group" aria-label="종류로 거르기">
         <button type="button" aria-pressed={kind === null} onClick={pick(() => setKind(null))}>
           전체 {records.length}
@@ -1343,7 +1345,7 @@ export function MyCollection({
         <>
           <NendoroidGrid>
             {visible.slice(0, shown).map((record) => (
-              <CollectCard key={record.item.key} item={record.item} note={recordNote(record)} />
+              <CollectCard key={record.item.key} item={record.item} note={recordNote(record)} quick={false} />
             ))}
           </NendoroidGrid>
           {visible.length > shown && (

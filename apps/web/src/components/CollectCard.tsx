@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
+import QuickRecord from "./QuickRecord";
 import type { RecordItem } from "@/lib/record-items";
 import { useRecord } from "@/lib/records-store";
 import { RECORD_COLOR, RECORD_LABEL } from "@/lib/types";
@@ -92,10 +93,13 @@ const Series = styled.p`
 export default function CollectCard({
   item,
   note,
+  quick = true,
 }: {
   item: RecordItem;
   /** 작품명 대신 보여줄 말 (가격, 수량·구매가 등) */
   note?: string;
+  /** 보유·찜 버튼을 붙일지. 이미 기록한 것만 모인 "내 컬렉션"에서는 끈다 */
+  quick?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const status = useRecord(item.key)?.status;
@@ -109,11 +113,12 @@ export default function CollectCard({
             <NoPhoto>이미지 없음</NoPhoto>
           )}
           {item.tag && <NumberTag>{item.tag}</NumberTag>}
-          {status && <StatusTag $color={RECORD_COLOR[status]}>{RECORD_LABEL[status]}</StatusTag>}
+          {status && (!quick || status === "PREORDER") && <StatusTag $color={RECORD_COLOR[status]}>{RECORD_LABEL[status]}</StatusTag>}
         </Photo>
         <Name lang={item.ja ? "ja" : undefined}>{item.name}</Name>
         <Series>{note ?? item.series ?? ""}</Series>
       </CardLink>
+      {quick && <QuickRecord item={item} />}
     </li>
   );
 }

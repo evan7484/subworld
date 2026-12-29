@@ -1,6 +1,10 @@
 package world.subculture.api.web;
 
+
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -38,6 +42,8 @@ import world.subculture.api.web.Dtos.WorkRef;
 public class FigureController {
 
 	private static final int MAX_PAGE_SIZE = 60;
+
+	private static final int MAX_BATCH = 300;
 
 	/**
 	 * @param minPrice 지금 파는 곳 중 최저가
@@ -95,6 +101,15 @@ public class FigureController {
 		};
 		PageRequest pageable = PageRequest.of(Math.max(page, 1) - 1, Math.min(Math.max(size, 1), MAX_PAGE_SIZE), order);
 		return PageResponse.of(figures.search(kind == Figure.Kind.NENDOROID_DOLL, workId, TextKeys.likePattern(q), pageable), FigureItem::of);
+	}
+
+	/** 여러 종을 한 번에. 받은 순서대로 돌려주고, 없는 것은 뺀다. */
+	@GetMapping("/figures/batch")
+	@Transactional(readOnly = true)
+	public List<FigureItem> batch(@RequestParam List<Long> ids) {
+		List<Long> keys = ids.stream().distinct().limit(MAX_BATCH).toList();
+		Map<Long, Figure> found = figures.findByIdIn(keys).stream().collect(Collectors.toMap(Figure::getId, f -> f));
+		return keys.stream().map(found::get).filter(Objects::nonNull).map(FigureItem::of).toList();
 	}
 
 	@GetMapping("/figures/{id}")

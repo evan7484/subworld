@@ -86,6 +86,10 @@ class NendoroidApiTest {
 			.andExpect(jsonPath("$.items[1].name").value("마토이 류코"))
 			.andExpect(jsonPath("$.items[1].series").value("킬라킬"))
 			.andExpect(jsonPath("$.items[1].work.title").value("킬라킬"));
+		mvc.perform(get("/api/nendoroids/batch").param("numbers", "1560,99999,001"))
+			.andExpect(jsonPath("$.length()").value(2))
+			.andExpect(jsonPath("$[0].number").value("1560"))
+			.andExpect(jsonPath("$[1].number").value("001"));
 		mvc.perform(get("/api/nendoroids").param("q", "류코")).andExpect(jsonPath("$.totalItems").value(1));
 		mvc.perform(get("/api/nendoroids").param("q", "デンジ")).andExpect(jsonPath("$.totalItems").value(1));
 		mvc.perform(get("/api/nendoroids").param("missingKo", "true").param("sort", "number_asc"))
