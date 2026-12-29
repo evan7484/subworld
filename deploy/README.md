@@ -20,13 +20,13 @@
 7. `deploy/vercel-env.sh <API 주소> https://subworld.vercel.app` → `vercel redeploy subworld.vercel.app`
 8. `deploy/cloudrun/github.sh`: main에 병합하면 API가 배포되도록 권한을 만든다. 비밀 키는 만들지 않는다.
 9. 로그인 주소를 등록한다.
-   - 카카오 개발자 콘솔 → 카카오 로그인 → Redirect URI에 `https://subworld.vercel.app/auth/callback/kakao`, 플랫폼 Web에 `https://subworld.vercel.app`
+   - 카카오 개발자 콘솔 → 앱 → 플랫폼 키 → REST API 키 → 카카오 로그인 리다이렉트 URI에 `https://subworld.vercel.app/auth/callback/kakao`
    - 구글 클라우드 콘솔 → OAuth 클라이언트 → 승인된 리디렉션 URI에 `https://subworld.vercel.app/auth/callback/google`, 동의 화면을 "프로덕션"으로 게시
 
 ## 평소
 
 ```bash
-deploy/publish.sh crawl      # 새로 수집하고 반영. 로컬 API를 새벽 4시에 켜 두면 알아서 한다
+pnpm collect                 # 새로 수집하고 반영. 일주일에 두세 번. API는 알아서 켜고 끈다
 deploy/publish.sh            # 관리자 페이지에서 고친 것만 바로 반영
 deploy/cloudrun/deploy.sh    # 환경변수나 크기를 바꿀 때. API 코드는 main에 병합하면 GitHub Actions가 올린다
 ```

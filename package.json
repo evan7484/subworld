@@ -7,6 +7,7 @@
     "dev:api": "cd apps/api && ./gradlew bootRun",
     "build:web": "pnpm --filter web build",
     "lint:web": "pnpm --filter web lint",
+    "collect": "python3 deploy/collect.py",
     "test:api": "cd apps/api && ./gradlew test"
   },
   "dependencies": {
