@@ -12,6 +12,7 @@ import type {
   ProductItem,
   ProductType,
   ReleaseMonth,
+  RelatedSearch,
   SortValue,
   TypeCount,
   WorkDetail,
@@ -92,7 +93,7 @@ export function fetchProducts(params: {
   source?: string;
   minPrice?: number;
   maxPrice?: number;
-  sort?: SortValue | "price_changed";
+  sort?: SortValue | "price_changed" | "relevance";
   page?: number;
   size?: number;
 }) {
@@ -116,6 +117,11 @@ export function fetchFigures(params: {
   size?: number;
 }) {
   return getOrThrow<Page<FigureItem>>("/api/figures", params);
+}
+
+/** 검색 화면에 곁들일 관련 작품과 검색어. */
+export function fetchRelated(q: string) {
+  return getOrThrow<RelatedSearch>("/api/search/related", { q });
 }
 
 export function fetchFigure(id: number) {

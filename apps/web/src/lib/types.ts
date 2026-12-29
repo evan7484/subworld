@@ -40,6 +40,17 @@ export const SORTS = [
 ] as const;
 export type SortValue = (typeof SORTS)[number]["value"];
 
+/** 검색 화면에서만 쓰는 기본 정렬. */
+export const RELEVANCE = { value: "relevance", label: "관련순" } as const;
+
+export interface RelatedSearch {
+  /** 결과가 없어 고친 검색어. 이 값으로 찾으면 결과가 있다 */
+  corrected: string | null;
+  works: WorkSummary[];
+  /** 이어서 찾아볼 만한 검색어 */
+  terms: string[];
+}
+
 export function sortFrom(value: string | undefined): SortValue {
   return SORTS.find((s) => s.value === value)?.value ?? "latest";
 }

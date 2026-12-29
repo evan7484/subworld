@@ -1,17 +1,17 @@
 import { Suspense } from "react";
 import ProductListing from "@/components/ProductListing";
 import { WorkRow, WorkRowList } from "@/components/WorkCard";
-import { Main, Notice, PageHead, PageTitle, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
-import { fetchWorks } from "@/lib/api";
+import { Chip, ChipRow, Main, Notice, PageHead, PageMeta, PageTitle, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
+import { fetchRelated } from "@/lib/api";
 import { productFiltersFrom } from "@/lib/filters";
-import { first, pageFrom } from "@/lib/format";
-import { sortFrom, nendoFilterFrom } from "@/lib/types";
+import { first, hrefWith, pageFrom } from "@/lib/format";
+import { nendoFilterFrom, RELEVANCE, sortFrom } from "@/lib/types";
 
 async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searchParams">) {
   const query = await searchParams;
-  const q = first(query.q)?.trim() ?? "";
+  const typed = first(query.q)?.trim() ?? "";
 
-  if (!q) {
+  if (!typed) {
     return (
       <>
         <PageHead>
@@ -24,21 +24,36 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searc
     );
   }
 
-  const works = await fetchWorks({ q, size: 6 });
+  const { corrected, works, terms } = await fetchRelated(typed);
+  // 적은 대로는 결과가 없으면 고친 말로 찾아 보여준다.
+  const q = corrected ?? typed;
+  const sort = first(query.sort);
 
   return (
     <>
       <title>{`"${q}" 검색 결과 | 서브월드`}</title>
       <PageHead>
         <PageTitle>“{q}” 검색 결과</PageTitle>
+        {corrected && <PageMeta>“{typed}”에 맞는 상품이 없어 “{corrected}”로 찾았습니다.</PageMeta>}
       </PageHead>
-      {works.items.length > 0 && (
+      {terms.length > 0 && (
+        <ChipRow aria-label="관련 검색어">
+          {terms.map((term) => (
+            <li key={term}>
+              <Chip href={hrefWith("/search", {}, { q: term })} $active={false}>
+                {term}
+              </Chip>
+            </li>
+          ))}
+        </ChipRow>
+      )}
+      {works.length > 0 && (
         <Section style={{ marginTop: 32 }}>
           <SectionHead>
             <SectionTitle>작품</SectionTitle>
           </SectionHead>
           <WorkRowList>
-            {works.items.map((work) => (
+            {works.map((work) => (
               <WorkRow key={work.id} work={work} />
             ))}
           </WorkRowList>
@@ -52,7 +67,8 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searc
           basePath="/search"
           query={{ q }}
           filter={{ q }}
-          sort={sortFrom(first(query.sort))}
+          relevance
+          sort={sort ? sortFrom(sort) : RELEVANCE.value}
           page={pageFrom(first(query.page))}
           nendo={nendoFilterFrom(first(query.nendo))}
           filters={productFiltersFrom(query)}

@@ -160,6 +160,21 @@ export const ChipList = styled.ul`
   margin-top: 16px;
 `;
 
+/** 휴대폰에서는 여러 줄로 쌓지 않고 옆으로 넘기는 한 줄. */
+export const ChipRow = styled(ChipList)`
+  @media (max-width: 640px) {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    li {
+      flex: none;
+    }
+  }
+`;
+
 export const Chip = styled(Link)<{ $active: boolean }>`
   display: block;
   padding: 5px 14px;

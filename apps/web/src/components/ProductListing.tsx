@@ -6,7 +6,7 @@ import { fetchFacets, fetchProducts } from "@/lib/api";
 import { filterQuery, hasFilters, type ProductFilters as Filters } from "@/lib/filters";
 import { formatCount, hrefWith } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
-import { NENDO_FILTERS, SORTS, type NendoFilter, type ProductType, type SortValue } from "@/lib/types";
+import { NENDO_FILTERS, RELEVANCE, SORTS, type NendoFilter, type ProductType, type SortValue } from "@/lib/types";
 
 /**
  * 정렬·쪽 이동이 붙은 상품 목록. 작품·종류·검색 화면이 함께 쓴다.
@@ -14,6 +14,7 @@ import { NENDO_FILTERS, SORTS, type NendoFilter, type ProductType, type SortValu
  * @param basePath 정렬·쪽 링크의 기준 경로
  * @param query 링크에 유지할 현재 쿼리 (sort, page, nendo와 필터 조건은 이 컴포넌트가 덮어쓴다)
  * @param filters 장르·분류·제조사·쇼핑몰·가격 조건. 넘기면 조건을 고르는 칸이 목록 위에 붙는다
+ * @param relevance 검색 화면. 정렬에 "관련순"이 생기고 그것이 기본이 된다
  * @param nendo 넨도로이드 필터. 넘기면 "전체 / 넨도로이드만 / 넨도로이드 제외" 선택이 목록 위에 붙는다
  */
 export default async function ProductListing({
@@ -23,6 +24,7 @@ export default async function ProductListing({
   sort,
   page,
   showWork = true,
+  relevance = false,
   nendo,
   filters,
   empty,
@@ -30,14 +32,17 @@ export default async function ProductListing({
   basePath: string;
   query: Record<string, string | undefined>;
   filter: { workId?: number; type?: ProductType; q?: string; releaseMonth?: string; dropped?: boolean; gacha?: boolean };
-  sort: SortValue;
+  sort: SortValue | "relevance";
   page: number;
   showWork?: boolean;
+  relevance?: boolean;
   nendo?: NendoFilter;
   filters?: Filters;
   empty: React.ReactNode;
 }) {
   // 가격 내린 상품 목록에서는 기본 정렬이 "최근에 내린 순"이다.
+  const sorts = relevance ? [RELEVANCE, ...SORTS] : SORTS;
+  const sortQuery = (value: string) => (value === sorts[0].value ? undefined : value);
   const nendoQuery = nendo && nendo !== "all" ? nendo : undefined;
   const active = filters ?? {};
   const filtered = hasFilters(active);
@@ -65,8 +70,8 @@ export default async function ProductListing({
   const panel = filters && facets && (
     <ProductFilters
       action={basePath}
-      keep={{ ...query, nendo: nendoQuery, sort: sort === "latest" ? undefined : sort }}
-      clearHref={hrefWith(basePath, query, { nendo: nendoQuery, sort: sort === "latest" ? undefined : sort })}
+      keep={{ ...query, nendo: nendoQuery, sort: sortQuery(sort) }}
+      clearHref={hrefWith(basePath, query, { nendo: nendoQuery, sort: sortQuery(sort) })}
       filters={active}
       makers={facets.makers}
       shops={facets.sources}
@@ -119,15 +124,13 @@ export default async function ProductListing({
     );
   }
 
-  const sortQuery = (value: SortValue) => (value === "latest" ? undefined : value);
-
   return (
     <>
       {chips}
       <Toolbar>
         <p>상품 {formatCount(result.totalItems)}개</p>
         <SortList aria-label="정렬">
-          {SORTS.map((s) => (
+          {sorts.map((s) => (
             <li key={s.value}>
               <SortLink
                 href={hrefWith(basePath, linkQuery, { sort: sortQuery(s.value), page: undefined })}
