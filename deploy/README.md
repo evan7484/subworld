@@ -5,7 +5,8 @@
 | 화면 | Vercel (`https://subworld.vercel.app`). main에 병합하면 알아서 배포된다 |
 | API | Google Cloud Run. 요청이 없으면 꺼진다 |
 | DB | Neon PostgreSQL |
-| 수집, 관리자 페이지 | 이 컴퓨터. 끝나면 바뀐 상품만 Neon에 보낸다 |
+| 제보와 신고 처리 | 공개 사이트의 `/admin` (본인 카카오 계정) |
+| 수집, 상품 수정 관리자 페이지 | 이 컴퓨터. 끝나면 바뀐 상품만 Neon에 보낸다 |
 
 상품 데이터의 원본은 이 컴퓨터(`apps/api/data`), 사용자 기록의 원본은 Neon이다. 반영할 때마다 사용자 기록을 `apps/api/data/user-backup`에 받아 둔다.
 
