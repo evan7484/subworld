@@ -23,6 +23,8 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
+	implementation("io.sentry:sentry-spring-boot-4-starter:8.69.1")
+	implementation("io.sentry:sentry-logback:8.69.1")
 	implementation("org.jsoup:jsoup:1.21.1")
 	implementation("org.postgresql:postgresql")
 	runtimeOnly("com.h2database:h2")

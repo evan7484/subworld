@@ -29,4 +29,5 @@ print(json.dumps({
     "SPRING_PROFILES_ACTIVE": "postgres,cloud",
     "INTERNAL_API_TOKEN": os.environ["INTERNAL_API_TOKEN"],
     **{f"DB_{k}": v for k, v in db.items()},
+    **({"SENTRY_DSN": os.environ["SENTRY_DSN"]} if os.environ.get("SENTRY_DSN") else {}),
 }))
