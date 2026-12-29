@@ -22,4 +22,5 @@ g artifacts repositories set-cleanup-policies cloud-run-source-deploy --location
   --policy cleanup.json --no-dry-run > /dev/null
 
 url="$(g run services describe subworld-api --region "$REGION" --format 'value(status.url)')"
-curl -fsS -m 60 "$url/actuator/health" && echo && echo "API 주소: $url"
+# 처음 켜지는 동안에는 503을 준다.
+curl -fsS -m 60 --retry 10 --retry-delay 3 --retry-all-errors "$url/actuator/health" 2> /dev/null && echo && echo "API 주소: $url"
