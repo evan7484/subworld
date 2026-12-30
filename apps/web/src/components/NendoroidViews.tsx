@@ -196,7 +196,7 @@ export function NendoroidHeader({
     <Wrap>
       <Photo>
         {imageUrl && !failed ? (
-          <img src={imageUrl} alt="" onError={() => setFailed(true)} />
+          <img src={imageUrl} alt={name} onError={() => setFailed(true)} />
         ) : (
           "이미지 없음"
         )}

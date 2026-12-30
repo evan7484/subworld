@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import ProductListing from "@/components/ProductListing";
+import { Breadcrumbs } from "@/components/JsonLd";
+import SameWork from "@/components/SameWork";
 import TypeTabs from "@/components/TypeTabs";
 import UsedMarketLinks from "@/components/UsedMarketLinks";
 import Yes24Shelf from "@/components/Yes24Shelf";
@@ -61,6 +63,7 @@ async function WorkContent({ params, searchParams }: PageProps<"/works/[id]">) {
 
   return (
     <>
+      <Breadcrumbs path={[{ name: "작품별", href: "/works" }, { name: work.title, href: basePath }]} />
       <PageHead>
         <PageTitle>{work.title}</PageTitle>
         <PageMeta>
@@ -90,6 +93,9 @@ async function WorkContent({ params, searchParams }: PageProps<"/works/[id]">) {
           empty="이 작품에는 해당 종류의 상품이 아직 없습니다."
         />
       </Section>
+      <Suspense fallback={<Skeleton $height={280} style={{ marginTop: 64 }} />}>
+        <SameWork work={work} />
+      </Suspense>
       {isYes24Enabled() && (
         <Suspense fallback={<Skeleton $height={280} style={{ marginTop: 64 }} />}>
           <Yes24Sections title={work.title} />

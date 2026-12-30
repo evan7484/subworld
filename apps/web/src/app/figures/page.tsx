@@ -15,6 +15,7 @@ import { SORTS, sortFrom, type FigureItem } from "@/lib/types";
 export const metadata: Metadata = {
   title: "피규어 도감",
   description: "같은 피규어를 파는 쇼핑몰의 가격을 한눈에 비교하고, 가진 것과 찜한 것을 기록하세요.",
+  alternates: { canonical: "/figures" },
 };
 
 /** 카드의 작은 글씨: 작품 · 최저가 · 파는 곳 수 */
