@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BestOffer, NendoroidHeader, OfferList, RecordPanel } from "@/components/NendoroidViews";
+import { Breadcrumbs, OffersLd } from "@/components/JsonLd";
+import SameWork from "@/components/SameWork";
 import UsedMarketLinks from "@/components/UsedMarketLinks";
 import { Main, Notice, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
 import { getAdmin } from "@/lib/admin";
@@ -96,6 +98,14 @@ async function FigureContent({ params, searchParams }: PageProps<"/figures/[id]"
 
   return (
     <>
+      <Breadcrumbs
+        path={[
+          { name: "피규어 도감", href: "/figures" },
+          ...(figure.work ? [{ name: figure.work.title, href: `/works/${figure.work.id}` }] : []),
+          { name: figure.name, href: `/figures/${figure.id}` },
+        ]}
+      />
+      <OffersLd name={figure.name} href={`/figures/${figure.id}`} prices={offers.map((o) => o.price)} />
       <NendoroidHeader kicker={figure.kind === "NENDOROID_DOLL" ? "넨도로이드 돌" : "피규어"} name={figure.name} nameJa={null} imageUrl={figure.imageUrl} facts={facts}>
         <BestOffer offers={offerItems} />
         <div style={{ marginTop: 24 }}>
@@ -131,6 +141,11 @@ async function FigureContent({ params, searchParams }: PageProps<"/figures/[id]"
           })}
         />
       </Section>
+      {figure.work && (
+        <Suspense fallback={<Skeleton $height={280} style={{ marginTop: 64 }} />}>
+          <SameWork work={figure.work} except={`f:${figure.id}`} />
+        </Suspense>
+      )}
       <Suspense fallback={null}>
         <AdminTools detail={detail} status={status} />
       </Suspense>

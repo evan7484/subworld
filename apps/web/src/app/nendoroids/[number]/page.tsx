@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { editGenderAction, editKoreanAction } from "@/app/admin/nendoroids/actions";
 import { BestOffer, GenderEditList, KoreanEditList, NendoroidHeader, OfferList, RecordPanel } from "@/components/NendoroidViews";
+import { Breadcrumbs, OffersLd } from "@/components/JsonLd";
+import SameWork from "@/components/SameWork";
 import UsedMarketLinks from "@/components/UsedMarketLinks";
 import { Main, Notice, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
 import { getAdmin } from "@/lib/admin";
@@ -56,6 +58,14 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
 
   return (
     <>
+      <Breadcrumbs
+        path={[
+          { name: "넨도로이드 도감", href: "/nendoroids" },
+          ...(n.work ? [{ name: n.work.title, href: `/works/${n.work.id}` }] : []),
+          { name: `${label} ${n.name}`, href: `/nendoroids/${n.number}` },
+        ]}
+      />
+      <OffersLd name={`넨도로이드 ${label} ${n.name}`} href={`/nendoroids/${n.number}`} prices={detail.offers.map((o) => o.price)} />
       <NendoroidHeader numberLabel={label} name={n.name} nameJa={n.nameKo ? n.nameJa : null} imageUrl={n.imageUrl} facts={facts}>
         <BestOffer offers={detail.offers} />
         <div style={{ marginTop: 24 }}>
@@ -79,6 +89,11 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
         </SectionHead>
         <RecordPanel item={nendoroidRecordItem(n)} />
       </Section>
+      {n.work && (
+        <Suspense fallback={<Skeleton $height={280} style={{ marginTop: 64 }} />}>
+          <SameWork work={n.work} except={`n:${n.number}`} />
+        </Suspense>
+      )}
     </>
   );
 }

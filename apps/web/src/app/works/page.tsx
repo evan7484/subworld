@@ -11,6 +11,7 @@ import { GENRE_LABEL, genreFrom, WORK_GENRES } from "@/lib/types";
 export const metadata: Metadata = {
   title: "작품별",
   description: "애니메이션과 게임 작품별로 피규어, 굿즈, 음반을 모아 봅니다.",
+  alternates: { canonical: "/works" },
 };
 
 async function WorkList({ searchParams }: Pick<PageProps<"/works">, "searchParams">) {

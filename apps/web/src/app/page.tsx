@@ -1,9 +1,12 @@
+import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import Hero from "@/components/Hero";
 import ProductCard from "@/components/ProductCard";
 import TypeTabs from "@/components/TypeTabs";
 import WorkCard from "@/components/WorkCard";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE_URL } from "@/lib/contact";
 import { Main, MoreLink, Notice, ProductShelf, Section, SectionHead, SectionTitle, Skeleton, WorkGrid } from "@/components/ui";
 import { fetchProducts, fetchReleaseMonths, fetchTypes, fetchWorks } from "@/lib/api";
 import { formatMonth, seoulMonth } from "@/lib/format";
@@ -81,9 +84,12 @@ function ProductSection({ title, more, items }: { title: string; more?: { href: 
   );
 }
 
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
 export default function HomePage() {
   return (
     <Main>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: "서브월드", alternateName: "Subworld", url: SITE_URL }} />
       <Hero />
       <Section style={{ marginTop: 24 }}>
         <Suspense fallback={<Skeleton $height={44} />}>

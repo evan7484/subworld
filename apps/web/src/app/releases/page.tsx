@@ -13,6 +13,7 @@ import { fetchYes24Releases, type Yes24Item } from "@/lib/yes24";
 export const metadata: Metadata = {
   title: "발매 일정",
   description: "피규어, 애니 굿즈, 가챠, 만화 신간의 발매 일정을 달별로 보고 예약하세요.",
+  alternates: { canonical: "/releases" },
 };
 
 const MAX_MONTHS = 12;
