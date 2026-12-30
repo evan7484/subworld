@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   }),
   cacheComponents: true,
   partialPrefetching: true,
+  // 이전 주소를 도메인까지만 넘긴다. 검색어가 든 주소가 방문 통계나 다른 사이트로 새지 않는다.
+  headers: async () => [{ source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] }],
   compiler: {
     styledComponents: true,
   },

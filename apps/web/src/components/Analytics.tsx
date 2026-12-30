@@ -71,11 +71,13 @@ export default function Analytics() {
       };
       window.gtag("js", new Date());
       window.gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "granted" });
-      window.gtag("config", GA_ID, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+      window.gtag("config", GA_ID, { page_referrer: cleanUrl(document.referrer), allow_google_signals: false, allow_ad_personalization_signals: false });
+      // 처음 연 화면은 구글 스크립트가 스스로 센다 (send_page_view를 꺼도 보낸다). 여기서 또 보내면 두 번이 된다.
+      return;
     }
-    const location = window.location.origin + page;
-    window.gtag("set", { page_location: location, page_referrer: cleanUrl(document.referrer) });
-    window.gtag("event", "page_view", { page_location: location });
+    // 제목은 화면보다 늦게 바뀌어 앞 화면의 것(검색어가 든 제목일 수도 있다)이 나갈 수 있다. 대신 경로를 보낸다.
+    window.gtag("set", { page_location: window.location.origin + page, page_title: page });
+    window.gtag("event", "page_view");
   }, [skip, page, rawPage]);
 
   return skip || page !== rawPage ? null : <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />;
