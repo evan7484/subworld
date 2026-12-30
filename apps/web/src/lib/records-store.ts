@@ -127,6 +127,19 @@ export function saveLocalRecord(item: RecordItem, fields: RecordFields) {
   write({ ...read(), [item.key]: { item, ...fields, updatedAt: new Date().toISOString(), dirty: true } });
 }
 
+/** 여러 개를 한꺼번에. 하나씩 저장하면 그때마다 전체를 다시 적어 느리다. */
+export function saveLocalRecords(records: { item: RecordItem; fields: RecordFields }[]) {
+  const updatedAt = new Date().toISOString();
+  write({ ...read(), ...Object.fromEntries(records.map(({ item, fields }) => [item.key, { item, ...fields, updatedAt, dirty: true }])) });
+}
+
+export function deleteLocalRecords(keys: string[]) {
+  const all = read();
+  const updatedAt = new Date().toISOString();
+  const gone = keys.filter((key) => all[key]).map((key) => [key, { ...all[key], deleted: true, dirty: true, updatedAt }]);
+  write({ ...all, ...Object.fromEntries(gone) });
+}
+
 export function deleteLocalRecord(key: string) {
   const all = read();
   const existing = all[key];
