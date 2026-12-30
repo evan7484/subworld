@@ -11,7 +11,19 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // 이전 주소를 도메인까지만 넘긴다. 검색어가 든 주소가 방문 통계나 다른 사이트로 새지 않는다.
-  headers: async () => [{ source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] }],
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "Referrer-Policy", value: "strict-origin" },
+        // 다른 사이트가 우리 화면을 몰래 끼워 넣어 누르게 하지 못한다.
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    },
+  ],
   compiler: {
     styledComponents: true,
   },
