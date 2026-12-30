@@ -24,8 +24,8 @@ const plex = IBM_Plex_Sans_KR({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "서브월드: 피규어·애니 굿즈 가격 비교와 도감", template: "%s | 서브월드" },
-  description: "애니 굿즈, 피규어, CD, LP를 작품별·종류별로 모아 보고 판매하는 쇼핑몰로 바로 이동하세요.",
+  title: { default: "서브월드: 피규어 최저가 비교, 애니 굿즈 모음", template: "%s | 서브월드" },
+  description: "피규어, 넨도로이드, 애니 굿즈, CD, LP를 작품별로 모아 쇼핑몰마다 다른 가격과 최저가를 비교합니다.",
   // 네이버 서치어드바이저의 소유 확인. 구글은 public/의 파일로 한다.
   verification: { other: { "naver-site-verification": "14c5bbbf92a6b0cf919b5e9d651f51ccd3efb7f6" } },
   openGraph: { siteName: "서브월드", locale: "ko_KR", type: "website" },

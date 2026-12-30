@@ -12,8 +12,8 @@ import { nendoroidRecordItem } from "@/lib/record-items";
 import { GENDER_LABEL, genderFrom, NENDOROID_GENDERS } from "@/lib/types";
 
 export const metadata: Metadata = {
-  title: "넨도로이드 도감",
-  description: "넨도로이드를 번호와 작품으로 찾고, 국내 판매처의 가격을 비교하고, 내 컬렉션을 기록하세요.",
+  title: "넨도로이드 도감·최저가 비교",
+  description: "넨도로이드를 번호와 작품으로 찾고, 국내 판매처의 최저가를 비교하고, 내 컬렉션을 기록하세요.",
   alternates: { canonical: "/nendoroids" },
 };
 

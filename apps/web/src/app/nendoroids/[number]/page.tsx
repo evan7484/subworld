@@ -21,8 +21,9 @@ export async function generateMetadata({ params }: PageProps<"/nendoroids/[numbe
   const n = detail.nendoroid;
   const name = `넨도로이드 ${nendoroidNumberLabel(n.number)} ${n.name}`;
   return {
-    title: name,
-    description: `${name}${n.series ? ` (${n.series})` : ""}의 국내 판매처와 가격, 발매 정보를 봅니다.`,
+    // 파는 곳이 없으면 최저가도 없다.
+    title: detail.offers.length > 0 ? `${name} 최저가 비교` : name,
+    description: `${name}${n.series ? ` (${n.series})` : ""}의 ${detail.offers.length > 0 ? "국내 판매처별 가격과 최저가, " : ""}발매 정보를 봅니다.`,
     alternates: { canonical: `/nendoroids/${n.number}` },
   };
 }

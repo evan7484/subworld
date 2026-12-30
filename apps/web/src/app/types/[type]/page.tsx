@@ -13,8 +13,8 @@ export async function generateMetadata({ params }: PageProps<"/types/[type]">): 
   const type = typeFromSlug((await params).type);
   if (!type) return {};
   return {
-    title: `${TYPE_LABEL[type]} 모아보기`,
-    description: `여러 쇼핑몰의 애니 ${TYPE_LABEL[type]} 상품을 작품, 제조사, 가격으로 골라 봅니다.`,
+    title: `애니 ${TYPE_LABEL[type]} 모음`,
+    description: `여러 쇼핑몰의 애니 ${TYPE_LABEL[type]} 상품을 한곳에 모았습니다. 작품, 제조사, 가격으로 골라 봅니다.`,
     alternates: { canonical: `/types/${typeSlug(type)}` },
   };
 }
