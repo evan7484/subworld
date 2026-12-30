@@ -35,6 +35,7 @@ import world.subculture.api.collection.AppUserRepository;
 import world.subculture.api.collection.NendoroidRecord;
 import world.subculture.api.collection.NendoroidRecord.Status;
 import world.subculture.api.collection.NendoroidRecordRepository;
+import world.subculture.api.collection.Reservation;
 import world.subculture.api.nendoroid.Nendoroid;
 import world.subculture.api.nendoroid.NendoroidRepository;
 import world.subculture.api.web.NendoroidController.NendoroidItem;
@@ -78,16 +79,45 @@ public class CollectionController {
 	public record UserRef(Long id, String nickname) {
 	}
 
-	/** @param pricePaid 개당 구매가(원) */
-	public record RecordEdit(Status status, Integer quantity, Integer pricePaid, LocalDate purchasedOn, String memo) {
+	/**
+	 * @param pricePaid 개당 구매가(원)
+	 * @param reservation 보내지 않으면(null) 적혀 있던 것을 그대로 둔다. 예전 화면이 저장해도 지워지지 않는다
+	 */
+	public record RecordEdit(Status status, Integer quantity, Integer pricePaid, LocalDate purchasedOn, String memo,
+			ReservationInfo reservation) {
+	}
+
+	/**
+	 * @param shop 구매처
+	 * @param releaseMonth 발매 예정 월 "2027-03"
+	 * @param releaseByHand 발매월을 사용자가 직접 적었는지
+	 * @param deposit 미리 낸 돈의 합계(원)
+	 */
+	public record ReservationInfo(String shop, String releaseMonth, Boolean releaseByHand, Integer deposit) {
+
+		static ReservationInfo of(Reservation r) {
+			return r == null ? null
+					: new ReservationInfo(r.getShop(), r.getReleaseMonth(), r.isReleaseByHand(), r.getDeposit());
+		}
+
+		Reservation toEntity() {
+			String month = releaseMonth == null || releaseMonth.isBlank() ? null : releaseMonth;
+			if ((month != null && !month.matches("20\\d{2}-(0[1-9]|1[0-2])"))
+					|| (deposit != null && (deposit < 0 || deposit > 1_000_000_000))) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "releaseMonth 2027-03 형식, deposit 0~10억");
+			}
+			return new Reservation(clip(shop, 50), month, Boolean.TRUE.equals(releaseByHand) && month != null, deposit);
+		}
 	}
 
 	public record RecordItem(NendoroidItem nendoroid, Status status, int quantity, Integer pricePaid,
-			LocalDate purchasedOn, String memo, Instant updatedAt) {
+			LocalDate purchasedOn, String memo,
+			ReservationInfo reservation, Instant updatedAt) {
 
 		static RecordItem of(NendoroidRecord r) {
 			return new RecordItem(NendoroidItem.of(r.getNendoroid()), r.getStatus(), r.getQuantity(), r.getPricePaid(),
-					r.getPurchasedOn(), r.getMemo(), r.getUpdatedAt());
+					r.getPurchasedOn(), r.getMemo(),
+					ReservationInfo.of(r.getReservation()), r.getUpdatedAt());
 		}
 	}
 
@@ -95,15 +125,17 @@ public class CollectionController {
 	 * @param title 피규어가 도감에 없을 때만 쓰는 이름. 도감에 있으면 도감의 값이 우선한다
 	 */
 	public record FigureEdit(Status status, Integer quantity, Integer pricePaid, LocalDate purchasedOn, String memo,
-			String title, String imageUrl, String series) {
+			ReservationInfo reservation, String title, String imageUrl, String series) {
 	}
 
 	public record FigureRecordItem(Long figureId, String title, String imageUrl, String series, Status status,
-			int quantity, Integer pricePaid, LocalDate purchasedOn, String memo, Instant updatedAt) {
+			int quantity, Integer pricePaid, LocalDate purchasedOn, String memo,
+			ReservationInfo reservation, Instant updatedAt) {
 
 		static FigureRecordItem of(FigureRecord r) {
 			return new FigureRecordItem(r.getFigureId(), r.getTitle(), r.getImageUrl(), r.getSeries(), r.getStatus(),
-					r.getQuantity(), r.getPricePaid(), r.getPurchasedOn(), r.getMemo(), r.getUpdatedAt());
+					r.getQuantity(), r.getPricePaid(), r.getPurchasedOn(), r.getMemo(),
+					ReservationInfo.of(r.getReservation()), r.getUpdatedAt());
 		}
 	}
 
@@ -205,6 +237,9 @@ public class CollectionController {
 			return new NendoroidRecord(user, nendoroid);
 		});
 		record.update(edit.status(), quantity, edit.pricePaid(), edit.purchasedOn(), memo, Instant.now());
+		if (edit.reservation() != null) {
+			record.setReservation(edit.reservation().toEntity());
+		}
 		return RecordItem.of(records.save(record));
 	}
 
@@ -256,6 +291,9 @@ public class CollectionController {
 					clip(edit.series(), 200));
 		}
 		record.update(edit.status(), quantity, edit.pricePaid(), edit.purchasedOn(), memo, Instant.now());
+		if (edit.reservation() != null) {
+			record.setReservation(edit.reservation().toEntity());
+		}
 		return FigureRecordItem.of(figureRecords.save(record));
 	}
 

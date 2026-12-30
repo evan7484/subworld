@@ -78,11 +78,13 @@ public class NendoroidController {
 	/**
 	 * @param name 한글 이름이 있으면 한글, 없으면 일본어
 	 * @param koGuessed 한글 이름이나 작품명이 번역한 값이고 관리자가 아직 확인하지 않았는지
+	 * @param upcomingMonth 이번 달 이후의 발매(재판 포함) 예정 월. 없으면 null
 	 * @param gender 캐릭터 성별. 아직 적지 않았으면 null
 	 * @param genderGuessed 성별이 이름으로 추정한 값이고 관리자가 아직 확인하지 않았는지
 	 */
 	public record NendoroidItem(String number, String name, String nameKo, String nameJa, String series,
-			WorkRef work, String imageUrl, Integer priceYen, String releaseMonth, Nendoroid.Gender gender,
+			WorkRef work, String imageUrl, Integer priceYen, String releaseMonth, String upcomingMonth,
+			Nendoroid.Gender gender,
 			boolean genderGuessed, boolean koGuessed) {
 
 		public static NendoroidItem of(Nendoroid n) {
@@ -90,7 +92,7 @@ public class NendoroidController {
 			return new NendoroidItem(n.getNumber(), n.getNameKo() != null ? n.getNameKo() : n.getNameJa(),
 					n.getNameKo(), n.getNameJa(), n.getSeriesKo() != null ? n.getSeriesKo() : n.getSeriesJa(),
 					work != null ? new WorkRef(work.getId(), work.getTitle()) : null, n.getImageUrl(),
-					n.getPriceYen(), n.getReleaseMonth(), n.getGender(), n.isGenderGuessed(),
+					n.getPriceYen(), n.getReleaseMonth(), n.getUpcomingMonth(), n.getGender(), n.isGenderGuessed(),
 					n.isKoGuessed());
 		}
 	}
@@ -151,6 +153,23 @@ public class NendoroidController {
 			.stream()
 			.collect(Collectors.toMap(Nendoroid::getNumber, n -> n));
 		return keys.stream().map(found::get).filter(Objects::nonNull).map(NendoroidItem::of).toList();
+	}
+
+	/**
+	 * 굿스마일 공식 상품 번호로 찾는다. 두 종이 든 세트면 둘 다 준다.
+	 * @param name 링크에 함께 적힌 일본어 상품명. 옛 상품은 새 사이트에서 번호가 달라, 번호로 못 찾으면 이름으로 찾는다
+	 */
+	@GetMapping("/nendoroids/by-product")
+	@Transactional(readOnly = true)
+	public List<NendoroidItem> byProduct(@RequestParam Nendoroid.Site site, @RequestParam long productId,
+			@RequestParam(required = false) String name) {
+		List<Nendoroid> found = nendoroids.findBySiteAndProductIdOrderByNumberValue(site, productId);
+		if (found.isEmpty() && name != null && !name.isBlank()) {
+			List<Nendoroid> sameName = nendoroids.findByNameJa(name.strip());
+			// 이름이 같은 다른 넨도로이드가 있으면 어느 것인지 알 수 없다.
+			found = sameName.size() == 1 ? sameName : List.of();
+		}
+		return found.stream().map(NendoroidItem::of).toList();
 	}
 
 	@GetMapping("/nendoroids/{number}")

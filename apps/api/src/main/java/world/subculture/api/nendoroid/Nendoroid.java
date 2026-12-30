@@ -99,6 +99,10 @@ public class Nendoroid {
 	@Column(name = "release_month", length = 7)
 	private String releaseMonth;
 
+	/** 이번 달 이후의 발매(재판 포함) 예정 월 "2027-03". 공식 목록을 발매월로 찾아 채운다. 예정이 없으면 null. */
+	@Column(name = "upcoming_month", length = 7)
+	private String upcomingMonth;
+
 	@Column(length = 300)
 	private String rerelease;
 
@@ -164,6 +168,14 @@ public class Nendoroid {
 			}
 		}
 		applyOfficial(official, now);
+	}
+
+	public String getUpcomingMonth() {
+		return upcomingMonth;
+	}
+
+	public void setUpcomingMonth(String upcomingMonth) {
+		this.upcomingMonth = upcomingMonth;
 	}
 
 	public void applyOfficial(OfficialProduct official, Instant now) {
