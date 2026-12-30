@@ -8,7 +8,7 @@ import { Breadcrumbs, OffersLd } from "@/components/JsonLd";
 import SameWork from "@/components/SameWork";
 import UsedMarketLinks from "@/components/UsedMarketLinks";
 import { Main, Notice, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
-import { getAdmin } from "@/lib/admin";
+import { getAdminViewer } from "@/lib/admin";
 import { fetchNendoroid, fetchItemMonths } from "@/lib/api";
 import { formatMonth, formatYen, nendoroidNumberLabel } from "@/lib/format";
 import { nendoroidRecordItem } from "@/lib/record-items";
@@ -102,7 +102,7 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
 /** 관리자에게만: 이 넨도로이드의 이름·작품명·성별을 바로 고친다. */
 async function AdminEdit({ params }: Pick<PageProps<"/nendoroids/[number]">, "params">) {
   const number = decodeURIComponent((await params).number).toLowerCase();
-  if (!(await getAdmin()) || !/^[0-9a-z-]{1,10}$/.test(number)) return null;
+  if (!(await getAdminViewer()) || !/^[0-9a-z-]{1,10}$/.test(number)) return null;
   const detail = await fetchNendoroid(number);
   if (!detail) return null;
   const n = detail.nendoroid;

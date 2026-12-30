@@ -1,12 +1,12 @@
 "use server";
 
 import { notFound, redirect } from "next/navigation";
-import { editWorkGenre, getAdmin } from "@/lib/admin";
+import { editWorkGenre, getAdminViewer } from "@/lib/admin";
 import { genreFrom } from "@/lib/types";
 
 /** 장르 버튼 하나를 누르면 바로 저장한다. 값이 "NONE"이면 지운다. */
 export async function editGenreAction(form: FormData) {
-  if (!(await getAdmin())) notFound();
+  if (!(await getAdminViewer())) notFound();
   const id = Number(form.get("id"));
   const value = String(form.get("genre") ?? "");
   const back = String(form.get("back") ?? "");

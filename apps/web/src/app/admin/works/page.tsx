@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { GenreEditList, NendoroidSearch } from "@/components/NendoroidViews";
 import Pagination from "@/components/Pagination";
 import { Chip, ChipList, Main, Notice, PageHead, PageMeta, PageTitle, Section, Skeleton } from "@/components/ui";
-import { getAdmin } from "@/lib/admin";
+import { getAdminViewer } from "@/lib/admin";
 import { fetchWorks } from "@/lib/api";
 import { first, formatCount, hrefWith, pageFrom } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 async function AdminContent({ searchParams }: Pick<PageProps<"/admin/works">, "searchParams">) {
   const query = await searchParams;
   // 관리자가 아니면 화면이 있다는 것도 알리지 않는다.
-  if (!(await getAdmin())) notFound();
+  if (!(await getAdminViewer())) notFound();
 
   const q = first(query.q)?.trim() ?? "";
   const page = pageFrom(first(query.page));
