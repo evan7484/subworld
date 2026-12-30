@@ -66,11 +66,8 @@ public final class Dtos {
 	public record PriceRecord(int price, Instant at) {
 	}
 
-	/**
-	 * @param prices 가격이 바뀐 시점들, 오래된 순
-	 * @param views 조회수
-	 */
-	public record ProductDetail(ProductItem product, List<PriceRecord> prices, long views) {
+	/** @param prices 가격이 바뀐 시점들, 오래된 순 */
+	public record ProductDetail(ProductItem product, List<PriceRecord> prices) {
 	}
 
 	public record ReleaseMonth(String month, long count) {

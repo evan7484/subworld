@@ -72,9 +72,9 @@ class ViewApiTest {
 		for (int i = 0; i < 5; i++) {
 			view(id("b"), "1");
 		}
-		mvc.perform(get("/api/products/" + id("a"))).andExpect(jsonPath("$.views").value(2));
-		mvc.perform(get("/api/products/" + id("b"))).andExpect(jsonPath("$.views").value(1));
-		mvc.perform(get("/api/products/" + id("c"))).andExpect(jsonPath("$.views").value(0));
+		assertThat(views.findById(id("a")).orElseThrow().getViews()).isEqualTo(2);
+		assertThat(views.findById(id("b")).orElseThrow().getViews()).isEqualTo(1);
+		assertThat(views.existsById(id("c"))).isFalse();
 		mvc.perform(get("/api/products").param("sort", "popular").param("q", "상품"))
 			.andExpect(jsonPath("$.totalItems").value(3))
 			.andExpect(jsonPath("$.items[0].title").value("상품 a"))

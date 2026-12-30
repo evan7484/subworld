@@ -200,8 +200,6 @@ export interface ProductDetail {
   product: ProductItem;
   /** 가격이 바뀐 시점들, 오래된 순 */
   prices: { price: number; at: string }[];
-  /** 조회수. 한 사람이 하루에 여러 번 봐도 한 번으로 센다 */
-  views: number;
 }
 
 export interface ReleaseMonth {

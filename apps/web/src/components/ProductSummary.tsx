@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
-import { dropPercent, formatCount, formatDate, formatMonth, formatPrice } from "@/lib/format";
+import { dropPercent, formatDate, formatMonth, formatPrice } from "@/lib/format";
 import { TYPE_COLOR, type ProductItem } from "@/lib/types";
 
 const Wrap = styled.div`
@@ -134,13 +134,11 @@ const DexButton = styled(Link)`
 export default function ProductSummary({
   product,
   dexHref,
-  views,
   children,
 }: {
   product: ProductItem;
   /** 이 상품이 도감에 있으면 그 주소 */
   dexHref?: string;
-  views: number;
   children?: React.ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
@@ -149,7 +147,6 @@ export default function ProductSummary({
     product.soldOut ? "품절" : null,
     product.releaseMonth ? `${formatMonth(product.releaseMonth)} 발매 예정` : product.preorder ? "예약 상품" : null,
     `${formatDate(product.lastSeenAt)}에 확인한 가격`,
-    views > 0 ? `조회 ${formatCount(views)}` : null,
   ].filter(Boolean);
 
   return (

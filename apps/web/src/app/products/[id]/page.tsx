@@ -24,7 +24,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[id]">, "par
   if (!Number.isInteger(id) || id <= 0) notFound();
   const detail = await fetchProduct(id);
   if (!detail) notFound();
-  const { product, prices, views } = detail;
+  const { product, prices } = detail;
   const dexHref = product.nendoroidNumber
     ? `/nendoroids/${product.nendoroidNumber}`
     : product.figureId !== null
@@ -34,7 +34,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[id]">, "par
   return (
     <>
       <CountView productId={product.id} />
-      <ProductSummary product={product} dexHref={dexHref} views={views}>
+      <ProductSummary product={product} dexHref={dexHref}>
         <div style={{ marginTop: 24 }}>
           <UsedMarketLinks query={usedQuery(product.title)} />
         </div>

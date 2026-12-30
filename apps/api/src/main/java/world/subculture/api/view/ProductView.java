@@ -8,7 +8,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** 상품 하나의 조회수. 공개 서버에만 쌓인다. 상품 표에 두면 수집한 것을 보낼 때마다 덮어써진다. 누가 봤는지는 저장하지 않는다. */
+/** 상품 하나의 조회수. 인기순 정렬에만 쓰고 화면에는 보이지 않는다. 공개 서버에만 쌓인다. 상품 표에 두면 수집한 것을 보낼 때마다 덮어써진다. 누가 봤는지는 저장하지 않는다. */
 @Entity
 @Table(name = "product_view")
 public class ProductView {

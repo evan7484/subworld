@@ -38,8 +38,6 @@ import world.subculture.api.crawl.CrawlerRegistry;
 import world.subculture.api.search.SearchParser;
 import world.subculture.api.search.SearchQuery;
 import world.subculture.api.search.SearchService;
-import world.subculture.api.view.ProductView;
-import world.subculture.api.view.ProductViewRepository;
 import world.subculture.api.web.Dtos.Facets;
 import world.subculture.api.web.Dtos.Option;
 import world.subculture.api.web.Dtos.PriceRecord;
@@ -83,15 +81,12 @@ public class CatalogController {
 
 	private final SearchService search;
 
-	private final ProductViewRepository views;
-
-	public CatalogController(ProductViewRepository views, WorkRepository works, ProductRepository products, CrawlerRegistry registry,
+	public CatalogController(WorkRepository works, ProductRepository products, CrawlerRegistry registry,
 			PricePointRepository pricePoints, ProductItems items, AdminGuard admin, WorkCovers covers, SearchParser parser,
 			SearchService search) {
 		this.parser = parser;
 		this.search = search;
 		this.covers = covers;
-		this.views = views;
 		this.admin = admin;
 		this.items = items;
 		this.pricePoints = pricePoints;
@@ -226,7 +221,7 @@ public class CatalogController {
 			.stream()
 			.map(p -> new PriceRecord(p.getPrice(), p.getRecordedAt()))
 			.toList();
-		return new ProductDetail(items.of(product), prices, views.findById(id).map(ProductView::getViews).orElse(0L));
+		return new ProductDetail(items.of(product), prices);
 	}
 
 	/** 발매 월별 상품 수. {@code from}을 생략하면 이번 달부터. {@code gacha}가 true면 가챠만, false면 가챠를 뺀다. */
