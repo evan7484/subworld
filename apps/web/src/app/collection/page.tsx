@@ -8,6 +8,7 @@ import PushToggle from "@/components/PushToggle";
 import { Main, PageHead, PageTitle, Section, Skeleton } from "@/components/ui";
 import { fetchNendoroidSeries, fetchNendoroids } from "@/lib/api";
 import { enabledProviders, getSession } from "@/lib/auth";
+import { NENDOROID_GENDERS, type NendoroidGender } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "내 컬렉션",
@@ -16,10 +17,15 @@ export const metadata: Metadata = {
 
 /** 수집률의 분모(전체 수, 작품별 수)만 서버에서 받는다. 기록 자체는 브라우저에 있다. */
 async function Collection() {
-  const [catalog, series] = await Promise.all([fetchNendoroids({ size: 1 }), fetchNendoroidSeries()]);
+  const [catalog, series, ...genders] = await Promise.all([
+    fetchNendoroids({ size: 1 }),
+    fetchNendoroidSeries(),
+    ...NENDOROID_GENDERS.map((gender) => fetchNendoroids({ gender, size: 1 })),
+  ]);
   return (
     <MyCollection
       catalogSize={catalog.totalItems}
+      genderTotals={Object.fromEntries(NENDOROID_GENDERS.map((g, i) => [g, genders[i].totalItems])) as Record<NendoroidGender, number>}
       seriesTotals={Object.fromEntries(series.map((s) => [s.series, s.total]))}
     />
   );

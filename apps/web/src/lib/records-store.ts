@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { nendoroidRecordItem, type RecordItem } from "./record-items";
-import type { NendoroidItem, RecordStatus } from "./types";
+import type { NendoroidItem, RecordStatus, Reservation } from "./types";
 
 /**
  * 넨도로이드·피규어 기록의 원본. 로그인하지 않아도 쓰도록 브라우저(localStorage)에 둔다.
@@ -18,6 +18,8 @@ export interface LocalRecord {
   /** "2026-12-01" */
   purchasedOn: string | null;
   memo: string | null;
+  /** 예약 정보가 생기기 전의 기록에는 없다 */
+  reservation?: Reservation | null;
   updatedAt: string;
   /** 아직 계정에 올리지 않은 변경 */
   dirty?: boolean;
@@ -26,7 +28,15 @@ export interface LocalRecord {
 }
 
 export type RecordMap = Record<string, LocalRecord>;
-export type RecordFields = Pick<LocalRecord, "status" | "quantity" | "pricePaid" | "purchasedOn" | "memo">;
+export type RecordFields = Pick<LocalRecord, "status" | "quantity" | "pricePaid" | "purchasedOn" | "memo" | "reservation">;
+export type RecordDetails = Omit<RecordFields, "status">;
+
+export const NO_DETAILS: RecordDetails = { quantity: 1, pricePaid: null, purchasedOn: null, memo: null, reservation: null };
+
+/** 상태만 바꿀 때 이미 적어 둔 내용을 그대로 옮긴다. */
+export function detailsOf({ quantity, pricePaid, purchasedOn, memo, reservation }: LocalRecord): RecordDetails {
+  return { quantity, pricePaid, purchasedOn, memo, reservation };
+}
 
 const KEY = "subworld:records:v2";
 /** 넨도로이드만 기록하던 때의 저장소. 번호가 키였다. */

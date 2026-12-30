@@ -45,6 +45,7 @@ export default function RecordSync({ userId }: { userId: number }) {
                     pricePaid: r.pricePaid,
                     purchasedOn: r.purchasedOn,
                     memo: r.memo,
+                    reservation: r.reservation ?? null,
                     title: r.item.name,
                     imageUrl: r.item.imageUrl,
                     series: r.item.series,

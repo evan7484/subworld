@@ -8,7 +8,7 @@ import SameWork from "@/components/SameWork";
 import UsedMarketLinks from "@/components/UsedMarketLinks";
 import { Main, Notice, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
 import { getAdmin } from "@/lib/admin";
-import { fetchFigure } from "@/lib/api";
+import { fetchFigure, fetchItemMonths } from "@/lib/api";
 import { first } from "@/lib/format";
 import { figureRecordItem } from "@/lib/record-items";
 import type { FigureDetail } from "@/lib/types";
@@ -78,7 +78,7 @@ async function AdminTools({ detail, status }: { detail: FigureDetail; status: "m
 async function FigureContent({ params, searchParams }: PageProps<"/figures/[id]">) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
-  const detail = await fetchFigure(id);
+  const [detail, months] = await Promise.all([fetchFigure(id), fetchItemMonths([`f:${id}`])]);
   if (!detail) notFound();
   const { figure, offers } = detail;
   const query = await searchParams;
@@ -139,6 +139,7 @@ async function FigureContent({ params, searchParams }: PageProps<"/figures/[id]"
             imageUrl: figure.imageUrl,
             series: figure.work?.title ?? null,
           })}
+          catalogMonth={months[`f:${figure.id}`]}
         />
       </Section>
       {figure.work && (

@@ -9,7 +9,7 @@ import SameWork from "@/components/SameWork";
 import UsedMarketLinks from "@/components/UsedMarketLinks";
 import { Main, Notice, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
 import { getAdmin } from "@/lib/admin";
-import { fetchNendoroid } from "@/lib/api";
+import { fetchNendoroid, fetchItemMonths } from "@/lib/api";
 import { formatMonth, formatYen, nendoroidNumberLabel } from "@/lib/format";
 import { nendoroidRecordItem } from "@/lib/record-items";
 import { GENDER_LABEL } from "@/lib/types";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/nendoroids/[numbe
 async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]">, "params">) {
   const number = decodeURIComponent((await params).number).toLowerCase();
   if (!/^[0-9a-z-]{1,10}$/.test(number)) notFound();
-  const detail = await fetchNendoroid(number);
+  const [detail, months] = await Promise.all([fetchNendoroid(number), fetchItemMonths([`n:${number}`])]);
   if (!detail) notFound();
   const n = detail.nendoroid;
   const label = nendoroidNumberLabel(n.number);
@@ -45,6 +45,7 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
   if (n.gender) facts.push({ term: "성별", value: GENDER_LABEL[n.gender] + (n.genderGuessed ? " (추정)" : "") });
   if (n.priceYen !== null) facts.push({ term: "일본 정가", value: formatYen(n.priceYen) });
   if (n.releaseMonth) facts.push({ term: "첫 발매", value: formatMonth(n.releaseMonth) });
+  if (months[`n:${n.number}`]) facts.push({ term: "발매 예정", value: formatMonth(months[`n:${n.number}`]) });
   if (detail.rerelease) facts.push({ term: "재판", value: <span lang="ja">{detail.rerelease}</span> });
   if (detail.sculptor) facts.push({ term: "원형", value: <span lang="ja">{detail.sculptor}</span> });
   facts.push({
@@ -87,7 +88,7 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
           <SectionTitle>내 기록</SectionTitle>
           <Link href="/collection">내 컬렉션 보기</Link>
         </SectionHead>
-        <RecordPanel item={nendoroidRecordItem(n)} />
+        <RecordPanel item={nendoroidRecordItem(n)} catalogMonth={months[`n:${n.number}`]} />
       </Section>
       {n.work && (
         <Suspense fallback={<Skeleton $height={280} style={{ marginTop: 64 }} />}>
