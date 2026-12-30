@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import styled from "styled-components";
-import { formatCount, formatMonth, hrefWith } from "@/lib/format";
+import { formatMonth, hrefWith } from "@/lib/format";
 
 const Bar = styled.nav`
   display: flex;
@@ -17,14 +17,6 @@ const Current = styled.p`
   font-family: var(--font-display);
   font-size: 1.375rem;
   line-height: 1.2;
-
-  span {
-    display: block;
-    color: var(--ink-soft);
-    font-family: var(--font-body, inherit);
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-  }
 `;
 
 const Arrow = styled(Link)`
@@ -66,8 +58,7 @@ export default function MonthTabs({
   active,
   kind,
 }: {
-  /** shop: 쇼핑몰 예약 상품 수, yes24: YES24 예약·신간 수, nendoroid: 넨도로이드 종 수 */
-  months: { month: string; shop: number; yes24: number; nendoroid?: number }[];
+  months: { month: string }[];
   active: string;
   /** 달을 넘겨도 유지할 종류 */
   kind?: string;
@@ -76,7 +67,6 @@ export default function MonthTabs({
     0,
     months.findIndex((m) => m.month === active),
   );
-  const { shop, yes24, nendoroid = 0 } = months[index];
   const prev = months[index - 1];
   const next = months[index + 1];
   const arrow = (target: { month: string } | undefined, back: boolean) => (
@@ -95,11 +85,6 @@ export default function MonthTabs({
       {arrow(prev, true)}
       <Current aria-live="polite">
         {formatMonth(months[index].month)}
-        <span>
-          {[shop > 0 && `쇼핑몰 ${formatCount(shop)}개`, yes24 > 0 && `YES24 ${formatCount(yes24)}개`, nendoroid > 0 && `${formatCount(nendoroid)}종`]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
       </Current>
       {arrow(next, false)}
     </Bar>

@@ -10,7 +10,7 @@ import { Chip, ChipList, Main, Notice, PageHead, PageTitle, Section, SectionHead
 import { fetchNendoroidReleases, fetchReleaseMonths } from "@/lib/api";
 import { first, formatMonth, formatPrice, hrefWith, pageFrom, seoulMonth } from "@/lib/format";
 import { nendoroidRecordItem } from "@/lib/record-items";
-import { sortFrom } from "@/lib/types";
+import { productSortFrom } from "@/lib/types";
 import { fetchYes24Releases, type Yes24Item } from "@/lib/yes24";
 
 export const metadata: Metadata = {
@@ -65,9 +65,7 @@ function NoReleases({ kind }: { kind: Kind }) {
 /** 넨도로이드만: 파는 상품이 아니라 도감으로 보여준다. 아직 국내에서 안 파는 것과 재판도 나온다. */
 async function NendoroidReleases({ requested }: { requested: string | undefined }) {
   const releases = await fetchNendoroidReleases();
-  const counts = new Map<string, number>();
-  for (const { month } of releases) counts.set(month, (counts.get(month) ?? 0) + 1);
-  const months = [...counts].map(([month, count]) => ({ month, shop: 0, yes24: 0, nendoroid: count }));
+  const months = [...new Set(releases.map((r) => r.month))].map((month) => ({ month }));
   if (months.length === 0) return <NoReleases kind="nendoroid" />;
   const { month } = months.find((m) => m.month === requested) ?? months[0];
   return (
@@ -105,16 +103,14 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<"/releases">, "s
     gacha ? { figures: [], books: [] } : fetchYes24Releases(),
   ]);
 
-  // 쇼핑몰 예약 상품과 YES24 예약·신간을 월별로 따로 센다.
-  const counts = new Map(shopMonths.map((m) => [m.month, { shop: m.count, yes24: 0 }]));
+  // 쇼핑몰 예약 상품이나 YES24 예약·신간이 있는 달
+  const counts = new Map(shopMonths.map((m) => [m.month, m.count]));
   for (const item of [...yes24.figures, ...yes24.books]) {
     const month = item.date!.slice(0, 7);
-    if (month < thisMonth) continue;
-    const count = counts.get(month) ?? { shop: 0, yes24: 0 };
-    counts.set(month, { ...count, yes24: count.yes24 + 1 });
+    if (month >= thisMonth && !counts.has(month)) counts.set(month, 0);
   }
   const months = [...counts]
-    .map(([month, count]) => ({ month, ...count }))
+    .map(([month, shop]) => ({ month, shop }))
     .sort((a, b) => a.month.localeCompare(b.month))
     .slice(0, MAX_MONTHS);
 
@@ -140,7 +136,7 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<"/releases">, "s
             basePath="/releases"
             query={{ kind, month }}
             filter={{ releaseMonth: month, gacha }}
-            sort={sortFrom(first(query.sort))}
+            sort={productSortFrom(first(query.sort))}
             page={pageFrom(first(query.page))}
             empty="이 달에 발매되는 예약 상품이 없습니다."
           />
