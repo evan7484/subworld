@@ -55,7 +55,9 @@ final class FigureFarmParser {
 			items.add(new CrawledProduct(id.group(1), title,
 					TypeClassifier.classify(null, title, ProductType.FIGURE).type(), null,
 					parsePrice(box.selectFirst(".price .sell")), image.isEmpty() ? null : image,
-					baseUrl + "/shop/detail.php?pno=" + id.group(1), workTitle));
+					baseUrl + "/shop/detail.php?pno=" + id.group(1), workTitle)
+				// "SOLD OUT" 글자는 모든 상품에 들어 있고, 품절이면 칸에 out이 붙어 보인다.
+				.withSoldOut(box.hasClass("out")));
 		}
 		return items;
 	}

@@ -76,7 +76,7 @@ final class Cafe24Parser {
 			TypeClassifier.Result type = TypeClassifier.classify(null, title, defaultType);
 			items.add(new CrawledProduct(externalId, title, type.type(), type.subCategory(), price(li),
 					img != null ? imageUrl(img) : null, baseUrl + "/product/detail.html?product_no=" + externalId,
-					work, maker, requireWork));
+					work, maker, requireWork, soldOut(li)));
 		}
 		return items;
 	}
@@ -129,6 +129,14 @@ final class Cafe24Parser {
 		Element copy = name.clone();
 		copy.select(".displaynone, .title").remove();
 		return copy.text().replaceFirst("^\\s*:\\s*", "").strip();
+	}
+
+	/** 카페24는 품절된 상품에 품절 아이콘을 붙이고 장바구니 버튼을 뺀다. 둘 다 없는 스킨이면 알 수 없다. */
+	private static Boolean soldOut(Element li) {
+		if (li.selectFirst("img.icon_img[alt=품절], [ec-data-price=품절]") != null) {
+			return true;
+		}
+		return li.selectFirst("img.ec-admin-icon.cart") != null ? false : null;
 	}
 
 	private static Integer price(Element li) {

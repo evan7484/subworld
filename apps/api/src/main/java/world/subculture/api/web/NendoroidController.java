@@ -1,6 +1,7 @@
 package world.subculture.api.web;
 
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -104,7 +105,7 @@ public class NendoroidController {
 
 	/** 이 넨도로이드를 지금 파는 국내 쇼핑몰 상품. */
 	public record Offer(Long productId, String title, Integer price, String productUrl, SourceRef source,
-			boolean preorder) {
+			boolean preorder, boolean soldOut) {
 	}
 
 	public record NendoroidDetail(NendoroidItem nendoroid, String seriesJa, String seriesKo, boolean koManual,
@@ -248,6 +249,7 @@ public class NendoroidController {
 	private NendoroidDetail toDetail(Nendoroid n) {
 		List<Offer> offers = products.findByNendoroidNumberOrderByPriceAsc(n.getNumber())
 			.stream()
+			.sorted(Comparator.comparing(Product::isSoldOut))
 			.map(this::toOffer)
 			.toList();
 		return new NendoroidDetail(NendoroidItem.of(n), n.getSeriesJa(), n.getSeriesKo(), n.isKoManual(),
@@ -256,7 +258,7 @@ public class NendoroidController {
 
 	private Offer toOffer(Product p) {
 		return new Offer(p.getId(), p.getTitle(), p.getPrice(), p.getProductUrl(),
-				new SourceRef(p.getSource(), registry.displayName(p.getSource())), p.isPreorder());
+				new SourceRef(p.getSource(), registry.displayName(p.getSource())), p.isPreorder(), p.isSoldOut());
 	}
 
 	private static String blankToNull(String s) {

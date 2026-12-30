@@ -18,7 +18,7 @@ import world.subculture.api.search.SearchQuery;
 /**
  * 상품 목록의 조건. null인 것은 가리지 않는다.
  *
- * @param droppedSince 이 뒤에 값이 내린 것만
+ * @param droppedSince 이 뒤에 값이 내린 것만. 품절된 것은 뺀다
  * @param nendoroid true면 넨도로이드만, false면 넨도로이드를 뺀 것만
  * @param gacha true면 가챠만, false면 가챠를 뺀 것만
  * @param byRelevance 검색어와 가까운 순서로 늘어놓는다. 이때 정렬이 없는 Pageable을 넘긴다
@@ -45,6 +45,7 @@ public record ProductFilter(Long workId, ProductType type, String source, Search
 		if (droppedSince != null) {
 			all.add(cb.greaterThanOrEqualTo(p.get("priceChangedAt"), droppedSince));
 			all.add(cb.lessThan(p.<Integer>get("price"), p.<Integer>get("previousPrice")));
+			all.add(cb.or(cb.isNull(p.get("soldOut")), cb.isFalse(p.get("soldOut"))));
 		}
 		if (nendoroid != null) {
 			Predicate is = isNendoroid(p, cb);

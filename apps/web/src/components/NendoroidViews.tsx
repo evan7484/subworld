@@ -244,20 +244,25 @@ const BestOfferNote = styled.p`
   }
 `;
 
-/** 사진 옆의 최저가와 그 쇼핑몰로 가는 버튼. 파는 곳이 없으면 그리지 않는다. */
+/** 사진 옆의 최저가와 그 쇼핑몰로 가는 버튼. 파는 곳이 없으면 그리지 않는다. 살 수 있는 곳이 있으면 품절된 곳은 견주지 않는다. */
 export function BestOffer({ offers }: { offers: NendoroidOffer[] }) {
   if (offers.length === 0) return null;
-  const best = offers.reduce((a, b) => ((b.price ?? Infinity) < (a.price ?? Infinity) ? b : a));
+  const open = offers.filter((offer) => !offer.soldOut);
+  const best = (open.length > 0 ? open : offers).reduce((a, b) => ((b.price ?? Infinity) < (a.price ?? Infinity) ? b : a));
   const several = offers.length > 1;
+  const notes = [
+    best.soldOut ? (several ? "모두 품절" : "품절") : several && best.price !== null && "최저가",
+    best.preorder && "예약 상품",
+  ].filter(Boolean);
   return (
     <>
       <PriceLine>{formatPrice(best.price)}</PriceLine>
-      {(several || best.preorder) && (
+      {(several || best.preorder || best.soldOut) && (
         <BestOfferNote>
-          {[several && best.price !== null && "최저가", best.preorder && "예약 상품"].filter(Boolean).join(" · ")}
+          {notes.join(" · ")}
           {several && (
             <>
-              {(best.price !== null || best.preorder) && " · "}
+              {notes.length > 0 && " · "}
               <a href="#offers">판매 상품 {formatCount(offers.length)}개 모두 보기</a>
             </>
           )}
@@ -334,6 +339,7 @@ export function OfferList({ offers }: { offers: NendoroidOffer[] }) {
                 {offer.title} ↗
               </a>
               <small>
+                {offer.soldOut ? "품절 · " : ""}
                 {offer.preorder ? "예약 · " : ""}
                 <Link href={`/products/${offer.productId}`}>가격 변동</Link>
               </small>

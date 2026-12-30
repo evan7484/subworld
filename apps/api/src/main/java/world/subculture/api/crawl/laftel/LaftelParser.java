@@ -2,6 +2,7 @@ package world.subculture.api.crawl.laftel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -68,7 +69,7 @@ final class LaftelParser {
 			String maker = m.group("maker") == null || m.group("maker").isBlank() ? null : m.group("maker").strip();
 			return new CrawledProduct(id, withRelease(title, m.group("year"), m.group("month")), type.type(),
 					type.subCategory(), Integer.valueOf(m.group("price").replace(",", "")), meta(page, "og:image"),
-					baseUrl + "/products/" + id, heading.substring(0, at).strip(), maker, false);
+					baseUrl + "/products/" + id, heading.substring(0, at).strip(), maker, false, soldOut(page));
 		}
 		return null;
 	}
@@ -80,6 +81,18 @@ final class LaftelParser {
 		}
 		String label = "[" + year.substring(2) + "년 " + month + "월 발매]";
 		return title.startsWith("[예약]") ? "[예약]" + label + title.substring(4) : label + " " + title;
+	}
+
+	private static final Pattern AVAILABILITY = Pattern.compile("\"availability\"\\s*:\\s*\"(?:https?://schema\\.org/)?(\\w+)\"");
+
+	private static Boolean soldOut(Document page) {
+		for (Element script : page.select("script[type=application/ld+json]")) {
+			Matcher m = AVAILABILITY.matcher(script.data());
+			if (m.find()) {
+				return Set.of("OutOfStock", "SoldOut", "Discontinued").contains(m.group(1));
+			}
+		}
+		return null;
 	}
 
 	private static String meta(Document page, String property) {

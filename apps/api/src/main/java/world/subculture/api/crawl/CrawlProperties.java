@@ -45,6 +45,7 @@ public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 	 * @param workMenus 작품별 메뉴가 여러 페이지에 나뉘어 있을 때 (피규어용, 굿즈용)
 	 * @param excludeTitlePattern 상품명이 이 정규식과 맞으면 받지 않는다
 	 * @param maxWorkCategories 작품별 카테고리 수집 상한. 0이면 전부
+	 * @param marksSoldOut 품절된 상품마다 품절 아이콘을 붙이는 쇼핑몰인지
 	 * @param categories 작품과 무관하게 고정으로 수집할 카테고리
 	 * @param gachaPacking 가챠 상품명에 구성이 적혀 있지 않을 때의 구성 ("랜덤 1개"). 알 수 없으면 null
 	 */
@@ -54,7 +55,8 @@ public record CrawlProperties(@DefaultValue("SubworldBot/0.1") String userAgent,
 			@DefaultValue("/") String workCategoryPage, String workTitlePattern,
 			@DefaultValue List<String> excludeWorks, @DefaultValue("0") int maxWorkCategories,
 			@DefaultValue("3") int maxPagesPerCategory, @DefaultValue List<Category> categories, String gachaPacking,
-			@DefaultValue List<WorkMenu> workMenus, String excludeTitlePattern) {
+			@DefaultValue List<WorkMenu> workMenus, String excludeTitlePattern,
+			@DefaultValue("false") boolean marksSoldOut) {
 	}
 
 	/** @param type 이 메뉴에 걸린 상품의 기본 종류. null이면 쇼핑몰 기본값 */

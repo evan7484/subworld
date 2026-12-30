@@ -70,6 +70,20 @@ class Cafe24ParserTest {
 	}
 
 	@Test
+	void readsStockFromTheIconOrTheCartButton() {
+		Document page = Jsoup.parse("""
+				<ul><li id="anchorBoxId_1"><a class="name">가</a><img src="x.gif" class="icon_img" alt="품절" /></li>
+				<li id="anchorBoxId_2"><a class="name">나</a><img src="c.gif" alt="장바구니 담기" class="ec-admin-icon cart" /></li>
+				<li id="anchorBoxId_3"><a class="name">다</a><img src="n.gif" class="icon_img" alt="New" /></li>
+				<li id="anchorBoxId_4"><a class="name">라</a><div ec-data-price="품절"></div></li></ul>
+				""", BASE);
+
+		assertThat(Cafe24Parser.parseList(page, BASE, ProductType.FIGURE, null, null, false))
+			.extracting(CrawledProduct::soldOut)
+			.containsExactly(true, false, null, true);
+	}
+
+	@Test
 	void takesWorkTitleFromBracketedPrefix() {
 		Pattern pattern = Pattern.compile("^\\[[^\\]]*\\]\\s*\\[[^\\]]*\\]\\s*\\[([^\\]]+)\\]\\s*");
 		Document page = Jsoup.parse("""

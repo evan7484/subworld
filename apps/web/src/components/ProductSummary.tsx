@@ -144,6 +144,7 @@ export default function ProductSummary({
   const [failed, setFailed] = useState(false);
   const drop = dropPercent(product.price, product.previousPrice);
   const facts = [
+    product.soldOut ? "품절" : null,
     product.releaseMonth ? `${formatMonth(product.releaseMonth)} 발매 예정` : product.preorder ? "예약 상품" : null,
     `${formatDate(product.lastSeenAt)}에 확인한 가격`,
   ].filter(Boolean);

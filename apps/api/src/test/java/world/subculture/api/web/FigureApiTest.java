@@ -116,6 +116,29 @@ class FigureApiTest {
 	}
 
 	@Test
+	void comparesPricesOnlyWhereItCanBeBought() throws Exception {
+		CrawledProduct cheap = new CrawledProduct("a2", "고토 히토리 1/7 (재판)", ProductType.FIGURE, null, 198000,
+				"https://img/a2", "https://shop/a2", "봇치 더 록!");
+		CrawledProduct other = new CrawledProduct("a", "[입고완료] 고토 히토리 1/7", ProductType.FIGURE, null, 210000,
+				"https://img/a", "https://shop/a", "봇치 더 록!");
+		String path = "/api/figures/" + figureOf("a");
+
+		ingest.ingest("figurepresso", cheap.withSoldOut(true));
+		linker.relink();
+		mvc.perform(get(path))
+			.andExpect(jsonPath("$.figure.minPrice").value(210000))
+			.andExpect(jsonPath("$.figure.soldOut").value(false))
+			.andExpect(jsonPath("$.offers[0].price").value(210000))
+			.andExpect(jsonPath("$.offers[1].soldOut").value(true));
+
+		ingest.ingest("figurepresso", other.withSoldOut(true));
+		linker.relink();
+		mvc.perform(get(path))
+			.andExpect(jsonPath("$.figure.minPrice").value(198000))
+			.andExpect(jsonPath("$.figure.soldOut").value(true));
+	}
+
+	@Test
 	void nendoroidDollsAreAKindOfTheirOwn() throws Exception {
 		mvc.perform(get("/api/figures").param("kind", "NENDOROID_DOLL"))
 			.andExpect(jsonPath("$.totalItems").value(1))

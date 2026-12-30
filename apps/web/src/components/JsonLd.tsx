@@ -19,9 +19,10 @@ export function Breadcrumbs({ path }: { path: { name: string; href: string }[] }
   );
 }
 
-/** 여러 쇼핑몰에서 파는 상품 한 종의 가격대. 아는 가격이 없으면 아무것도 적지 않는다. */
-export function OffersLd({ name, href, prices }: { name: string; href: string; prices: (number | null)[] }) {
-  const known = prices.filter((p) => p !== null);
+/** 여러 쇼핑몰에서 파는 상품 한 종의 가격대. 아는 가격이 없으면 아무것도 적지 않는다. 품절된 곳은 모두 품절일 때만 넣는다. */
+export function OffersLd({ name, href, offers }: { name: string; href: string; offers: { price: number | null; soldOut: boolean }[] }) {
+  const soldOut = offers.every((o) => o.soldOut);
+  const known = offers.filter((o) => soldOut || !o.soldOut).flatMap((o) => o.price ?? []);
   if (known.length === 0) return null;
   return (
     <JsonLd
@@ -36,6 +37,7 @@ export function OffersLd({ name, href, prices }: { name: string; href: string; p
           lowPrice: Math.min(...known),
           highPrice: Math.max(...known),
           offerCount: known.length,
+          ...(soldOut && { availability: "https://schema.org/OutOfStock" }),
         },
       }}
     />

@@ -1,6 +1,7 @@
 package world.subculture.api.web;
 
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -46,21 +47,22 @@ public class FigureController {
 	private static final int MAX_BATCH = 300;
 
 	/**
-	 * @param minPrice 지금 파는 곳 중 최저가
+	 * @param minPrice 지금 파는 곳 중 최저가. 모두 품절이면 품절되기 전의 최저가
+	 * @param soldOut 파는 곳이 모두 품절인지
 	 * @param offerCount 묶인 상품 수. 0이면 지금 파는 곳이 없다
 	 */
 	public record FigureItem(Long id, Figure.Kind kind, String name, String imageUrl, WorkRef work, Integer minPrice, int offerCount,
-			int shopCount) {
+			int shopCount, boolean soldOut) {
 
 		static FigureItem of(Figure f) {
 			Work work = f.getWork();
 			return new FigureItem(f.getId(), f.getKind(), f.getName(), f.getImageUrl(),
 					work != null ? new WorkRef(work.getId(), work.getTitle()) : null, f.getMinPrice(),
-					f.getOfferCount(), f.getShopCount());
+					f.getOfferCount(), f.getShopCount(), f.isSoldOut());
 		}
 	}
 
-	/** @param offers 판매처별 상품, 싼 순 */
+	/** @param offers 판매처별 상품, 싼 순. 품절된 것은 뒤에 둔다 */
 	public record FigureDetail(FigureItem figure, List<ProductItem> offers) {
 	}
 
@@ -152,7 +154,10 @@ public class FigureController {
 
 	private FigureDetail toDetail(Figure figure) {
 		return new FigureDetail(FigureItem.of(figure),
-				products.findByFigureIdOrderByPriceAsc(figure.getId()).stream().map(items::of).toList());
+				products.findByFigureIdOrderByPriceAsc(figure.getId()).stream()
+					.sorted(Comparator.comparing(Product::isSoldOut))
+					.map(items::of)
+					.toList());
 	}
 
 }

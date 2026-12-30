@@ -76,6 +76,10 @@ public class Product {
 	/** 상품명에 예약 표시가 있는지. 예전에 수집한 행은 null이다. */
 	private Boolean preorder;
 
+	/** 마지막으로 봤을 때 품절이었는지. 알 수 없으면 null. */
+	@Column(name = "sold_out")
+	private Boolean soldOut;
+
 	/** 상품명에서 읽은 넨도로이드 번호 ("407", "167b"). 넨도로이드가 아니면 null. */
 	@Column(name = "nendoroid_number", length = 10)
 	private String nendoroidNumber;
@@ -160,6 +164,14 @@ public class Product {
 		String fromTitle = Makers.fromTitle(title);
 		this.maker = known != null ? known : fromTitle != null ? fromTitle : this.maker;
 		this.figureClass = type == ProductType.FIGURE ? FigureClass.fromTitle(title, this.maker) : null;
+	}
+
+	public void setSoldOut(Boolean soldOut) {
+		this.soldOut = soldOut;
+	}
+
+	public boolean isSoldOut() {
+		return Boolean.TRUE.equals(soldOut);
 	}
 
 	public String getMaker() {

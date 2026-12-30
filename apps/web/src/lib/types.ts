@@ -160,6 +160,8 @@ export interface ProductItem {
   /** 제조사. 알 수 없으면 null */
   maker: string | null;
   figureClass: FigureClass | null;
+  /** 마지막으로 확인했을 때 품절이었는지. 알 수 없으면 false */
+  soldOut: boolean;
 }
 
 /** 피규어 한 종. 여러 쇼핑몰의 같은 피규어 상품을 하나로 묶은 것. */
@@ -172,8 +174,9 @@ export interface FigureItem {
   name: string;
   imageUrl: string | null;
   work: { id: number; title: string } | null;
-  /** 지금 파는 곳 중 최저가 */
+  /** 지금 파는 곳 중 최저가. 모두 품절이면 품절되기 전의 최저가 */
   minPrice: number | null;
+  soldOut: boolean;
   /** 묶인 상품 수. 0이면 지금 파는 곳이 없다 */
   offerCount: number;
   shopCount: number;
@@ -236,6 +239,7 @@ export interface NendoroidOffer {
   productUrl: string;
   source: { id: string; name: string };
   preorder: boolean;
+  soldOut: boolean;
 }
 
 export interface NendoroidDetail {

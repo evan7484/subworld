@@ -63,6 +63,7 @@ public class CatalogIngestService {
 				: ReleaseInfo.parse(item.title(), thisMonth);
 		boolean priceChanged = product.update(truncate(item.title(), 500), item.type(), item.subCategory(),
 				realPrice(item.price()), item.imageUrl(), item.productUrl(), work, release, now);
+		product.setSoldOut(item.soldOut());
 		product.classify(item.maker());
 		product = products.save(product);
 		if (priceChanged) {

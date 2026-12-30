@@ -70,6 +70,7 @@ crawler:
     - id: figurepresso
       name: 피규어프레소
       base-url: https://www.figurepresso.com
+      marks-sold-out: true
       default-type: FIGURE
       # 상품명이 "[입고완료][제조사][작품명] 상품명" 형식이다.
       work-title-pattern: '^\[[^\]]*\]\s*\[[^\]]*\]\s*\[([^\]]+)\]\s*'
@@ -121,6 +122,7 @@ crawler:
     - id: rabbits
       name: 래빗츠컴퍼니
       base-url: https://rabbits.kr
+      marks-sold-out: true
       default-type: FIGURE
       # "성인 피규어" 분류는 읽지 않는다. 다른 분류에 섞인 것도 전문 브랜드 이름으로 거른다.
       exclude-title-pattern: '(?i)성인|19금|암컷|(?<![a-z])(native|binding|q-?six|sky ?tube|hotvenus|insight)(?![a-z])|네이티브|바인딩|스카이튜브'
@@ -137,6 +139,7 @@ crawler:
     - id: artplex
       name: 아트플렉스
       base-url: https://artplex.co.kr
+      marks-sold-out: true
       default-type: GOODS
       # 게임 굿즈와 애니 굿즈 메뉴의 아래 단계가 작품이다.
       work-category-selector: 'li:has(> a[href$="/66/"]) > ul.sub_cate01 > li > a, li:has(> a[href$="/88/"]) > ul.sub_cate01 > li > a'
@@ -160,6 +163,7 @@ crawler:
     - id: doperecord
       name: 도프레코드
       base-url: https://www.doperecord.com
+      marks-sold-out: true
       default-type: LP
       max-pages-per-category: ${CRAWLER_MAX_PAGES:50}
       categories:

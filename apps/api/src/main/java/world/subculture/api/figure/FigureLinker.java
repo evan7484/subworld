@@ -173,17 +173,20 @@ public class FigureLinker {
 		figure.describe(doll ? Figure.Kind.NENDOROID_DOLL : Figure.Kind.FIGURE, best.title().display(), best.product().getImageUrl(), work,
 				searchText.length() > 2000 ? searchText.substring(0, 2000) : searchText);
 
+		boolean soldOut = offers.stream().allMatch(Product::isSoldOut);
 		Integer minPrice = named.stream()
+			.filter(n -> soldOut || !n.product().isSoldOut())
 			.filter(n -> !n.title().deposit())
 			.map(n -> n.product().getPrice())
 			.filter(Objects::nonNull)
 			.min(Comparator.naturalOrder())
 			.orElseGet(() -> offers.stream()
+				.filter(p -> soldOut || !p.isSoldOut())
 				.map(Product::getPrice)
 				.filter(Objects::nonNull)
 				.min(Comparator.naturalOrder())
 				.orElse(null));
-		figure.summarize(minPrice, offers.size(), (int) offers.stream().map(Product::getSource).distinct().count(),
+		figure.summarize(minPrice, soldOut, offers.size(), (int) offers.stream().map(Product::getSource).distinct().count(),
 				offers.stream().map(Product::getFirstSeenAt).max(Comparator.naturalOrder()).orElseThrow());
 	}
 

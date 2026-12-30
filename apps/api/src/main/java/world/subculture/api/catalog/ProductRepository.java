@@ -49,7 +49,14 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 		/** 넨도로이드 번호 또는 피규어 ID */
 		String getItem();
 
+		/** 살 수 있는 곳의 최저가. 모두 품절이면 null */
 		Integer getPrice();
+
+		/** 품절된 곳까지 친 최저가 */
+		Integer getLowest();
+
+		/** 품절이 아닌 상품 수. 모르는 것은 품절이 아닌 것으로 친다 */
+		long getOpen();
 
 		/** 상품명에 적힌, month 이후의 가장 이른 발매 월 */
 		String getReleaseMonth();
@@ -61,14 +68,16 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 	List<String> findUpcomingNendoroidNumbers(@Param("month") String month);
 
 	@Query("""
-			select p.nendoroidNumber as item, min(p.price) as price, 
+			select p.nendoroidNumber as item, min(case when p.soldOut = true then null else p.price end) as price,
+			       min(p.price) as lowest, sum(case when p.soldOut = true then 0 else 1 end) as open,
 			       min(case when p.releaseMonth >= :month then p.releaseMonth end) as releaseMonth from Product p
 			where p.nendoroidNumber in :numbers group by p.nendoroidNumber
 			""")
 	List<OfferSummary> summarizeNendoroids(@Param("numbers") Collection<String> numbers, @Param("month") String month);
 
 	@Query("""
-			select cast(p.figure.id as string) as item, min(p.price) as price, 
+			select cast(p.figure.id as string) as item, min(case when p.soldOut = true then null else p.price end) as price,
+			       min(p.price) as lowest, sum(case when p.soldOut = true then 0 else 1 end) as open,
 			       min(case when p.releaseMonth >= :month then p.releaseMonth end) as releaseMonth from Product p
 			where p.figure.id in :ids group by p.figure.id
 			""")
