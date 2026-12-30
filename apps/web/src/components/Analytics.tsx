@@ -43,20 +43,26 @@ function setOff(off: boolean) {
 }
 
 /**
- * GA4 방문 통계. NEXT_PUBLIC_GA_ID가 있을 때만 켜진다. 광고용 수집은 끄고, 사람이 적은 값은 주소에서 떼어 보낸다.
+ * GA4 방문 통계. NEXT_PUBLIC_GA_ID가 있을 때만 켜진다. 광고용 수집은 끄고, 주소에 ?가 붙은 화면(검색, 필터, 진열장)은 세지 않는다.
  * 화면 이동은 여기서 직접 보내므로, GA 설정의 "브라우저 기록 이벤트에 기반한 페이지 변경"은 꺼야 두 번 세지 않는다.
  */
 export default function Analytics() {
   const off = useOff();
   const pathname = usePathname();
   const query = useSearchParams().toString();
-  const page = cleanUrl(query ? `${pathname}?${query}` : pathname);
+  const rawPage = query ? `${pathname}?${query}` : pathname;
+  const page = cleanUrl(rawPage);
   // 관리자 화면은 손님이 아니다.
   const skip = !GA_ID || off || pathname.startsWith("/admin");
 
   useEffect(() => {
-    if (skip) return;
+    if (skip || page !== rawPage) return;
     if (!window.gtag) {
+      // 구글 스크립트는 화면 이동을 스스로 알아채 원래 주소와 제목을 보내기도 한다.
+      // 주소에 검색어 같은 값이 있는 동안에는 구글이 정한 차단 스위치를 켜 아무것도 보내지 못하게 한다.
+      Object.defineProperty(window, `ga-disable-${GA_ID}`, {
+        get: () => isOff() || cleanUrl(window.location.href) !== window.location.href.split("#")[0],
+      });
       window.dataLayer = window.dataLayer ?? [];
       // gtag.js는 배열이 아니라 arguments 객체여야 알아듣는다.
       window.gtag = function () {
@@ -70,9 +76,9 @@ export default function Analytics() {
     const location = window.location.origin + page;
     window.gtag("set", { page_location: location, page_referrer: cleanUrl(document.referrer) });
     window.gtag("event", "page_view", { page_location: location });
-  }, [skip, page]);
+  }, [skip, page, rawPage]);
 
-  return skip ? null : <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />;
+  return skip || page !== rawPage ? null : <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="lazyOnload" />;
 }
 
 /** 처리방침 화면의 통계 끄기. */
