@@ -15,8 +15,8 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** 상품 데이터를 고치는 메뉴. 고칠 수 있는 서버(로컬)에서만 나온다. */
-async function EditMenu() {
+/** 도감을 고치는 메뉴. 피규어 묶음은 원본이 있는 서버(로컬)에서만 고칠 수 있다. */
+async function EditMenu({ local }: { local: boolean }) {
   const [names, noName, genders, genres, noGenre] = await Promise.all([
     fetchNendoroids({ guessedKo: true, size: 1 }),
     fetchNendoroids({ missingKo: true, size: 1 }),
@@ -41,9 +41,11 @@ async function EditMenu() {
           </Link>
         </li>
       ))}
-      <li>
-        <Link href="/figures">피규어 묶음 (피규어 화면 아래에서 고치기)</Link>
-      </li>
+      {local && (
+        <li>
+          <Link href="/figures">피규어 묶음 (피규어 화면 아래에서 고치기)</Link>
+        </li>
+      )}
     </>
   );
 }
@@ -53,10 +55,10 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
   // 관리자가 아니면 화면이 있다는 것도 알리지 않는다.
   if (!(await getAdminViewer())) notFound();
 
-  const canEdit = (await getAdmin()) !== null;
+  const local = (await getAdmin()) !== null;
   return (
     <AdminMenu>
-      {canEdit ? (
+      {local ? (
         // 제보는 공개 서버에 쌓인다. 로컬에서는 공개 사이트의 화면으로 보낸다.
         <li>
           <a href={`${SITE_URL}/admin/feedback`}>제보와 신고 (공개 사이트에서 보기)</a>
@@ -69,7 +71,7 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
           </Link>
         </li>
       )}
-      {canEdit && <EditMenu />}
+      <EditMenu local={local} />
     </AdminMenu>
   );
 }

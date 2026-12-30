@@ -1,7 +1,7 @@
 "use server";
 
 import { notFound, redirect } from "next/navigation";
-import { editNendoroidGender, editNendoroidKorean, getAdmin } from "@/lib/admin";
+import { editNendoroidGender, editNendoroidKorean, getAdminViewer } from "@/lib/admin";
 import { genderFrom } from "@/lib/types";
 
 const NUMBER = /^[0-9a-z-]{1,10}$/;
@@ -26,7 +26,7 @@ async function saveKorean(number: string, nameKo: string, seriesKo: string): Pro
 }
 
 export async function editKoreanAction(form: FormData) {
-  if (!(await getAdmin())) notFound();
+  if (!(await getAdminViewer())) notFound();
   const number = String(form.get("number") ?? "");
   const ok = await saveKorean(number, String(form.get("nameKo") ?? "").trim(), String(form.get("seriesKo") ?? "").trim());
   goBack(form, { [ok ? "saved" : "failed"]: number });
@@ -34,7 +34,7 @@ export async function editKoreanAction(form: FormData) {
 
 /** 한 쪽을 통째로 저장한다. 같은 자리의 number, nameKo, seriesKo가 한 줄이다. */
 export async function editKoreanPageAction(form: FormData) {
-  if (!(await getAdmin())) notFound();
+  if (!(await getAdminViewer())) notFound();
   const [numbers, names, series] = ["number", "nameKo", "seriesKo"].map((name) => form.getAll(name).map((v) => String(v).trim()));
   let saved = 0;
   let failed = "";
@@ -47,7 +47,7 @@ export async function editKoreanPageAction(form: FormData) {
 
 /** 성별 버튼 하나를 누르면 바로 저장한다. 값이 "NONE"이면 지운다. */
 export async function editGenderAction(form: FormData) {
-  if (!(await getAdmin())) notFound();
+  if (!(await getAdminViewer())) notFound();
   const number = String(form.get("number") ?? "");
   const value = String(form.get("gender") ?? "");
   const gender = genderFrom(value);

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { GenderEditList, KoreanEditList, NendoroidSearch } from "@/components/NendoroidViews";
 import Pagination from "@/components/Pagination";
 import { Chip, ChipList, Main, Notice, PageHead, PageMeta, PageTitle, Section, Skeleton } from "@/components/ui";
-import { getAdmin } from "@/lib/admin";
+import { getAdminViewer } from "@/lib/admin";
 import { fetchNendoroids } from "@/lib/api";
 import { first, formatCount, hrefWith, nendoroidNumberLabel, pageFrom } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
@@ -27,7 +27,7 @@ const TABS = [
 async function AdminContent({ searchParams }: Pick<PageProps<"/admin/nendoroids">, "searchParams">) {
   const query = await searchParams;
   // 관리자가 아니면 화면이 있다는 것도 알리지 않는다.
-  if (!(await getAdmin())) notFound();
+  if (!(await getAdminViewer())) notFound();
 
   const q = first(query.q)?.trim() ?? "";
   const page = pageFrom(first(query.page));
