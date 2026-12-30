@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { editWorkImageAction } from "@/app/products/actions";
+import CountView from "@/components/CountView";
 import { ReportProduct } from "@/components/FeedbackForms";
 import PriceHistory from "@/components/PriceHistory";
 import ProductSummary from "@/components/ProductSummary";
@@ -23,7 +24,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[id]">, "par
   if (!Number.isInteger(id) || id <= 0) notFound();
   const detail = await fetchProduct(id);
   if (!detail) notFound();
-  const { product, prices } = detail;
+  const { product, prices, views } = detail;
   const dexHref = product.nendoroidNumber
     ? `/nendoroids/${product.nendoroidNumber}`
     : product.figureId !== null
@@ -32,7 +33,8 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[id]">, "par
 
   return (
     <>
-      <ProductSummary product={product} dexHref={dexHref}>
+      <CountView productId={product.id} />
+      <ProductSummary product={product} dexHref={dexHref} views={views}>
         <div style={{ marginTop: 24 }}>
           <UsedMarketLinks query={usedQuery(product.title)} />
         </div>

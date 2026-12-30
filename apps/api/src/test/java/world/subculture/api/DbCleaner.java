@@ -37,7 +37,10 @@ public class DbCleaner {
 
 	private final world.subculture.api.push.PushSubscriptionRepository pushSubscriptions;
 
-	public DbCleaner(world.subculture.api.figure.FigureRepository figures,
+	private final world.subculture.api.view.ProductViewRepository views;
+
+	public DbCleaner(world.subculture.api.view.ProductViewRepository views,
+			world.subculture.api.figure.FigureRepository figures,
 			world.subculture.api.collection.FigureRecordRepository figureRecords,
 			NendoroidRecordRepository records, AppUserRepository users, NendoroidRepository nendoroids,
 			PricePointRepository pricePoints, ProductRepository products, WorkRepository works,
@@ -45,6 +48,7 @@ public class DbCleaner {
 			world.subculture.api.feedback.FeedbackRepository feedback,
 			world.subculture.api.push.PushWatchRepository pushWatches,
 			world.subculture.api.push.PushSubscriptionRepository pushSubscriptions) {
+		this.views = views;
 		this.pushWatches = pushWatches;
 		this.pushSubscriptions = pushSubscriptions;
 		this.feedback = feedback;
@@ -60,6 +64,7 @@ public class DbCleaner {
 	}
 
 	public void clear() {
+		views.deleteAll();
 		feedback.deleteAll();
 		pushWatches.deleteAll();
 		pushSubscriptions.deleteAll();

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import ProductListing from "@/components/ProductListing";
 import { Main, PageHead, PageMeta, PageTitle, Section, Skeleton } from "@/components/ui";
 import { first, pageFrom } from "@/lib/format";
-import { sortFrom } from "@/lib/types";
+import { productSortFrom } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "가격 내린 피규어·애니 굿즈",
@@ -18,7 +18,7 @@ async function DealsContent({ searchParams }: Pick<PageProps<"/deals">, "searchP
       basePath="/deals"
       query={{}}
       filter={{ dropped: true }}
-      sort={sortFrom(first(query.sort))}
+      sort={productSortFrom(first(query.sort))}
       page={pageFrom(first(query.page))}
       empty={
         <>

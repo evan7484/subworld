@@ -6,7 +6,7 @@ import { fetchFacets, fetchProducts } from "@/lib/api";
 import { filterQuery, hasFilters, type ProductFilters as Filters } from "@/lib/filters";
 import { formatCount, hrefWith } from "@/lib/format";
 import { pageHrefs } from "@/lib/paging";
-import { NENDO_FILTERS, RELEVANCE, SORTS, type NendoFilter, type ProductType, type SortValue } from "@/lib/types";
+import { NENDO_FILTERS, PRODUCT_SORTS, RELEVANCE, type NendoFilter, type ProductSort, type ProductType } from "@/lib/types";
 
 /**
  * 정렬·쪽 이동이 붙은 상품 목록. 작품·종류·검색 화면이 함께 쓴다.
@@ -32,7 +32,7 @@ export default async function ProductListing({
   basePath: string;
   query: Record<string, string | undefined>;
   filter: { workId?: number; type?: ProductType; q?: string; releaseMonth?: string; dropped?: boolean; gacha?: boolean };
-  sort: SortValue | "relevance";
+  sort: ProductSort | "relevance";
   page: number;
   showWork?: boolean;
   relevance?: boolean;
@@ -41,7 +41,7 @@ export default async function ProductListing({
   empty: React.ReactNode;
 }) {
   // 가격 내린 상품 목록에서는 기본 정렬이 "최근에 내린 순"이다.
-  const sorts = relevance ? [RELEVANCE, ...SORTS] : SORTS;
+  const sorts = relevance ? [RELEVANCE, ...PRODUCT_SORTS] : PRODUCT_SORTS;
   const sortQuery = (value: string) => (value === sorts[0].value ? undefined : value);
   const nendoQuery = nendo && nendo !== "all" ? nendo : undefined;
   const active = filters ?? {};

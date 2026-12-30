@@ -13,7 +13,7 @@ import { fetchYes24ForWork, isYes24Enabled, yes24SearchUrl, type Yes24Item } fro
 import { fetchWork } from "@/lib/api";
 import { productFiltersFrom } from "@/lib/filters";
 import { first, formatCount, hrefWith, pageFrom } from "@/lib/format";
-import { GENRE_LABEL, PRODUCT_TYPES, sortFrom, typeFromSlug, typeSlug, type ProductType, nendoFilterFrom } from "@/lib/types";
+import { GENRE_LABEL, PRODUCT_TYPES, productSortFrom, typeFromSlug, typeSlug, type ProductType, nendoFilterFrom } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/works/[id]">): Promise<Metadata> {
   const id = Number((await params).id);
@@ -55,7 +55,7 @@ async function WorkContent({ params, searchParams }: PageProps<"/works/[id]">) {
 
   const query = await searchParams;
   const type = typeFromSlug(first(query.type));
-  const sort = sortFrom(first(query.sort));
+  const sort = productSortFrom(first(query.sort));
   const basePath = `/works/${work.id}`;
   const typeHrefs = Object.fromEntries(
     PRODUCT_TYPES.map((t) => [t, hrefWith(basePath, {}, { type: typeSlug(t) })]),

@@ -6,7 +6,7 @@ import { Chip, ChipRow, Main, Notice, PageHead, PageMeta, PageTitle, Section, Se
 import { fetchRelated } from "@/lib/api";
 import { productFiltersFrom } from "@/lib/filters";
 import { first, hrefWith, pageFrom } from "@/lib/format";
-import { nendoFilterFrom, RELEVANCE, sortFrom } from "@/lib/types";
+import { nendoFilterFrom, RELEVANCE, productSortFrom } from "@/lib/types";
 
 export async function generateMetadata({ searchParams }: PageProps<"/search">): Promise<Metadata> {
   const q = first((await searchParams).q)?.trim();
@@ -73,7 +73,7 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searc
           query={{ q }}
           filter={{ q }}
           relevance
-          sort={sort ? sortFrom(sort) : RELEVANCE.value}
+          sort={sort ? productSortFrom(sort) : RELEVANCE.value}
           page={pageFrom(first(query.page))}
           nendo={nendoFilterFrom(first(query.nendo))}
           filters={productFiltersFrom(query)}

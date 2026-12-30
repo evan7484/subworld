@@ -7,7 +7,7 @@ import { Main, PageHead, PageTitle, Section, Skeleton } from "@/components/ui";
 import { fetchTypes } from "@/lib/api";
 import { productFiltersFrom } from "@/lib/filters";
 import { first, pageFrom } from "@/lib/format";
-import { nendoFilterFrom, PRODUCT_TYPES, sortFrom, TYPE_LABEL, typeFromSlug, typeSlug, type ProductType } from "@/lib/types";
+import { nendoFilterFrom, PRODUCT_TYPES, productSortFrom, TYPE_LABEL, typeFromSlug, typeSlug, type ProductType } from "@/lib/types";
 
 export async function generateMetadata({ params }: PageProps<"/types/[type]">): Promise<Metadata> {
   const type = typeFromSlug((await params).type);
@@ -40,7 +40,7 @@ async function TypeContent({ params, searchParams }: PageProps<"/types/[type]">)
           basePath={`/types/${typeSlug(type)}`}
           query={{}}
           filter={{ type }}
-          sort={sortFrom(first(query.sort))}
+          sort={productSortFrom(first(query.sort))}
           page={pageFrom(first(query.page))}
           nendo={type === "FIGURE" ? nendoFilterFrom(first(query.nendo)) : undefined}
           filters={productFiltersFrom(query)}

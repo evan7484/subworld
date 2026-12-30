@@ -40,6 +40,14 @@ export const SORTS = [
 ] as const;
 export type SortValue = (typeof SORTS)[number]["value"];
 
+/** 상품 목록의 정렬. 피규어 도감은 조회수를 세지 않아 인기순이 없다. */
+export const PRODUCT_SORTS = [SORTS[0], { value: "popular", label: "인기순" }, SORTS[1], SORTS[2]] as const;
+export type ProductSort = (typeof PRODUCT_SORTS)[number]["value"];
+
+export function productSortFrom(value: string | undefined): ProductSort {
+  return PRODUCT_SORTS.find((s) => s.value === value)?.value ?? "latest";
+}
+
 /** 검색 화면에서만 쓰는 기본 정렬. */
 export const RELEVANCE = { value: "relevance", label: "관련순" } as const;
 
@@ -192,6 +200,8 @@ export interface ProductDetail {
   product: ProductItem;
   /** 가격이 바뀐 시점들, 오래된 순 */
   prices: { price: number; at: string }[];
+  /** 조회수. 한 사람이 하루에 여러 번 봐도 한 번으로 센다 */
+  views: number;
 }
 
 export interface ReleaseMonth {
