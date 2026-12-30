@@ -49,6 +49,12 @@ class CatalogPublisherTest {
 	@Autowired
 	DbCleaner db;
 
+	@Autowired
+	world.subculture.api.nendoroid.NendoroidRepository nendoroids;
+
+	@Autowired
+	world.subculture.api.edit.CatalogEditor editor;
+
 	@TempDir
 	Path backups;
 
@@ -59,7 +65,7 @@ class CatalogPublisherTest {
 	@BeforeAll
 	static void startPublicServer() {
 		publicServer = new SpringApplicationBuilder(ApiApplication.class).profiles("cloud")
-			.run("--server.port=0", "--spring.jpa.hibernate.ddl-auto=create", "--spring.datasource.url=" + url(),
+			.run("--server.port=0", "--internal.api-token=public-token", "--spring.jpa.hibernate.ddl-auto=create", "--spring.datasource.url=" + url(),
 					"--spring.datasource.username=" + username(), "--spring.datasource.password=" + password());
 		theirs = new JdbcTemplate(publicServer.getBean(DataSource.class));
 	}
@@ -72,7 +78,7 @@ class CatalogPublisherTest {
 	@BeforeEach
 	void clear() {
 		db.clear();
-		theirs.execute("truncate work, figure, nendoroid, product, price_point, app_user, nendoroid_record, figure_record");
+		theirs.execute("truncate work, figure, nendoroid, product, price_point, app_user, nendoroid_record, figure_record, catalog_edit");
 		ours = new JdbcTemplate(source);
 		publisher = new CatalogPublisher(source, new PublishProperties(url(), username(), password(), backups));
 	}
@@ -89,6 +95,29 @@ class CatalogPublisherTest {
 		assertThat(publisher.publish()).containsEntry("product", 1L).containsEntry("price_point", 0L);
 		assertThat(theirs.queryForObject("select price from product where external_id = '1'", Integer.class))
 			.isEqualTo(9000);
+	}
+
+	@Test
+	void takesEditsMadeOnThePublicSiteBeforeSending() throws Exception {
+		ingest.ingest("shop", item("1", "상품", 10000));
+		world.subculture.api.nendoroid.Nendoroid n = new world.subculture.api.nendoroid.Nendoroid("407", 1,
+				world.subculture.api.nendoroid.Nendoroid.Site.INFO);
+		n.applyOfficial(new world.subculture.api.nendoroid.OfficialProduct(null, "ねんどろいど", "작품", 1, null, null, null, null),
+				java.time.Instant.now());
+		nendoroids.save(n);
+		publisher.publish();
+		publicServer.getBean(world.subculture.api.web.CatalogEditController.class)
+			.edit("public-token", new world.subculture.api.web.CatalogEditController.Edit(
+					world.subculture.api.edit.CatalogEdit.Kind.NENDOROID_GENDER, "407", "FEMALE", null));
+		assertThat(theirs.queryForObject("select gender from nendoroid", String.class)).isEqualTo("FEMALE");
+
+		PublicEdits edits = new PublicEdits(new PublishProperties(url(), username(), password(), backups), editor);
+		List<Long> pulled = edits.pull();
+		assertThat(ours.queryForObject("select gender from nendoroid", String.class)).isEqualTo("FEMALE");
+		publisher.publish();
+		assertThat(theirs.queryForObject("select gender from nendoroid", String.class)).isEqualTo("FEMALE");
+		edits.forget(pulled);
+		assertThat(edits.pull()).isEmpty();
 	}
 
 	@Test

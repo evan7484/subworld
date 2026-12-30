@@ -48,6 +48,9 @@ class CollectionApiTest {
 	private world.subculture.api.nendoroid.NendoroidLinker nendoroidLinker;
 
 	@Autowired
+	private world.subculture.api.edit.CatalogEditRepository edits;
+
+	@Autowired
 	MockMvc mvc;
 
 	@Autowired
@@ -240,6 +243,28 @@ class CollectionApiTest {
 		n.setUpcomingMonth(later);
 		nendoroids.save(n);
 		mvc.perform(get("/api/release-months").param("items", "n:407")).andExpect(jsonPath("$['n:407']").value(later));
+	}
+
+	@Test
+	void editsMadeOnThePublicSiteApplyAtOnceAndAreKept() throws Exception {
+		long before = edits.count();
+		mvc.perform(post("/api/internal/catalog-edits").contentType(MediaType.APPLICATION_JSON)
+			.content("{\"kind\":\"NENDOROID_GENDER\",\"target\":\"407\",\"value\":\"FEMALE\"}")).andExpect(status().isUnauthorized());
+		mvc.perform(internal(post("/api/internal/catalog-edits"))
+			.content("{\"kind\":\"NENDOROID_GENDER\",\"target\":\"407\",\"value\":\"FEMALE\"}")).andExpect(status().isNoContent());
+		mvc.perform(internal(post("/api/internal/catalog-edits"))
+			.content("{\"kind\":\"NENDOROID_KOREAN\",\"target\":\"407\",\"value\":\"마토이 류코\",\"extra\":\"킬라킬\"}"))
+			.andExpect(status().isNoContent());
+		mvc.perform(get("/api/nendoroids/407"))
+			.andExpect(jsonPath("$.nendoroid.nameKo").value("마토이 류코"))
+			.andExpect(jsonPath("$.nendoroid.koGuessed").value(false))
+			.andExpect(jsonPath("$.nendoroid.gender").value("FEMALE"))
+			.andExpect(jsonPath("$.nendoroid.genderGuessed").value(false));
+		for (String wrong : new String[] { "{\"kind\":\"NENDOROID_GENDER\",\"target\":\"407\",\"value\":\"X\"}",
+				"{\"kind\":\"NENDOROID_KOREAN\",\"target\":\"407\"}", "{\"kind\":\"WORK_GENRE\",\"target\":\"999999\",\"value\":\"GAME\"}" }) {
+			mvc.perform(internal(post("/api/internal/catalog-edits")).content(wrong)).andExpect(status().isBadRequest());
+		}
+		org.assertj.core.api.Assertions.assertThat(edits.count()).isEqualTo(before + 2);
 	}
 
 	@Test
