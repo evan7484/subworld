@@ -31,6 +31,10 @@ sentry:
   dsn: ${SENTRY_DSN:}
   send-default-pii: false
   max-request-body-size: none
+  # 열 번에 한 번꼴로 걸린 시간도 잰다.
+  traces-sample-rate: 0.1
+  # Cloud Run이 배포마다 붙이는 이름
+  release: ${K_REVISION:}
   logging:
     minimum-event-level: error
     minimum-breadcrumb-level: warn
