@@ -73,6 +73,11 @@ class PushApiTest {
 				"봇치 더 록!"));
 	}
 
+	private void sell(String id, String title, Integer price, Boolean soldOut) {
+		ingest.ingest("shop", new CrawledProduct(id, title, ProductType.FIGURE, null, price, null, "https://shop/" + id,
+				"봇치 더 록!").withSoldOut(soldOut));
+	}
+
 	private ResultActions call(String path, String body) throws Exception {
 		return mvc.perform(post(BASE + path).header("X-Internal-Token", "test-internal")
 			.contentType(MediaType.APPLICATION_JSON)
@@ -131,6 +136,40 @@ class PushApiTest {
 
 		sell("b", "이지치 니지카 1/7", 50000);
 		claim().andExpect(jsonPath("$.deliveries[0].news[0].kind").value("ON_SALE"));
+	}
+
+	@Test
+	void tellsARestockOnceEvenIfItKeepsFlipping() throws Exception {
+		sell("a", "고토 히토리 1/7", 100000, true);
+		watch(figure, true);
+		claim().andExpect(jsonPath("$.deliveries.length()").value(0));
+
+		sell("a", "고토 히토리 1/7", 100000, false);
+		claim().andExpect(jsonPath("$.deliveries[0].news.length()").value(1))
+			.andExpect(jsonPath("$.deliveries[0].news[0].kind").value("RESTOCK"))
+			.andExpect(jsonPath("$.deliveries[0].news[0].price").value(100000));
+		for (boolean soldOut : new boolean[] { true, false, true, false }) {
+			sell("a", "고토 히토리 1/7", 100000, soldOut);
+			claim().andExpect(jsonPath("$.deliveries.length()").value(0));
+		}
+	}
+
+	@Test
+	void doesNotCallTheCheapestShopComingBackAPriceDrop() throws Exception {
+		sell("a2", "고토 히토리 1/7", 130000, false);
+		linker.relink();
+		watch(figure, true);
+		for (Boolean soldOut : new Boolean[] { true, false, true, null }) {
+			sell("a", "고토 히토리 1/7", 100000, soldOut);
+			claim().andExpect(jsonPath("$.deliveries.length()").value(0));
+		}
+	}
+
+	@Test
+	void doesNotTellARestockWhenTheShopNeverSaid() throws Exception {
+		watch(figure, true);
+		sell("a", "고토 히토리 1/7", 100000, false);
+		claim().andExpect(jsonPath("$.deliveries.length()").value(0));
 	}
 
 	@Test

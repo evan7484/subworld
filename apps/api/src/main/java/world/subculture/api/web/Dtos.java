@@ -53,13 +53,14 @@ public final class Dtos {
 	 * @param nendoroid 넨도로이드 상품인지 (번호 없는 넨도로이드 돌·부품 포함)
 	 * @param figureId 이 상품이 속한 피규어 묶음. 피규어가 아니거나 넨도로이드면 null
 	 * @param maker 제조사. 알 수 없으면 null
+	 * @param soldOut 품절인지. 알 수 없으면 false
 	 * @param figureClass 피규어의 대분류. 피규어가 아니거나 가릴 수 없으면 null
 	 */
 	public record ProductItem(Long id, String title, ProductType type, String typeLabel, String subCategory,
 			Integer price, Integer previousPrice, Instant priceChangedAt, String releaseMonth, boolean preorder,
 			String imageUrl, String productUrl, SourceRef source, WorkRef work, Instant firstSeenAt,
 			Instant lastSeenAt, String nendoroidNumber, boolean nendoroid, Long figureId,
-			String maker, FigureClass figureClass) {
+			String maker, FigureClass figureClass, boolean soldOut) {
 	}
 
 	public record PriceRecord(int price, Instant at) {

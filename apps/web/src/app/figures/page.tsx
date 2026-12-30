@@ -23,6 +23,7 @@ function note(figure: FigureItem): string {
   return [
     figure.work?.title,
     figure.minPrice !== null ? formatPrice(figure.minPrice) + (figure.offerCount > 1 ? "부터" : "") : null,
+    figure.soldOut && "품절",
     figure.shopCount > 1 ? `${figure.shopCount}곳` : null,
   ]
     .filter(Boolean)

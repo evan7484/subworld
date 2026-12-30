@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { editWorkImageAction } from "@/app/products/actions";
+import CountView from "@/components/CountView";
 import { ReportProduct } from "@/components/FeedbackForms";
 import PriceHistory from "@/components/PriceHistory";
 import ProductSummary from "@/components/ProductSummary";
@@ -32,6 +33,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[id]">, "par
 
   return (
     <>
+      <CountView productId={product.id} />
       <ProductSummary product={product} dexHref={dexHref}>
         <div style={{ marginTop: 24 }}>
           <UsedMarketLinks query={usedQuery(product.title)} />

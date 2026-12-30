@@ -60,6 +60,10 @@ public class Figure {
 	@Column(name = "min_price")
 	private Integer minPrice;
 
+	/** 파는 곳이 모두 품절인지. 이때 minPrice는 품절되기 전의 값이다. 다시 묶기 전의 행은 null이다. */
+	@Column(name = "sold_out")
+	private Boolean soldOut;
+
 	/** 묶인 상품 수. 0이면 지금 파는 곳이 없어 목록에서 빠진다. */
 	@Column(name = "offer_count", nullable = false)
 	private int offerCount;
@@ -92,8 +96,9 @@ public class Figure {
 		this.searchText = searchText;
 	}
 
-	public void summarize(Integer minPrice, int offerCount, int shopCount, Instant latestSeenAt) {
+	public void summarize(Integer minPrice, boolean soldOut, int offerCount, int shopCount, Instant latestSeenAt) {
 		this.minPrice = minPrice;
+		this.soldOut = soldOut;
 		this.offerCount = offerCount;
 		this.shopCount = shopCount;
 		this.latestSeenAt = latestSeenAt;
@@ -102,6 +107,7 @@ public class Figure {
 	/** 파는 곳이 없어졌다. 이름과 사진은 기록 화면을 위해 남긴다. */
 	public void markUnavailable() {
 		this.minPrice = null;
+		this.soldOut = false;
 		this.offerCount = 0;
 		this.shopCount = 0;
 	}
@@ -128,6 +134,10 @@ public class Figure {
 
 	public Integer getMinPrice() {
 		return minPrice;
+	}
+
+	public boolean isSoldOut() {
+		return Boolean.TRUE.equals(soldOut);
 	}
 
 	public int getOfferCount() {

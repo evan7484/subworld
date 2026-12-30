@@ -28,7 +28,7 @@ public class ProductItems {
 				work != null ? new WorkRef(work.getId(), work.getTitle()) : null, p.getFirstSeenAt(),
 				p.getLastSeenAt(), p.getNendoroidNumber(),
 				p.getNendoroidNumber() != null || p.getTitle().contains("넨도로이드"),
-				p.getFigure() != null ? p.getFigure().getId() : null, p.getMaker(), p.getFigureClass());
+				p.getFigure() != null ? p.getFigure().getId() : null, p.getMaker(), p.getFigureClass(), p.isSoldOut());
 	}
 
 }

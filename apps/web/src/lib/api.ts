@@ -13,6 +13,7 @@ import type {
   ProductType,
   ReleaseMonth,
   RelatedSearch,
+  ProductSort,
   SortValue,
   TypeCount,
   WorkDetail,
@@ -94,7 +95,7 @@ export function fetchProducts(params: {
   source?: string;
   minPrice?: number;
   maxPrice?: number;
-  sort?: SortValue | "price_changed" | "relevance";
+  sort?: ProductSort | "price_changed" | "relevance";
   page?: number;
   size?: number;
 }) {

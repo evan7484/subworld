@@ -46,6 +46,15 @@ class LaftelCrawlerTest {
 	}
 
 	@Test
+	void readsStockFromStructuredData() {
+		String details = "이름. 굿즈 &gt; 트레이딩 굿즈. 정품. 3,500원, 바로 배송.";
+		assertThat(parse("작품 - 이름", details).soldOut()).isNull();
+		String script = "<script type=\"application/ld+json\">{\"price\":3500,\"availability\":\"%s\"}</script>";
+		assertThat(parse("작품 - 이름", details, script.formatted("OutOfStock")).soldOut()).isTrue();
+		assertThat(parse("작품 - 이름", details, script.formatted("https://schema.org/InStock")).soldOut()).isFalse();
+	}
+
+	@Test
 	void ignoresOtherPages() {
 		assertThat(LaftelParser.parseProduct(Jsoup.parse("<title>없음</title>", BASE), BASE, "1")).isNull();
 	}
@@ -61,9 +70,13 @@ class LaftelCrawlerTest {
 	}
 
 	private static CrawledProduct parse(String heading, String description) {
+		return parse(heading, description, "");
+	}
+
+	private static CrawledProduct parse(String heading, String description, String more) {
 		Document page = Jsoup.parse("<meta property=\"og:title\" content=\"" + heading + " | 라프텔 스토어\">"
 				+ "<meta property=\"og:description\" content=\"" + description + "\">"
-				+ "<meta property=\"og:image\" content=\"https://img/1.jpg\">", BASE);
+				+ "<meta property=\"og:image\" content=\"https://img/1.jpg\">" + more, BASE);
 		return LaftelParser.parseProduct(page, BASE, "77");
 	}
 }

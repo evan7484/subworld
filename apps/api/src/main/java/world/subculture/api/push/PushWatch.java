@@ -1,5 +1,7 @@
 package world.subculture.api.push;
 
+import java.time.Instant;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -33,6 +35,13 @@ public class PushWatch {
 	@Column(name = "last_price")
 	private Integer lastPrice;
 
+	/** 지난번에 봤을 때 모든 곳이 품절이었는지. 파는 곳을 본 적이 없으면 null */
+	@Column(name = "sold_out")
+	private Boolean soldOut;
+
+	@Column(name = "restock_told_at")
+	private Instant restockToldAt;
+
 	/** 발매를 알린 월 ("2027-05") */
 	@Column(name = "release_told", length = 7)
 	private String releaseTold;
@@ -40,7 +49,8 @@ public class PushWatch {
 	protected PushWatch() {
 	}
 
-	public PushWatch(Long subscriptionId, String itemKey, boolean wish, Integer lastPrice) {
+	public PushWatch(Long subscriptionId, String itemKey, boolean wish, Integer lastPrice, Boolean soldOut) {
+		this.soldOut = soldOut;
 		this.subscriptionId = subscriptionId;
 		this.itemKey = itemKey;
 		this.wish = wish;
@@ -49,6 +59,22 @@ public class PushWatch {
 
 	public void setWish(boolean wish) {
 		this.wish = wish;
+	}
+
+	public Boolean getSoldOut() {
+		return soldOut;
+	}
+
+	public void setSoldOut(Boolean soldOut) {
+		this.soldOut = soldOut;
+	}
+
+	public Instant getRestockToldAt() {
+		return restockToldAt;
+	}
+
+	public void setRestockToldAt(Instant restockToldAt) {
+		this.restockToldAt = restockToldAt;
 	}
 
 	public void setLastPrice(Integer lastPrice) {

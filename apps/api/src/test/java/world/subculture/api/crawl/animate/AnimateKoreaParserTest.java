@@ -32,7 +32,8 @@ class AnimateKoreaParserTest {
 		assertThat(items).hasSize(3);
 		assertThat(items.get(0)).isEqualTo(new CrawledProduct("1000095870", "봇치 더 록! 리유저블 쇼핑백 / 봇치",
 				ProductType.GOODS, "가방", 18000, "http://animate.godohosting.com/Goods/8809954469244.jpg",
-				BASE + "/goods/goods_view.php?goodsNo=1000095870", "봇치 더 록!"));
+				BASE + "/goods/goods_view.php?goodsNo=1000095870", "봇치 더 록!").withSoldOut(false));
+		assertThat(items.get(1).soldOut()).isTrue();
 		assertThat(items.get(1).type()).isEqualTo(ProductType.CD);
 		assertThat(items.get(1).price()).isNull();
 		assertThat(items.get(2).type()).isEqualTo(ProductType.FIGURE);

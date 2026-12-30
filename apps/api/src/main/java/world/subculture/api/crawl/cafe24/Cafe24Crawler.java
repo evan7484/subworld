@@ -129,16 +129,19 @@ public class Cafe24Crawler implements SiteCrawler {
 		if (known == null || known == item.type() || item.type() != shop.defaultType()) {
 			return item;
 		}
-		return new CrawledProduct(item.externalId(), item.title(), known, item.subCategory(), item.price(),
-				item.imageUrl(), item.productUrl(), item.workTitle(), item.maker(), item.requireWork());
+		return item.withType(known);
+	}
+
+	/** 품절 아이콘을 꼭 붙이는 쇼핑몰이면, 아이콘이 없는 것은 파는 중이다. */
+	private CrawledProduct withStock(CrawledProduct item) {
+		return item.soldOut() == null && shop.marksSoldOut() ? item.withSoldOut(false) : item;
 	}
 
 	private CrawledProduct withPacking(CrawledProduct item) {
 		if (item.type() != ProductType.GACHA || item.subCategory() != null || shop.gachaPacking() == null) {
 			return item;
 		}
-		return new CrawledProduct(item.externalId(), item.title(), item.type(), shop.gachaPacking(), item.price(),
-				item.imageUrl(), item.productUrl(), item.workTitle(), item.maker(), item.requireWork());
+		return item.withSubCategory(shop.gachaPacking());
 	}
 
 	/**
@@ -175,7 +178,7 @@ public class Cafe24Crawler implements SiteCrawler {
 					if (!category.requireWork()) {
 						unconditional.add(item.externalId());
 					}
-					sink.accept(withPacking(withKnownType(item, category.type())));
+					sink.accept(withStock(withPacking(withKnownType(item, category.type()))));
 				}
 			}
 			if (!anyNew) {

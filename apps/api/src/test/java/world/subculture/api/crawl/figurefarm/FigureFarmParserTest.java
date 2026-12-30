@@ -28,8 +28,8 @@ class FigureFarmParserTest {
 		assertThat(FigureFarmParser.parseList(page, BASE, "귀멸의 칼날")).containsExactly(
 				new CrawledProduct("C3A50D68378727F413B946200044C179", "[27년상반기입고] 귀멸의 칼날 넨도로이드 카마도 탄지로",
 						ProductType.FIGURE, null, 117400, "https://toyntech.wisacdn.com/_data/product/item/1/a.jpg",
-						BASE + "/shop/detail.php?pno=C3A50D68378727F413B946200044C179", "귀멸의 칼날"),
+						BASE + "/shop/detail.php?pno=C3A50D68378727F413B946200044C179", "귀멸의 칼날").withSoldOut(false),
 				new CrawledProduct("AB12", "귀멸의 칼날 아크릴 스탠드", ProductType.FIGURE, null, null, null,
-						BASE + "/shop/detail.php?pno=AB12", "귀멸의 칼날"));
+						BASE + "/shop/detail.php?pno=AB12", "귀멸의 칼날").withSoldOut(true));
 	}
 }

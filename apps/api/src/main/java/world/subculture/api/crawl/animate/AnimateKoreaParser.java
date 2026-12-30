@@ -73,7 +73,8 @@ final class AnimateKoreaParser {
 			Element img = item.selectFirst(".item_photo_box img");
 			items.add(new CrawledProduct(id.group(1), title, type.type(), type.subCategory(),
 					parsePrice(item.selectFirst(".item_price")), img != null ? emptyToNull(img.absUrl("src")) : null,
-					baseUrl + "/goods/goods_view.php?goodsNo=" + id.group(1), workTitle));
+					baseUrl + "/goods/goods_view.php?goodsNo=" + id.group(1), workTitle)
+				.withSoldOut(item.selectFirst("img[src*=soldout_icon]") != null));
 		}
 		return items;
 	}

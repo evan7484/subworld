@@ -203,7 +203,7 @@ export default function PushToggle({ publicKey }: { publicKey: string }) {
         <p>
           {support === "ios"
             ? "아이폰에서는 공유 버튼 → 홈 화면에 추가한 뒤, 홈 화면의 서브월드에서 켤 수 있습니다."
-            : "가격이 내리거나, 살 수 있게 되거나, 이번 달에 나오면 하루 한 번 알려 드립니다."}
+            : "가격이 내리거나, 다시 들어오거나, 이번 달에 나오면 하루 한 번 알려 드립니다."}
         </p>
       </div>
       {support === "ok" && (

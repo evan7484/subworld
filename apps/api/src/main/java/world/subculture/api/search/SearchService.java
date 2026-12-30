@@ -123,7 +123,7 @@ public class SearchService {
 	}
 
 	private static ProductFilter only(SearchQuery query) {
-		return new ProductFilter(null, null, null, query, null, null, null, null, null, null, null, null, null, false);
+		return new ProductFilter(null, null, null, query, null, null, null, null, null, null, null, null, null, ProductFilter.Order.GIVEN);
 	}
 
 	/** 검색어가 가리키는 작품. 없으면 (캐릭터 이름 등) 찾은 상품에 가장 많이 걸린 작품. */

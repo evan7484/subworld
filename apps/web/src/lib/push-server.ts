@@ -17,7 +17,7 @@ export interface WatchItem {
 }
 
 interface News {
-  kind: "PRICE" | "ON_SALE" | "RELEASE";
+  kind: "PRICE" | "ON_SALE" | "RESTOCK" | "RELEASE";
   key: string;
   name: string;
   price: number | null;
@@ -37,11 +37,11 @@ export async function removePush(endpoint: string): Promise<boolean> {
   return (await callInternal("/push/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint }) })).ok;
 }
 
-const TITLE = { PRICE: "가격이 내렸어요", ON_SALE: "살 수 있게 됐어요", RELEASE: "이번 달에 나와요" } as const;
+const TITLE = { PRICE: "가격이 내렸어요", ON_SALE: "살 수 있게 됐어요", RESTOCK: "다시 들어왔어요", RELEASE: "이번 달에 나와요" } as const;
 
 function detail(news: News): string {
   if (news.kind === "PRICE") return `${news.name}: ${formatPrice(news.oldPrice)} → ${formatPrice(news.price)}`;
-  if (news.kind === "ON_SALE") return `${news.name}: ${formatPrice(news.price)}부터`;
+  if ((news.kind === "ON_SALE" || news.kind === "RESTOCK") && news.price !== null) return `${news.name}: ${formatPrice(news.price)}부터`;
   return news.name;
 }
 

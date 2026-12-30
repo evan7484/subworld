@@ -67,7 +67,7 @@ async function NendoroidContent({ params }: Pick<PageProps<"/nendoroids/[number]
           { name: `${label} ${n.name}`, href: `/nendoroids/${n.number}` },
         ]}
       />
-      <OffersLd name={`넨도로이드 ${label} ${n.name}`} href={`/nendoroids/${n.number}`} prices={detail.offers.map((o) => o.price)} />
+      <OffersLd name={`넨도로이드 ${label} ${n.name}`} href={`/nendoroids/${n.number}`} offers={detail.offers} />
       <NendoroidHeader numberLabel={label} name={n.name} nameJa={n.nameKo ? n.nameJa : null} imageUrl={n.imageUrl} facts={facts}>
         <BestOffer offers={detail.offers} />
         <div style={{ marginTop: 24 }}>

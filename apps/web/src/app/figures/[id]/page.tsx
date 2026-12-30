@@ -94,6 +94,7 @@ async function FigureContent({ params, searchParams }: PageProps<"/figures/[id]"
     productUrl: offer.productUrl,
     source: offer.source,
     preorder: offer.preorder,
+    soldOut: offer.soldOut,
   }));
 
   return (
@@ -105,7 +106,7 @@ async function FigureContent({ params, searchParams }: PageProps<"/figures/[id]"
           { name: figure.name, href: `/figures/${figure.id}` },
         ]}
       />
-      <OffersLd name={figure.name} href={`/figures/${figure.id}`} prices={offers.map((o) => o.price)} />
+      <OffersLd name={figure.name} href={`/figures/${figure.id}`} offers={offers} />
       <NendoroidHeader kicker={figure.kind === "NENDOROID_DOLL" ? "넨도로이드 돌" : "피규어"} name={figure.name} nameJa={null} imageUrl={figure.imageUrl} facts={facts}>
         <BestOffer offers={offerItems} />
         <div style={{ marginTop: 24 }}>

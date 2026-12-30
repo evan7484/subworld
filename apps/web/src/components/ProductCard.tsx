@@ -74,13 +74,13 @@ const PriceTag = styled.span`
 `;
 
 /** 가격이 내렸거나 발매 예정일 때 사진 왼쪽 위에 붙는 표시. */
-const Flag = styled.span<{ $tone: "drop" | "release" }>`
+const Flag = styled.span<{ $tone: "drop" | "release" | "soldOut" }>`
   position: absolute;
   top: 8px;
   left: 8px;
   padding: 2px 8px;
   border-radius: 6px;
-  background: ${(p) => (p.$tone === "drop" ? "var(--sign)" : "var(--ink)")};
+  background: ${(p) => (p.$tone === "drop" ? "var(--sign)" : p.$tone === "soldOut" ? "var(--ink-soft)" : "var(--ink)")};
   color: #fff;
   font-size: 0.75rem;
   font-weight: 700;
@@ -130,7 +130,7 @@ export default function ProductCard({ product, showWork = true }: { product: Pro
     <Card>
       <CardLink
         href={`/products/${product.id}`}
-        aria-label={`${product.title}, ${formatPrice(product.price)}${drop ? `, ${drop}% 내림` : ""}, ${product.source.name}`}
+        aria-label={`${product.title}, ${formatPrice(product.price)}${product.soldOut ? ", 품절" : ""}${drop ? `, ${drop}% 내림` : ""}, ${product.source.name}`}
       >
         <Photo>
           {product.imageUrl && !imageFailed ? (
@@ -143,7 +143,13 @@ export default function ProductCard({ product, showWork = true }: { product: Pro
           ) : (
             <NoPhoto>이미지 없음</NoPhoto>
           )}
-          {drop ? <Flag $tone="drop">{drop}% 내림</Flag> : release && <Flag $tone="release">{release}</Flag>}
+          {product.soldOut ? (
+            <Flag $tone="soldOut">품절</Flag>
+          ) : drop ? (
+            <Flag $tone="drop">{drop}% 내림</Flag>
+          ) : (
+            release && <Flag $tone="release">{release}</Flag>
+          )}
           <PriceTag>{formatPrice(product.price)}</PriceTag>
         </Photo>
         <Title>{product.title}</Title>

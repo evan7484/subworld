@@ -40,6 +40,14 @@ export const SORTS = [
 ] as const;
 export type SortValue = (typeof SORTS)[number]["value"];
 
+/** 상품 목록의 정렬. 피규어 도감은 조회수를 세지 않아 인기순이 없다. */
+export const PRODUCT_SORTS = [SORTS[0], { value: "popular", label: "인기순" }, SORTS[1], SORTS[2]] as const;
+export type ProductSort = (typeof PRODUCT_SORTS)[number]["value"];
+
+export function productSortFrom(value: string | undefined): ProductSort {
+  return PRODUCT_SORTS.find((s) => s.value === value)?.value ?? "latest";
+}
+
 /** 검색 화면에서만 쓰는 기본 정렬. */
 export const RELEVANCE = { value: "relevance", label: "관련순" } as const;
 
@@ -160,6 +168,8 @@ export interface ProductItem {
   /** 제조사. 알 수 없으면 null */
   maker: string | null;
   figureClass: FigureClass | null;
+  /** 마지막으로 확인했을 때 품절이었는지. 알 수 없으면 false */
+  soldOut: boolean;
 }
 
 /** 피규어 한 종. 여러 쇼핑몰의 같은 피규어 상품을 하나로 묶은 것. */
@@ -172,8 +182,9 @@ export interface FigureItem {
   name: string;
   imageUrl: string | null;
   work: { id: number; title: string } | null;
-  /** 지금 파는 곳 중 최저가 */
+  /** 지금 파는 곳 중 최저가. 모두 품절이면 품절되기 전의 최저가 */
   minPrice: number | null;
+  soldOut: boolean;
   /** 묶인 상품 수. 0이면 지금 파는 곳이 없다 */
   offerCount: number;
   shopCount: number;
@@ -236,6 +247,7 @@ export interface NendoroidOffer {
   productUrl: string;
   source: { id: string; name: string };
   preorder: boolean;
+  soldOut: boolean;
 }
 
 export interface NendoroidDetail {

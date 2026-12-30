@@ -1,6 +1,7 @@
 package world.subculture.api.push;
 
 import java.net.URI;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -44,6 +45,9 @@ public class PushService {
 	/** 이보다 적게 내린 것은 알리지 않는다. */
 	private static final double MIN_DROP = 0.03;
 
+	/** 품절이 풀렸다 말았다 하는 상품이 날마다 울리지 않게, 한 번 알리면 이만큼 쉰다. */
+	private static final Duration RESTOCK_REST = Duration.ofDays(14);
+
 	private static final int BATCH = 100;
 
 	private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
@@ -80,7 +84,7 @@ public class PushService {
 
 	public enum Kind {
 
-		PRICE, ON_SALE, RELEASE
+		PRICE, ON_SALE, RESTOCK, RELEASE
 
 	}
 
@@ -146,7 +150,8 @@ public class PushService {
 		Map<String, OfferSummary> offers = offers(added, thisMonth());
 		for (String key : added) {
 			OfferSummary offer = offers.get(key);
-			watches.save(new PushWatch(subscription.getId(), key, wanted.get(key), offer != null ? offer.getPrice() : null));
+			watches.save(new PushWatch(subscription.getId(), key, wanted.get(key), offer != null ? offer.getPrice() : null,
+					offer != null ? offer.getOpen() == 0 : null));
 		}
 		existing.forEach((key, watch) -> {
 			if (wanted.containsKey(key)) {
@@ -204,10 +209,23 @@ public class PushService {
 	private static News check(PushWatch watch, OfferSummary offer, String month) {
 		Integer before = watch.getLastPrice();
 		Integer now = offer != null ? offer.getPrice() : null;
-		watch.setLastPrice(now != null ? now : before);
+		// 가장 싼 곳이 품절돼 오른 값은 기억하지 않는다. 기억하면 그곳이 다시 팔 때마다 값이 내렸다고 알리게 된다.
+		boolean cheapestSoldOut = now != null && before != null && now > before && offer.getLowest() <= before;
+		watch.setLastPrice(now != null && !cheapestSoldOut ? now : before);
+		boolean restocked = offer != null && offer.getOpen() > 0 && Boolean.TRUE.equals(watch.getSoldOut());
+		if (offer != null) {
+			watch.setSoldOut(offer.getOpen() == 0);
+		}
 		boolean releasing = offer != null && month.equals(offer.getReleaseMonth()) && !month.equals(watch.getReleaseTold());
 		if (releasing) {
 			watch.setReleaseTold(month);
+		}
+		if (watch.isWish() && restocked) {
+			Instant told = watch.getRestockToldAt();
+			if (told == null || told.isBefore(Instant.now().minus(RESTOCK_REST))) {
+				watch.setRestockToldAt(Instant.now());
+				return new News(Kind.RESTOCK, watch.getItemKey(), null, now, null);
+			}
 		}
 		if (watch.isWish() && now != null && before == null) {
 			return new News(Kind.ON_SALE, watch.getItemKey(), null, now, null);
