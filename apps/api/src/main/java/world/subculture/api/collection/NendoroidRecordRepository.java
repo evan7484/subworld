@@ -1,5 +1,6 @@
 package world.subculture.api.collection;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -66,4 +67,11 @@ public interface NendoroidRecordRepository extends JpaRepository<NendoroidRecord
 
 		long getOwned();
 	}
+
+	@Query("select new world.subculture.api.collection.UserRecords(r.user.id, count(r), max(r.updatedAt)) "
+			+ "from NendoroidRecord r where r.user.id in :ids group by r.user.id")
+	List<UserRecords> countByUsers(@Param("ids") Collection<Long> ids);
+
+	@Query("select distinct r.user.id from NendoroidRecord r where r.updatedAt >= :since")
+	List<Long> findActiveUserIds(@Param("since") Instant since);
 }

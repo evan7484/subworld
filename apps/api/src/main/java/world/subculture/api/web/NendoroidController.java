@@ -30,6 +30,7 @@ import world.subculture.api.catalog.TextKeys;
 import world.subculture.api.catalog.Work;
 import world.subculture.api.catalog.WorkRepository;
 import world.subculture.api.crawl.CrawlerRegistry;
+import world.subculture.api.nendoroid.NameMatcher;
 import world.subculture.api.nendoroid.Nendoroid;
 import world.subculture.api.nendoroid.NendoroidLinker;
 import world.subculture.api.nendoroid.NendoroidRepository;
@@ -63,8 +64,12 @@ public class NendoroidController {
 
 	private final SearchParser parser;
 
+	private final NameMatcher matcher;
+
 	public NendoroidController(NendoroidRepository nendoroids, ProductRepository products, WorkRepository works,
-			CrawlerRegistry registry, NendoroidSyncService sync, NendoroidLinker linker, AdminGuard admin, SearchParser parser) {
+			CrawlerRegistry registry, NendoroidSyncService sync, NendoroidLinker linker, AdminGuard admin, SearchParser parser,
+			NameMatcher matcher) {
+		this.matcher = matcher;
 		this.parser = parser;
 		this.nendoroids = nendoroids;
 		this.products = products;
@@ -153,6 +158,12 @@ public class NendoroidController {
 			.stream()
 			.collect(Collectors.toMap(Nendoroid::getNumber, n -> n));
 		return keys.stream().map(found::get).filter(Objects::nonNull).map(NendoroidItem::of).toList();
+	}
+
+	/** 쇼핑몰 상품명으로 찾는다. 가까운 순서로 여섯까지. */
+	@GetMapping("/nendoroids/match")
+	public List<NendoroidItem> match(@RequestParam String title) {
+		return title.length() > 300 ? List.of() : matcher.find(title).stream().map(NendoroidItem::of).toList();
 	}
 
 	/**

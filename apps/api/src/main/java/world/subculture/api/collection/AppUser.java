@@ -50,6 +50,14 @@ public class AppUser {
 		return id;
 	}
 
+	public String getProvider() {
+		return provider;
+	}
+
+	public Instant getCreatedAt() {
+		return createdAt;
+	}
+
 	public String getNickname() {
 		return nickname;
 	}

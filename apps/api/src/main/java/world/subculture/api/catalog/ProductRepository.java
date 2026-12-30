@@ -56,6 +56,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
 	}
 
+	/** 상품명에 이 달 이후의 발매 월이 적힌 넨도로이드의 번호. */
+	@Query("select distinct p.nendoroidNumber from Product p where p.nendoroidNumber is not null and p.releaseMonth >= :month")
+	List<String> findUpcomingNendoroidNumbers(@Param("month") String month);
+
 	@Query("""
 			select p.nendoroidNumber as item, min(p.price) as price, 
 			       min(case when p.releaseMonth >= :month then p.releaseMonth end) as releaseMonth from Product p

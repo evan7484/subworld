@@ -243,6 +243,11 @@ class CollectionApiTest {
 		n.setUpcomingMonth(later);
 		nendoroids.save(n);
 		mvc.perform(get("/api/release-months").param("items", "n:407")).andExpect(jsonPath("$['n:407']").value(later));
+		mvc.perform(get("/api/releases/nendoroids"))
+			.andExpect(jsonPath("$", hasSize(1)))
+			.andExpect(jsonPath("$[0].month").value(later))
+			.andExpect(jsonPath("$[0].price").value(60000))
+			.andExpect(jsonPath("$[0].nendoroid.number").value("407"));
 	}
 
 	@Test
@@ -265,6 +270,24 @@ class CollectionApiTest {
 			mvc.perform(internal(post("/api/internal/catalog-edits")).content(wrong)).andExpect(status().isBadRequest());
 		}
 		org.assertj.core.api.Assertions.assertThat(edits.count()).isEqualTo(before + 2);
+	}
+
+	@Test
+	void adminSeesHowManyUsersThereAre() throws Exception {
+		loginAs("google", "222");
+		mvc.perform(internal(put("/api/internal/users/" + userId + "/records/407")).content("{\"status\":\"OWNED\"}"));
+		mvc.perform(internal(put("/api/internal/users/" + userId + "/figure-records/999999"))
+			.content("{\"status\":\"OWNED\",\"title\":\"피규어\"}"));
+		mvc.perform(get("/api/internal/admin/users")).andExpect(status().isUnauthorized());
+		mvc.perform(internal(get("/api/internal/admin/users")))
+			.andExpect(jsonPath("$.total").value(2))
+			.andExpect(jsonPath("$.joinedThisWeek").value(2))
+			.andExpect(jsonPath("$.activeThisMonth").value(1))
+			.andExpect(jsonPath("$.kakao").value(1))
+			.andExpect(jsonPath("$.users.items[0].provider").value("google"))
+			.andExpect(jsonPath("$.users.items[0].records").value(0))
+			.andExpect(jsonPath("$.users.items[1].records").value(2))
+			.andExpect(jsonPath("$.users.items[1].providerId").doesNotExist());
 	}
 
 	@Test
