@@ -1,14 +1,22 @@
 "use server";
 
-import { fetchItemMonths, fetchNendoroidBatch, fetchNendoroidsByProduct, matchNendoroids } from "@/lib/api";
+import { fetchFigureBatch, fetchItemMonths, fetchNendoroidBatch, fetchNendoroidsByProduct, matchNendoroids } from "@/lib/api";
 import { splitOfficialLinks } from "@/lib/official-link";
-import { nendoroidRecordItem, parseRecordKey, type RecordItem } from "@/lib/record-items";
+import { figureRecordItem, nendoroidRecordItem, parseRecordKey, type RecordItem } from "@/lib/record-items";
 import type { NendoroidGender } from "@/lib/types";
 
 export const lookupNendoroids = async (numbers: string[]): Promise<RecordItem[]> => {
   if (!Array.isArray(numbers)) return [];
   const valid = numbers.filter((n) => typeof n === "string" && parseRecordKey(`n:${n}`) !== null).slice(0, 300);
   return (await fetchNendoroidBatch(valid)).map(nendoroidRecordItem);
+};
+
+export const lookupFigures = async (ids: string[]): Promise<RecordItem[]> => {
+  if (!Array.isArray(ids)) return [];
+  const valid = ids.filter((id) => typeof id === "string" && parseRecordKey(`f:${id}`) !== null).slice(0, 300);
+  return (await fetchFigureBatch(valid)).map((f) =>
+    figureRecordItem({ id: f.id, name: f.name, imageUrl: f.imageUrl, series: f.work?.title ?? null }),
+  );
 };
 
 /** 예약한 것들의 발매 예정 월. */

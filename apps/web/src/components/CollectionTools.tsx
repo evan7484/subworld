@@ -9,6 +9,7 @@ import type { RecordItem } from "@/lib/record-items";
 import { detailsOf, getAllRecords, NO_DETAILS, saveLocalRecord, type LocalRecord } from "@/lib/records-store";
 import { MAX_SHELF_ITEMS, MAX_SHELF_NAME, shelfHref } from "@/lib/shelf";
 import { RECORD_LABEL, RECORD_STATUSES, type RecordStatus } from "@/lib/types";
+import { ExportRecords, ImportRecords } from "./MoveRecords";
 import { Spinner } from "./ui";
 
 const Tools = styled.div`
@@ -99,7 +100,25 @@ const Tools = styled.div`
     cursor: default;
   }
 
-  form p {
+  form p,
+  form ol {
+    font-size: 0.875rem;
+  }
+
+  form ol {
+    padding-left: 1.4em;
+    list-style: decimal;
+  }
+
+  form button[data-plain] {
+    border: 2px solid var(--ink);
+    background: none;
+    color: var(--ink);
+  }
+
+  input[type="file"] {
+    max-width: 100%;
+    font: inherit;
     font-size: 0.875rem;
   }
 
@@ -412,12 +431,14 @@ function Share({ records }: { records: LocalRecord[] }) {
   );
 }
 
-/** "내 컬렉션"의 도구: 번호로 한꺼번에 등록, 진열장 공유. */
+/** "내 컬렉션"의 도구: 번호로 한꺼번에 등록, 다른 곳에서 옮겨 오기, 진열장 공유, 내려받기. */
 export default function CollectionTools({ records }: { records: LocalRecord[] }) {
   return (
     <Tools>
       <BulkAdd />
+      <ImportRecords />
       <Share records={records} />
+      <ExportRecords records={records} />
     </Tools>
   );
 }
