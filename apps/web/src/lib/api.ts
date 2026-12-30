@@ -30,7 +30,8 @@ async function get<T>(path: string, params: Params = {}): Promise<T | null> {
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
   }
-  const res = await fetch(url);
+  const token = process.env.INTERNAL_API_TOKEN;
+  const res = await fetch(url, token ? { headers: { "X-Internal-Token": token } } : undefined);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`API ${res.status}: ${url.pathname}`);
   return (await res.json()) as T;
@@ -177,6 +178,16 @@ export function fetchNendoroids(params: {
 /** 번호 여러 개를 한 번에. 없는 번호는 빠진다. */
 export async function fetchNendoroidBatch(numbers: string[]): Promise<NendoroidItem[]> {
   return numbers.length === 0 ? [] : getOrThrow<NendoroidItem[]>("/api/nendoroids/batch", { numbers: numbers.join(",") });
+}
+
+/** 쇼핑몰 상품명으로 찾은 넨도로이드. 가까운 순서로 여섯까지. */
+export function matchNendoroids(title: string): Promise<NendoroidItem[]> {
+  return getOrThrow<NendoroidItem[]>("/api/nendoroids/match", { title });
+}
+
+/** 앞으로 나올(재판 포함) 넨도로이드. price는 국내 최저가고, 파는 곳이 없으면 null이다. */
+export function fetchNendoroidReleases(): Promise<{ month: string; price: number | null; nendoroid: NendoroidItem }[]> {
+  return getOrThrow("/api/releases/nendoroids");
 }
 
 /** 굿스마일 공식 상품 번호로 찾는다. 두 종이 든 세트면 둘 다 온다. */

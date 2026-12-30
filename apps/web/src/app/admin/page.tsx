@@ -8,6 +8,7 @@ import { getAdmin, getAdminViewer } from "@/lib/admin";
 import { fetchNendoroids, fetchWorks } from "@/lib/api";
 import { SITE_URL } from "@/lib/contact";
 import { fetchFeedback } from "@/lib/feedback";
+import { fetchUserStats } from "@/lib/users";
 import { formatCount } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -59,17 +60,25 @@ async function AdminContent({ searchParams }: Pick<PageProps<"/admin">, "searchP
   return (
     <AdminMenu>
       {local ? (
-        // 제보는 공개 서버에 쌓인다. 로컬에서는 공개 사이트의 화면으로 보낸다.
+        // 제보와 사용자는 공개 서버에 쌓인다. 로컬에서는 공개 사이트의 화면으로 보낸다.
         <li>
-          <a href={`${SITE_URL}/admin/feedback`}>제보와 신고 (공개 사이트에서 보기)</a>
+          <a href={`${SITE_URL}/admin`}>사용자, 제보와 신고 (공개 사이트에서 보기)</a>
         </li>
       ) : (
-        <li>
-          <Link href="/admin/feedback">
-            제보와 신고
-            <span>{formatCount((await fetchFeedback(false)).totalItems)}</span>
-          </Link>
-        </li>
+        <>
+          <li>
+            <Link href="/admin/users">
+              사용자
+              <span>{formatCount((await fetchUserStats()).total)}</span>
+            </Link>
+          </li>
+          <li>
+            <Link href="/admin/feedback">
+              제보와 신고
+              <span>{formatCount((await fetchFeedback(false)).totalItems)}</span>
+            </Link>
+          </li>
+        </>
       )}
       <EditMenu local={local} />
     </AdminMenu>

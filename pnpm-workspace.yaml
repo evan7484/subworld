@@ -4,3 +4,7 @@ packages:
 allowBuilds:
   sharp: false
   unrs-resolver: false
+
+# 취약점이 고쳐진 판으로 올린다. @sentry/nextjs가 스스로 올리면 지운다.
+overrides:
+  minimatch@>=11.0.0 <11.0.25: ">=11.0.25 <12"

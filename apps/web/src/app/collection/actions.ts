@@ -1,6 +1,6 @@
 "use server";
 
-import { fetchItemMonths, fetchNendoroidBatch, fetchNendoroidsByProduct } from "@/lib/api";
+import { fetchItemMonths, fetchNendoroidBatch, fetchNendoroidsByProduct, matchNendoroids } from "@/lib/api";
 import { splitOfficialLinks } from "@/lib/official-link";
 import { nendoroidRecordItem, parseRecordKey, type RecordItem } from "@/lib/record-items";
 import type { NendoroidGender } from "@/lib/types";
@@ -35,4 +35,11 @@ export const lookupGenders = async (numbers: string[]): Promise<Record<string, N
   for (let i = 0; i < valid.length; i += 300) pages.push(valid.slice(i, i + 300));
   const found = (await Promise.all(pages.map(fetchNendoroidBatch))).flat();
   return Object.fromEntries(found.flatMap((n) => (n.gender ? [[n.number, n.gender]] : [])));
+};
+
+/** 상품명마다 후보를 찾는다. 이름이 비슷한 것이 많아 고르는 것은 사람이 한다. */
+export const matchTitles = async (titles: string[]): Promise<{ title: string; items: RecordItem[] }[]> => {
+  if (!Array.isArray(titles)) return [];
+  const valid = titles.filter((t) => typeof t === "string" && t.length > 0 && t.length <= 300).slice(0, 10);
+  return Promise.all(valid.map(async (title) => ({ title, items: (await matchNendoroids(title)).map(nendoroidRecordItem) })));
 };

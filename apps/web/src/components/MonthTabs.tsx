@@ -66,8 +66,8 @@ export default function MonthTabs({
   active,
   kind,
 }: {
-  /** shop: 쇼핑몰 예약 상품 수, yes24: YES24 예약·신간 수 */
-  months: { month: string; shop: number; yes24: number }[];
+  /** shop: 쇼핑몰 예약 상품 수, yes24: YES24 예약·신간 수, nendoroid: 넨도로이드 종 수 */
+  months: { month: string; shop: number; yes24: number; nendoroid?: number }[];
   active: string;
   /** 달을 넘겨도 유지할 종류 */
   kind?: string;
@@ -76,7 +76,7 @@ export default function MonthTabs({
     0,
     months.findIndex((m) => m.month === active),
   );
-  const { shop, yes24 } = months[index];
+  const { shop, yes24, nendoroid = 0 } = months[index];
   const prev = months[index - 1];
   const next = months[index + 1];
   const arrow = (target: { month: string } | undefined, back: boolean) => (
@@ -96,7 +96,7 @@ export default function MonthTabs({
       <Current aria-live="polite">
         {formatMonth(months[index].month)}
         <span>
-          {[shop > 0 && `쇼핑몰 ${formatCount(shop)}개`, yes24 > 0 && `YES24 ${formatCount(yes24)}개`]
+          {[shop > 0 && `쇼핑몰 ${formatCount(shop)}개`, yes24 > 0 && `YES24 ${formatCount(yes24)}개`, nendoroid > 0 && `${formatCount(nendoroid)}종`]
             .filter(Boolean)
             .join(" · ")}
         </span>
