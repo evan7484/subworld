@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 import type { RecordItem } from "@/lib/record-items";
-import { deleteLocalRecord, saveLocalRecord, useRecord, type LocalRecord } from "@/lib/records-store";
+import { deleteLocalRecord, detailsOf, NO_DETAILS, saveLocalRecord, useRecord, type LocalRecord } from "@/lib/records-store";
 import { RECORD_COLOR, type RecordStatus } from "@/lib/types";
 
 /** 사진과 같은 크기로 카드 위에 덮는다. 버튼이 아닌 곳을 누르면 아래 링크로 간다. */
@@ -104,7 +104,8 @@ const Undo = styled.button`
 const UNDO_MS = 6000;
 
 function hasDetails(record: LocalRecord): boolean {
-  return record.quantity > 1 || record.pricePaid !== null || record.purchasedOn !== null || record.memo !== null;
+  const { quantity, pricePaid, purchasedOn, memo, reservation } = record;
+  return quantity > 1 || pricePaid !== null || purchasedOn !== null || memo !== null || Boolean(reservation?.shop || reservation?.deposit);
 }
 
 /** 도감 사진 위에서 바로 적는다: 북마크는 찜, +는 보유. 켜진 것을 다시 누르면 지운다. */
@@ -120,13 +121,7 @@ export default function QuickRecord({ item }: { item: RecordItem }) {
   }, [removed]);
 
   function save(status: RecordStatus, from: LocalRecord | null) {
-    saveLocalRecord(item, {
-      status,
-      quantity: from?.quantity ?? 1,
-      pricePaid: from?.pricePaid ?? null,
-      purchasedOn: from?.purchasedOn ?? null,
-      memo: from?.memo ?? null,
-    });
+    saveLocalRecord(item, { ...(from ? detailsOf(from) : NO_DETAILS), status });
     setRemoved(null);
   }
 

@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
-import { lookupNendoroids } from "@/app/collection/actions";
-import { getAllRecords, saveLocalRecord, type LocalRecord } from "@/lib/records-store";
+import { lookupNendoroids, lookupOfficialLinks } from "@/app/collection/actions";
+import { splitOfficialLinks } from "@/lib/official-link";
+import type { RecordItem } from "@/lib/record-items";
+import { detailsOf, getAllRecords, NO_DETAILS, saveLocalRecord, type LocalRecord } from "@/lib/records-store";
 import { MAX_SHELF_ITEMS, MAX_SHELF_NAME, shelfHref } from "@/lib/shelf";
 import { RECORD_LABEL, RECORD_STATUSES, type RecordStatus } from "@/lib/types";
 import { Spinner } from "./ui";
@@ -110,6 +113,40 @@ const Tools = styled.div`
   }
 `;
 
+const Added = styled.ul`
+  display: grid;
+  gap: 8px;
+
+  a {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+  }
+
+  img {
+    width: 52px;
+    height: 52px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+
+  span {
+    grid-column: 2;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  strong {
+    display: block;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+`;
+
 /** "407, 1560 / No.2069 1118-DX" → 번호 목록 */
 function numbersIn(text: string): string[] {
   return [...new Set(text.toLowerCase().replace(/no\.?\s*/g, " ").match(/\d+[a-z]?(?:-[a-z0-9]+)*/g) ?? [])];
@@ -118,18 +155,30 @@ function numbersIn(text: string): string[] {
 function BulkAdd() {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  const [added, setAdded] = useState<RecordItem[]>([]);
+  /** 직접 고르기 전에는 링크를 넣었을 때 예약, 번호를 넣었을 때 보유로 본다. */
+  const [picked, setPicked] = useState<RecordStatus | null>(null);
+  const [hasLink, setHasLink] = useState(false);
+  const chosen = picked ?? (hasLink ? "PREORDER" : "OWNED");
 
   async function add(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const element = event.currentTarget;
     const form = new FormData(element);
-    const status = form.get("status") as RecordStatus;
-    const numbers = numbersIn(String(form.get("numbers"))).slice(0, 300);
-    if (numbers.length === 0) return setMessage("번호를 적어 주세요.");
+    const status = chosen;
+    const text = String(form.get("numbers"));
+    const { links, rest } = splitOfficialLinks(text);
+    const numbers = numbersIn(rest).slice(0, 300);
+    setAdded([]);
+    if (numbers.length === 0 && links.length === 0) return setMessage("번호나 링크를 적어 주세요.");
     setPending(true);
     setMessage("");
     try {
-      const items = await lookupNendoroids(numbers);
+      const [byNumber, byLink] = await Promise.all([
+        numbers.length > 0 ? lookupNendoroids(numbers) : [],
+        links.length > 0 ? lookupOfficialLinks(text) : { items: [], missing: 0 },
+      ]);
+      const items = [...new Map([...byNumber, ...byLink.items].map((item) => [item.key, item])).values()];
       const existing = getAllRecords();
       let already = 0;
       for (const item of items) {
@@ -137,23 +186,29 @@ function BulkAdd() {
         if (before && !before.deleted) {
           already++;
           // 적어 둔 구매가와 메모는 그대로 두고 상태만 바꾼다.
-          if (before.status !== status) saveLocalRecord(item, { ...fieldsOf(before), status });
+          if (before.status !== status) saveLocalRecord(item, { ...detailsOf(before), status });
           continue;
         }
-        saveLocalRecord(item, { status, quantity: 1, pricePaid: null, purchasedOn: null, memo: null });
+        saveLocalRecord(item, { ...NO_DETAILS, status });
       }
-      const found = new Set(items.map((item) => item.key.slice(2)));
+      const found = new Set(byNumber.map((item) => item.key.slice(2)));
       const missing = numbers.filter((n) => !found.has(n));
       setMessage(
         [
-          `${items.length}종을 ${RECORD_LABEL[status]}로 저장했습니다.`,
+          items.length > 0 && `${items.length}종을 ${RECORD_LABEL[status]}${status === "OWNED" ? "로" : "으로"} 저장했습니다.`,
           already > 0 && `이미 있던 기록 ${already}종 포함.`,
           missing.length > 0 && `못 찾은 번호: ${missing.join(", ")}`,
+          byLink.missing > 0 && `도감에 없는 링크 ${byLink.missing}개 (넨도로이드만 됩니다).`,
         ]
           .filter(Boolean)
           .join(" "),
       );
-      if (missing.length === 0) element.reset();
+      setAdded(items.slice(0, 12));
+      if (missing.length === 0 && byLink.missing === 0) {
+        element.reset();
+        setPicked(null);
+        setHasLink(false);
+      }
     } catch (error) {
       console.error("번호 조회 실패", error);
       setMessage("불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
@@ -164,16 +219,21 @@ function BulkAdd() {
 
   return (
     <details>
-      <summary>넨도로이드 번호로 한꺼번에 등록</summary>
+      <summary>굿스마일 링크나 번호로 등록</summary>
       <form onSubmit={add}>
         <label>
-          상자에 적힌 번호
-          <textarea name="numbers" placeholder="407, 1560, 2069" inputMode="text" />
+          굿스마일 상품 링크 또는 상자에 적힌 번호
+          <textarea
+            name="numbers"
+            placeholder={"https://www.goodsmile.com/ja/product/…\n407, 1560, 2069"}
+            inputMode="text"
+            onChange={(event) => setHasLink(splitOfficialLinks(event.target.value).links.length > 0)}
+          />
         </label>
         <fieldset aria-label="상태">
-          {RECORD_STATUSES.map((s, i) => (
+          {RECORD_STATUSES.map((s) => (
             <label key={s}>
-              <input type="radio" name="status" value={s} defaultChecked={i === 0} />
+              <input type="radio" name="status" value={s} checked={chosen === s} onChange={() => setPicked(s)} />
               {RECORD_LABEL[s]}
             </label>
           ))}
@@ -188,13 +248,24 @@ function BulkAdd() {
           )}
         </button>
         <p role="status">{message}</p>
+        {added.length > 0 && (
+          <Added>
+            {added.map((item) => (
+              <li key={item.key}>
+                <Link href={`${item.href}#record`}>
+                  {item.imageUrl && <img src={item.imageUrl} alt="" />}
+                  <span>
+                    <strong lang={item.ja ? "ja" : undefined}>{item.name}</strong>
+                    가격·구매처 적기
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </Added>
+        )}
       </form>
     </details>
   );
-}
-
-function fieldsOf({ quantity, pricePaid, purchasedOn, memo }: LocalRecord) {
-  return { quantity, pricePaid, purchasedOn, memo };
 }
 
 function Share({ records }: { records: LocalRecord[] }) {

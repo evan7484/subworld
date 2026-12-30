@@ -179,8 +179,24 @@ export async function fetchNendoroidBatch(numbers: string[]): Promise<NendoroidI
   return numbers.length === 0 ? [] : getOrThrow<NendoroidItem[]>("/api/nendoroids/batch", { numbers: numbers.join(",") });
 }
 
+/** 굿스마일 공식 상품 번호로 찾는다. 두 종이 든 세트면 둘 다 온다. */
+export function fetchNendoroidsByProduct(link: { site: string; productId: string; name: string | null }): Promise<NendoroidItem[]> {
+  return getOrThrow<NendoroidItem[]>("/api/nendoroids/by-product", { ...link, name: link.name ?? undefined });
+}
+
 export async function fetchFigureBatch(ids: string[]): Promise<FigureItem[]> {
   return ids.length === 0 ? [] : getOrThrow<FigureItem[]>("/api/figures/batch", { ids: ids.join(",") });
+}
+
+/** 도감 항목의 발매 예정 월. 기록 키("n:3003") → "2027-03". 모르는 것은 빠진다. 없어도 화면은 쓸 수 있으므로 실패하면 비운다. */
+export async function fetchItemMonths(keys: string[]): Promise<Record<string, string>> {
+  if (keys.length === 0) return {};
+  try {
+    return await getOrThrow<Record<string, string>>("/api/release-months", { items: keys.join(",") });
+  } catch (error) {
+    console.error("발매월 조회 실패", error);
+    return {};
+  }
 }
 
 export function fetchNendoroid(number: string) {

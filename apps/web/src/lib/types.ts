@@ -209,6 +209,8 @@ export interface NendoroidItem {
   /** 일본 정가(엔) */
   priceYen: number | null;
   releaseMonth: string | null;
+  /** 이번 달 이후의 발매(재판 포함) 예정 월 "2027-03" */
+  upcomingMonth: string | null;
   /** 캐릭터 성별. 관리자가 아직 적지 않았으면 null */
   gender: NendoroidGender | null;
   /** 성별이 이름으로 추정한 값이고 관리자가 아직 확인하지 않았는지 */
@@ -259,6 +261,18 @@ export function recordStatusFrom(value: string | undefined): RecordStatus | unde
   return RECORD_STATUSES.find((s) => s === upper);
 }
 
+/** 예약한 것에 더 적는 내용. 받은 뒤에도 남겨 둔다. */
+export interface Reservation {
+  /** 구매처 */
+  shop: string | null;
+  /** 발매 예정 월 "2027-03" */
+  releaseMonth: string | null;
+  /** 발매월을 직접 적었는지. 그러면 쇼핑몰의 발매월로 바꾸지 않는다. */
+  releaseByHand: boolean;
+  /** 미리 낸 돈의 합계(원) */
+  deposit: number | null;
+}
+
 export interface NendoroidRecord {
   nendoroid: NendoroidItem;
   status: RecordStatus;
@@ -268,6 +282,7 @@ export interface NendoroidRecord {
   /** "2026-12-01" */
   purchasedOn: string | null;
   memo: string | null;
+  reservation: Reservation | null;
   updatedAt: string;
 }
 
@@ -290,6 +305,7 @@ export interface FigureBackupRecord {
   pricePaid: number | null;
   purchasedOn: string | null;
   memo: string | null;
+  reservation: Reservation | null;
   updatedAt: string;
 }
 

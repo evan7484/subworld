@@ -1,4 +1,4 @@
-import type { FigureBackupRecord, NendoroidRecord, Page, RecordStatus } from "./types";
+import type { FigureBackupRecord, NendoroidRecord, Page, RecordStatus, Reservation } from "./types";
 
 /**
  * 계정에 백업한 기록의 API. 기록의 원본은 브라우저에 있고(records-store.ts), 로그인한 사용자만 여기에 올린다. Spring의 /api/internal/** 은 로그인 검사를 하지 않고 내부 토큰만 본다.
@@ -43,6 +43,8 @@ export interface RecordEdit {
   pricePaid: number | null;
   purchasedOn: string | null;
   memo: string | null;
+  /** 보내지 않으면 계정에 적혀 있던 것이 그대로 남는다 */
+  reservation?: Reservation;
 }
 
 export async function saveRecord(userId: number, number: string, edit: RecordEdit): Promise<boolean> {

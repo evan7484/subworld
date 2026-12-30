@@ -11,7 +11,8 @@ import {
 } from "@/lib/collection";
 import { figureRecordItem, nendoroidRecordItem, parseRecordKey } from "@/lib/record-items";
 import type { LocalRecord } from "@/lib/records-store";
-import { recordStatusFrom } from "@/lib/types";
+import { reservationFrom } from "@/lib/reservation";
+import { recordStatusFrom, type Reservation } from "@/lib/types";
 
 export interface RecordChange {
   /** "n:2996" 또는 "f:26270" */
@@ -22,6 +23,8 @@ export interface RecordChange {
   pricePaid?: number | null;
   purchasedOn?: string | null;
   memo?: string | null;
+  /** 이 칸을 모르는 예전 화면은 보내지 않는다 (undefined). 그때는 계정의 것을 건드리지 않는다. */
+  reservation?: Reservation | null;
   /** 피규어가 도감에 없을 때 쓸 이름·사진·작품명 */
   title?: string | null;
   imageUrl?: string | null;
@@ -62,6 +65,7 @@ async function push(userId: number, change: RecordChange): Promise<void> {
     pricePaid: change.pricePaid ?? null,
     purchasedOn: change.purchasedOn ?? null,
     memo: change.memo?.trim() || null,
+    reservation: change.reservation === undefined ? undefined : reservationFrom(change.reservation),
   };
   if (kind === "nendoroid") {
     await saveRecord(userId, id, edit);

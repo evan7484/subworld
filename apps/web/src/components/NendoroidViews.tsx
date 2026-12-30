@@ -2,21 +2,34 @@
 
 import Form from "next/form";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import CollectCard from "./CollectCard";
 import { BuyButton, PriceLine } from "./ProductSummary";
 import CollectionTools from "./CollectionTools";
+import NendoStats from "./NendoStats";
+import Reservations, { useCatalogMonths } from "./Reservations";
 import { Spinner } from "./ui";
 import styled from "styled-components";
 import { formatCount, formatPrice, nendoroidNumberLabel } from "@/lib/format";
 import { RECORD_KIND_LABEL, type RecordItem, type RecordKind } from "@/lib/record-items";
-import { deleteLocalRecord, saveLocalRecord, useAllRecords, useRecord, useSyncState, type LocalRecord, type RecordFields } from "@/lib/records-store";
+import {
+  deleteLocalRecord,
+  NO_DETAILS,
+  saveLocalRecord,
+  useAllRecords,
+  useRecord,
+  useSyncState,
+  type LocalRecord,
+  type RecordDetails,
+} from "@/lib/records-store";
+import { monthFrom, NO_RESERVATION, remainingOf, SHOP_NAMES } from "@/lib/reservation";
 import {
   type CollectionStats,
   GENDER_LABEL,
   GENRE_LABEL,
   NENDOROID_GENDERS,
+  type NendoroidGender,
   type NendoroidItem,
   type NendoroidOffer,
   RECORD_COLOR,
@@ -359,6 +372,7 @@ const RecordBox = styled.div`
 
   input[type="number"],
   input[type="date"],
+  input[type="month"],
   input[type="text"],
   textarea {
     width: 100%;
@@ -409,6 +423,19 @@ const Row = styled.div`
 
   @media (max-width: 480px) {
     grid-template-columns: 1fr 1fr;
+  }
+`;
+
+const Pair = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  small {
+    display: block;
+    margin-top: 4px;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
   }
 `;
 
@@ -475,8 +502,8 @@ function intOrNull(value: FormDataEntryValue | null): number | null {
   return Number.isInteger(n) ? n : NaN;
 }
 
-/** 폼에 적힌 수량·구매가·구매일·메모. 형식이 틀리면 null. */
-function readFields(element: HTMLFormElement): Omit<RecordFields, "status"> | null {
+/** 폼에 적힌 내용. 예약 칸은 그 상태일 때만 보이므로 안 보이면 적혀 있던 것을 둔다. 형식이 틀리면 null. */
+function readFields(element: HTMLFormElement, before: LocalRecord, catalogMonth: string | undefined): RecordDetails | null {
   const form = new FormData(element);
   const quantity = intOrNull(form.get("quantity")) ?? 1;
   const pricePaid = intOrNull(form.get("pricePaid"));
@@ -488,16 +515,39 @@ function readFields(element: HTMLFormElement): Omit<RecordFields, "status"> | nu
     (pricePaid === null || (pricePaid >= 0 && pricePaid <= 100_000_000)) &&
     (purchasedOn === "" || /^\d{4}-\d{2}-\d{2}$/.test(purchasedOn)) &&
     memo.length <= 500;
-  return valid ? { quantity, pricePaid, purchasedOn: purchasedOn || null, memo: memo || null } : null;
+  if (!valid) return null;
+
+  const reservation = { ...(before.reservation ?? NO_RESERVATION) };
+  if (form.has("shop")) reservation.shop = String(form.get("shop")).trim().slice(0, 50) || null;
+  if (form.has("releaseMonth")) {
+    const text = String(form.get("releaseMonth")).trim();
+    const month = text ? monthFrom(text) : null;
+    if (text && !month) return null;
+    if (month !== reservation.releaseMonth) {
+      // 비우면 다시 쇼핑몰의 발매월을 따른다.
+      reservation.releaseByHand = month !== null && month !== catalogMonth;
+      reservation.releaseMonth = month;
+    }
+    const deposit = intOrNull(form.get("deposit"));
+    if (deposit !== null && !(deposit >= 0 && deposit <= 1_000_000_000)) return null;
+    reservation.deposit = deposit;
+  }
+  return { quantity, pricePaid, purchasedOn: purchasedOn || null, memo: memo || null, reservation };
 }
 
-const NO_FIELDS = { quantity: 1, pricePaid: null, purchasedOn: null, memo: null };
-
 /**
- * 보유·찜·예약은 누르는 즉시 저장하고, 기록이 생기면 수량·구매가·구매일·메모 폼을 펼친다.
+ * 보유·찜·예약은 누르는 즉시 저장하고, 기록이 생기면 수량·구매가 같은 자세한 폼을 펼친다.
  * 로그인 없이 이 브라우저에 저장한다. 로그인해 있으면 RecordSync가 계정에도 올린다.
  */
-export function RecordPanel({ item }: { item: RecordItem }) {
+export function RecordPanel({
+  item,
+  catalogMonth,
+}: {
+  item: RecordItem;
+  /** 쇼핑몰이 적은 발매 예정 월 "2027-03" */
+  catalogMonth?: string;
+}) {
+  const shopList = useId();
   const record = useRecord(item.key);
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "bad" } | null>(null);
   const details = useRef<HTMLFormElement>(null);
@@ -505,12 +555,15 @@ export function RecordPanel({ item }: { item: RecordItem }) {
 
   function save(status: RecordStatus, done: string) {
     // 상태만 바꿔도 적던 내용을 잃지 않도록 폼의 값을 함께 저장한다.
-    const fields = details.current ? readFields(details.current) : NO_FIELDS;
+    const fields = details.current && record ? readFields(details.current, record, catalogMonth) : NO_DETAILS;
     if (!fields) {
-      setMessage({ text: "저장하지 못했습니다. 수량은 1~99, 구매가는 0 이상으로 적어 주세요.", tone: "bad" });
+      setMessage({ text: "저장하지 못했습니다. 수량은 1~99, 돈은 0 이상, 발매월은 2027-03처럼 적어 주세요.", tone: "bad" });
       return;
     }
-    saveLocalRecord(item, { status, ...fields });
+    if (status === "PREORDER" && catalogMonth && !fields.reservation?.releaseByHand) {
+      fields.reservation = { ...(fields.reservation ?? NO_RESERVATION), releaseMonth: catalogMonth };
+    }
+    saveLocalRecord(item, { ...fields, status });
     setMessage({ text: done, tone: "ok" });
   }
 
@@ -539,7 +592,7 @@ export function RecordPanel({ item }: { item: RecordItem }) {
       {record && (
         // 다른 탭이나 계정에서 값이 바뀌면 입력칸을 다시 채운다. 백업만 끝난 때에는 적던 내용을 그대로 둔다.
         <form
-          key={JSON.stringify([record.quantity, record.pricePaid, record.purchasedOn, record.memo])}
+          key={JSON.stringify([record.quantity, record.pricePaid, record.purchasedOn, record.memo, record.reservation])}
           ref={details}
           onSubmit={(event) => {
             event.preventDefault();
@@ -556,13 +609,38 @@ export function RecordPanel({ item }: { item: RecordItem }) {
               <input type="number" name="pricePaid" min={0} max={100000000} defaultValue={record.pricePaid ?? ""} placeholder="예: 62000" />
             </label>
             <label>
-              <span>구매일</span>
+              <span>{record.status === "PREORDER" ? "예약일" : "구매일"}</span>
               <input type="date" name="purchasedOn" defaultValue={record.purchasedOn ?? ""} />
             </label>
           </Row>
+          {record.status !== "WISH" && (
+            <label>
+              <span>구매처</span>
+              <input type="text" name="shop" maxLength={50} list={shopList} defaultValue={record.reservation?.shop ?? ""} autoComplete="off" />
+              <datalist id={shopList}>
+                {SHOP_NAMES.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </label>
+          )}
+          {record.status === "PREORDER" && (
+            <Pair>
+              <label>
+                <span>발매 예정 월</span>
+                <input type="month" name="releaseMonth" defaultValue={record.reservation?.releaseMonth ?? ""} placeholder="2027-03" />
+                {catalogMonth && record.reservation?.releaseMonth === catalogMonth && <small>쇼핑몰에 적힌 발매월</small>}
+              </label>
+              <label>
+                <span>미리 낸 돈 (원)</span>
+                <input type="number" name="deposit" min={0} max={1000000000} defaultValue={record.reservation?.deposit ?? ""} />
+                {remainingOf(record) !== null && <small>남은 돈 {formatPrice(remainingOf(record))}</small>}
+              </label>
+            </Pair>
+          )}
           <label>
             <span>메모</span>
-            <textarea name="memo" maxLength={500} defaultValue={record.memo ?? ""} placeholder="어디서 샀는지, 상태, 보관 위치 등" />
+            <textarea name="memo" maxLength={500} defaultValue={record.memo ?? ""} placeholder="상태, 보관 위치 등" />
           </label>
           <Buttons>
             <button type="submit">저장</button>
@@ -694,8 +772,11 @@ function SeriesProgress({ series }: Pick<CollectionStats, "series">) {
 export function StatsPanel({
   stats,
   nendoroidOwned,
+  preorders,
 }: {
   stats: CollectionStats;
+  /** 예약 건수 */
+  preorders: number;
   /** 보유한 넨도로이드 종 수. 수집률은 도감이 있는 넨도로이드로만 낸다 */
   nendoroidOwned: number;
 }) {
@@ -720,6 +801,12 @@ export function StatsPanel({
           <dt>쓴 돈</dt>
           <dd>{formatPrice(stats.totalSpent)}</dd>
         </div>
+        {preorders > 0 && (
+          <div>
+            <dt>예약</dt>
+            <dd>{formatCount(preorders)}건</dd>
+          </div>
+        )}
       </Summary>
       {stats.series.length > 0 && <SeriesProgress series={stats.series.slice(0, TOP_SERIES)} />}
       {stats.series.length > TOP_SERIES && (
@@ -1234,10 +1321,13 @@ const KINDS: RecordKind[] = ["nendoroid", "figure"];
 /** 이 브라우저에 적어 둔 기록 전체(넨도로이드와 피규어): 통계와 목록. */
 export function MyCollection({
   catalogSize,
+  genderTotals,
   seriesTotals,
 }: {
   /** 넨도로이드 도감의 전체 종 수 */
   catalogSize: number;
+  /** 넨도로이드 도감의 성별 종 수 */
+  genderTotals: Record<NendoroidGender, number>;
   /** 작품명 → 그 작품의 넨도로이드 수 */
   seriesTotals: Record<string, number>;
 }) {
@@ -1254,7 +1344,7 @@ export function MyCollection({
     [all],
   );
 
-  const { stats, nendoroidOwned } = useMemo(() => {
+  const { stats, ownedNendoroids } = useMemo(() => {
     const owned = records.filter((r) => r.status === "OWNED");
     const ownedNendoroids = owned.filter((r) => r.item.kind === "nendoroid");
     const bySeries = new Map<string, number>();
@@ -1271,8 +1361,10 @@ export function MyCollection({
         .slice(0, 10)
         .map(([series, count]) => ({ series, owned: count, total: Math.max(seriesTotals[series] ?? 0, count) })),
     };
-    return { stats, nendoroidOwned: ownedNendoroids.length };
+    return { stats, ownedNendoroids };
   }, [records, catalogSize, seriesTotals]);
+
+  useCatalogMonths(records);
 
   const ofKind = kind ? records.filter((r) => r.item.kind === kind) : records;
   const visible = status ? ofKind.filter((r) => r.status === status) : ofKind;
@@ -1283,7 +1375,8 @@ export function MyCollection({
 
   return (
     <>
-      <StatsPanel stats={stats} nendoroidOwned={nendoroidOwned} />
+      <StatsPanel stats={stats} nendoroidOwned={ownedNendoroids.length} preorders={records.filter((r) => r.status === "PREORDER").length} />
+      <NendoStats owned={ownedNendoroids} genderTotals={genderTotals} />
       <CollectionTools records={records} />
       <FilterBar role="group" aria-label="종류로 거르기">
         <button type="button" aria-pressed={kind === null} onClick={pick(() => setKind(null))}>
@@ -1305,7 +1398,9 @@ export function MyCollection({
           </button>
         ))}
       </FilterBar>
-      {visible.length === 0 ? (
+      {status === "PREORDER" && records.length > 0 ? (
+        <Reservations records={visible} />
+      ) : visible.length === 0 ? (
         <EmptyBox>
           <strong>{records.length === 0 ? "아직 기록이 없습니다" : "조건에 맞는 기록이 없습니다"}</strong>
           <Link href="/nendoroids">넨도 도감</Link> · <Link href="/figures">피규어 도감</Link>
