@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import CollectCard from "@/components/CollectCard";
 import MonthTabs from "@/components/MonthTabs";
+import { NendoroidGrid } from "@/components/NendoroidViews";
 import ProductListing from "@/components/ProductListing";
 import Yes24Shelf from "@/components/Yes24Shelf";
 import { Chip, ChipList, Main, Notice, PageHead, PageTitle, Section, SectionHead, SectionTitle, Skeleton } from "@/components/ui";
-import { fetchReleaseMonths } from "@/lib/api";
-import { first, formatMonth, pageFrom, seoulMonth } from "@/lib/format";
+import { fetchNendoroidReleases, fetchReleaseMonths } from "@/lib/api";
+import { first, formatMonth, formatPrice, hrefWith, pageFrom, seoulMonth } from "@/lib/format";
+import { nendoroidRecordItem } from "@/lib/record-items";
 import { sortFrom } from "@/lib/types";
 import { fetchYes24Releases, type Yes24Item } from "@/lib/yes24";
 
@@ -26,31 +29,81 @@ function dayLabel(date: string): string {
   return `${Number(m)}월 ${Number(d)}일`;
 }
 
+const KINDS = [
+  { value: undefined, label: "피규어·굿즈" },
+  { value: "nendoroid", label: "넨도로이드" },
+  { value: "gacha", label: "가챠" },
+] as const;
+
+type Kind = (typeof KINDS)[number]["value"];
+
+function KindChips({ active }: { active: Kind }) {
+  return (
+    <ChipList aria-label="종류">
+      {KINDS.map(({ value, label }) => (
+        <li key={label}>
+          <Chip href={hrefWith("/releases", {}, { kind: value })} $active={value === active} aria-current={value === active ? "true" : undefined}>
+            {label}
+          </Chip>
+        </li>
+      ))}
+    </ChipList>
+  );
+}
+
+function NoReleases({ kind }: { kind: Kind }) {
+  return (
+    <>
+      <KindChips active={kind} />
+      <Notice style={{ marginTop: 24 }}>
+        <strong>잡힌 발매 일정이 없습니다</strong>
+      </Notice>
+    </>
+  );
+}
+
+/** 넨도로이드만: 파는 상품이 아니라 도감으로 보여준다. 아직 국내에서 안 파는 것과 재판도 나온다. */
+async function NendoroidReleases({ requested }: { requested: string | undefined }) {
+  const releases = await fetchNendoroidReleases();
+  const counts = new Map<string, number>();
+  for (const { month } of releases) counts.set(month, (counts.get(month) ?? 0) + 1);
+  const months = [...counts].map(([month, count]) => ({ month, shop: 0, yes24: 0, nendoroid: count }));
+  if (months.length === 0) return <NoReleases kind="nendoroid" />;
+  const { month } = months.find((m) => m.month === requested) ?? months[0];
+  return (
+    <>
+      <KindChips active="nendoroid" />
+      <div style={{ marginTop: 20 }}>
+        <MonthTabs months={months} active={month} kind="nendoroid" />
+      </div>
+      <Section style={{ marginTop: 40 }}>
+        <SectionHead>
+          <SectionTitle>{formatMonth(month)} 발매 넨도로이드</SectionTitle>
+        </SectionHead>
+        <NendoroidGrid>
+          {releases
+            .filter((r) => r.month === month)
+            .map(({ nendoroid, price }) => (
+              <CollectCard key={nendoroid.number} item={nendoroidRecordItem(nendoroid)} note={price === null ? undefined : `${formatPrice(price)}부터`} />
+            ))}
+        </NendoroidGrid>
+      </Section>
+    </>
+  );
+}
+
 async function ReleasesContent({ searchParams }: Pick<PageProps<"/releases">, "searchParams">) {
   const query = await searchParams;
   // 이번 달은 요청 시점에 정해야 한다: 미리 그려 둔 화면에 지난달이 남으면 안 된다.
   await io();
   const thisMonth = seoulMonth(new Date());
+  if (first(query.kind) === "nendoroid") return <NendoroidReleases requested={first(query.month)} />;
   const gacha = first(query.kind) === "gacha";
   const kind = gacha ? "gacha" : undefined;
   const [shopMonths, yes24] = await Promise.all([
     fetchReleaseMonths(thisMonth, gacha),
     gacha ? { figures: [], books: [] } : fetchYes24Releases(),
   ]);
-  const kinds = (
-    <ChipList aria-label="종류">
-      <li>
-        <Chip href="/releases" $active={!gacha} aria-current={gacha ? undefined : "true"}>
-          피규어·굿즈
-        </Chip>
-      </li>
-      <li>
-        <Chip href="/releases?kind=gacha" $active={gacha} aria-current={gacha ? "true" : undefined}>
-          가챠
-        </Chip>
-      </li>
-    </ChipList>
-  );
 
   // 쇼핑몰 예약 상품과 YES24 예약·신간을 월별로 따로 센다.
   const counts = new Map(shopMonths.map((m) => [m.month, { shop: m.count, yes24: 0 }]));
@@ -65,16 +118,7 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<"/releases">, "s
     .sort((a, b) => a.month.localeCompare(b.month))
     .slice(0, MAX_MONTHS);
 
-  if (months.length === 0) {
-    return (
-      <>
-        {kinds}
-        <Notice style={{ marginTop: 24 }}>
-          <strong>잡힌 발매 일정이 없습니다</strong>
-        </Notice>
-      </>
-    );
-  }
+  if (months.length === 0) return <NoReleases kind={kind} />;
 
   const requested = first(query.month);
   const { month, shop: shopCount } = months.find((m) => m.month === requested) ?? months[0];
@@ -83,7 +127,7 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<"/releases">, "s
 
   return (
     <>
-      {kinds}
+      <KindChips active={kind} />
       <div style={{ marginTop: 20 }}>
         <MonthTabs months={months} active={month} kind={kind} />
       </div>

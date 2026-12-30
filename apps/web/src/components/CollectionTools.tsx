@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import styled from "styled-components";
-import { lookupNendoroids, lookupOfficialLinks } from "@/app/collection/actions";
-import { splitOfficialLinks } from "@/lib/official-link";
+import { lookupNendoroids, lookupOfficialLinks, matchTitles } from "@/app/collection/actions";
+import { splitOfficialLinks, splitTitles } from "@/lib/official-link";
 import type { RecordItem } from "@/lib/record-items";
 import { detailsOf, getAllRecords, NO_DETAILS, saveLocalRecord, type LocalRecord } from "@/lib/records-store";
 import { MAX_SHELF_ITEMS, MAX_SHELF_NAME, shelfHref } from "@/lib/shelf";
@@ -113,6 +113,60 @@ const Tools = styled.div`
   }
 `;
 
+const Guess = styled.div`
+  display: grid;
+  gap: 6px;
+
+  > small {
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  && button {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 12px;
+    height: auto;
+    min-height: 64px;
+    padding: 5px 12px 5px 5px;
+    border: 2px solid var(--line);
+    background: none;
+    color: var(--ink);
+    font-weight: 500;
+    text-align: left;
+  }
+
+  && button:hover {
+    border-color: var(--ink);
+  }
+
+  img {
+    grid-row: span 2;
+    width: 52px;
+    height: 52px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+
+  button > * {
+    grid-column: 2;
+  }
+
+  button > img {
+    grid-column: 1;
+  }
+
+  button small {
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+`;
+
 const Added = styled.ul`
   display: grid;
   gap: 8px;
@@ -156,7 +210,8 @@ function BulkAdd() {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [added, setAdded] = useState<RecordItem[]>([]);
-  /** 직접 고르기 전에는 링크를 넣었을 때 예약, 번호를 넣었을 때 보유로 본다. */
+  const [guesses, setGuesses] = useState<{ title: string; items: RecordItem[] }[]>([]);
+  /** 직접 고르기 전에는 링크를 넣었을 때 예약, 아니면 보유로 본다. */
   const [picked, setPicked] = useState<RecordStatus | null>(null);
   const [hasLink, setHasLink] = useState(false);
   const chosen = picked ?? (hasLink ? "PREORDER" : "OWNED");
@@ -168,15 +223,24 @@ function BulkAdd() {
     const status = chosen;
     const text = String(form.get("numbers"));
     const { links, rest } = splitOfficialLinks(text);
-    const numbers = numbersIn(rest).slice(0, 300);
+    const { titles, numbers: numberText, otherLinks } = splitTitles(rest);
+    const numbers = numbersIn(numberText).slice(0, 300);
     setAdded([]);
-    if (numbers.length === 0 && links.length === 0) return setMessage("번호나 링크를 적어 주세요.");
+    setGuesses([]);
+    if (numbers.length === 0 && links.length === 0 && titles.length === 0) {
+      return setMessage(
+        otherLinks > 0
+          ? "이 링크만으로는 어떤 상품인지 알 수 없습니다. 상품명을 함께 붙여 넣어 주세요."
+          : "번호, 상품명, 굿스마일 링크 중 하나를 적어 주세요.",
+      );
+    }
     setPending(true);
     setMessage("");
     try {
-      const [byNumber, byLink] = await Promise.all([
+      const [byNumber, byLink, byTitle] = await Promise.all([
         numbers.length > 0 ? lookupNendoroids(numbers) : [],
         links.length > 0 ? lookupOfficialLinks(text) : { items: [], missing: 0 },
+        titles.length > 0 ? matchTitles(titles) : [],
       ]);
       const items = [...new Map([...byNumber, ...byLink.items].map((item) => [item.key, item])).values()];
       const existing = getAllRecords();
@@ -204,7 +268,8 @@ function BulkAdd() {
           .join(" "),
       );
       setAdded(items.slice(0, 12));
-      if (missing.length === 0 && byLink.missing === 0) {
+      setGuesses(byTitle);
+      if (missing.length === 0 && byLink.missing === 0 && titles.length === 0) {
         element.reset();
         setPicked(null);
         setHasLink(false);
@@ -217,17 +282,25 @@ function BulkAdd() {
     }
   }
 
+  function pick(title: string, item: RecordItem) {
+    const before = getAllRecords()[item.key];
+    saveLocalRecord(item, { ...(before && !before.deleted ? detailsOf(before) : NO_DETAILS), status: chosen });
+    setGuesses((all) => all.filter((g) => g.title !== title));
+    setAdded((all) => [item, ...all.filter((a) => a.key !== item.key)]);
+    setMessage(`${item.name}: ${RECORD_LABEL[chosen]}${chosen === "OWNED" ? "로" : "으로"} 저장했습니다.`);
+  }
+
   return (
     <details>
-      <summary>굿스마일 링크나 번호로 등록</summary>
+      <summary>링크·상품명·번호로 등록</summary>
       <form onSubmit={add}>
         <label>
-          굿스마일 상품 링크 또는 상자에 적힌 번호
+          굿스마일 상품 링크, 쇼핑몰의 상품명, 상자에 적힌 번호
           <textarea
             name="numbers"
-            placeholder={"https://www.goodsmile.com/ja/product/…\n407, 1560, 2069"}
+            placeholder={"https://www.goodsmile.com/ja/product/…\n넨도로이드 고토 히토리\n407, 1560, 2069"}
             inputMode="text"
-            onChange={(event) => setHasLink(splitOfficialLinks(event.target.value).links.length > 0)}
+            onChange={(event) => setHasLink(/https?:\/\//.test(event.target.value))}
           />
         </label>
         <fieldset aria-label="상태">
@@ -248,6 +321,19 @@ function BulkAdd() {
           )}
         </button>
         <p role="status">{message}</p>
+        {guesses.map(({ title, items }) => (
+          <Guess key={title} role="group" aria-label={title}>
+            <strong>{items.length > 0 ? "어느 것인가요?" : "비슷한 넨도로이드를 못 찾았습니다"}</strong>
+            <small>{title}</small>
+            {items.map((item) => (
+              <button key={item.key} type="button" onClick={() => pick(title, item)}>
+                {item.imageUrl && <img src={item.imageUrl} alt="" />}
+                <span lang={item.ja ? "ja" : undefined}>{item.name}</span>
+                <small>{[item.tag, item.series].filter(Boolean).join(" · ")}</small>
+              </button>
+            ))}
+          </Guess>
+        ))}
         {added.length > 0 && (
           <Added>
             {added.map((item) => (
