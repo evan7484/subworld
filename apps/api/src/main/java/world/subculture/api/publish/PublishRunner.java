@@ -1,6 +1,7 @@
 package world.subculture.api.publish;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -24,6 +25,8 @@ public class PublishRunner {
 
 	private final CatalogPublisher publisher;
 
+	private final PublicEdits edits;
+
 	private final PublishProperties properties;
 
 	private final CrawlService crawls;
@@ -37,9 +40,10 @@ public class PublishRunner {
 	public record Status(boolean running, Instant finishedAt, Map<String, Long> changed, String error) {
 	}
 
-	public PublishRunner(CatalogPublisher publisher, PublishProperties properties, CrawlService crawls,
+	public PublishRunner(CatalogPublisher publisher, PublicEdits edits, PublishProperties properties, CrawlService crawls,
 			NendoroidSyncService nendoroids) {
 		this.publisher = publisher;
+		this.edits = edits;
 		this.properties = properties;
 		this.crawls = crawls;
 		this.nendoroids = nendoroids;
@@ -90,7 +94,9 @@ public class PublishRunner {
 
 	private void run() {
 		try {
+			List<Long> pulled = edits.pull();
 			last = new Status(false, Instant.now(), publisher.publish(), null);
+			edits.forget(pulled);
 		}
 		catch (Exception e) {
 			log.error("공개 서버 반영 실패", e);
