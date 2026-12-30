@@ -7,8 +7,10 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -35,6 +37,9 @@ public class PushService {
 
 	/** 한 브라우저가 기다릴 수 있는 항목 수. */
 	static final int MAX_ITEMS = 500;
+
+	/** 가짜 구독으로 DB를 채우지 못하게 막는다. 무료 DB는 1GB다. */
+	static final long MAX_SUBSCRIPTIONS = 3_000;
 
 	/** 이보다 적게 내린 것은 알리지 않는다. */
 	private static final double MIN_DROP = 0.03;
@@ -104,6 +109,11 @@ public class PushService {
 		}
 	}
 
+	@Transactional(readOnly = true)
+	public boolean knows(String endpoint) {
+		return subscriptions.findByEndpoint(endpoint).isPresent();
+	}
+
 	/** 알림을 켜거나, 찜이 바뀌었을 때 기다릴 항목을 통째로 맞춘다. 새 항목은 지금 가격부터 견준다. */
 	@Transactional
 	public void subscribe(String endpoint, String p256dh, String auth, List<Item> items) {
@@ -111,8 +121,13 @@ public class PushService {
 				|| !BASE64URL.matcher(auth).matches() || auth.length() > 60) {
 			throw new IllegalArgumentException("구독 정보가 올바르지 않음");
 		}
-		PushSubscription subscription = subscriptions.findByEndpoint(endpoint)
-			.orElseGet(() -> new PushSubscription(endpoint, Instant.now()));
+		PushSubscription subscription = subscriptions.findByEndpoint(endpoint).orElse(null);
+		if (subscription == null) {
+			if (subscriptions.count() >= MAX_SUBSCRIPTIONS) {
+				throw new IllegalArgumentException("구독이 너무 많음");
+			}
+			subscription = new PushSubscription(endpoint, Instant.now());
+		}
 		subscription.setKeys(p256dh, auth);
 		subscription = subscriptions.save(subscription);
 
@@ -122,6 +137,7 @@ public class PushService {
 				wanted.put(item.key(), item.wish());
 			}
 		}
+		wanted.keySet().retainAll(inCatalog(wanted.keySet()));
 		Map<String, PushWatch> existing = watches.findBySubscriptionIdIn(List.of(subscription.getId()))
 			.stream()
 			.collect(Collectors.toMap(PushWatch::getItemKey, w -> w));
@@ -215,6 +231,20 @@ public class PushService {
 		}
 		if (!figureIds.isEmpty()) {
 			products.summarizeFigures(figureIds, month).forEach(o -> found.put("f:" + o.getItem(), o));
+		}
+		return found;
+	}
+
+	/** 도감에 있는 항목만 남긴다. */
+	private Set<String> inCatalog(Collection<String> keys) {
+		Set<String> found = new HashSet<>();
+		List<String> numbers = ids(keys, "n:", Function.identity());
+		List<Long> figureIds = ids(keys, "f:", Long::valueOf);
+		if (!numbers.isEmpty()) {
+			nendoroids.findByNumberIn(numbers).forEach(n -> found.add("n:" + n.getNumber()));
+		}
+		if (!figureIds.isEmpty()) {
+			figures.findByIdIn(figureIds).forEach(f -> found.add("f:" + f.getId()));
 		}
 		return found;
 	}

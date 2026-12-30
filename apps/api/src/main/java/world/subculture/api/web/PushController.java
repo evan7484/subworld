@@ -29,6 +29,9 @@ public class PushController {
 	/** 찜을 고칠 때마다 부르므로 제보보다 넉넉하게 준다. */
 	private final SubmitLimiter limiter = new SubmitLimiter(60, 20_000);
 
+	/** 처음 보는 브라우저: 한 사람이 10분에 5개, 모두 합쳐 하루 300개. */
+	private final SubmitLimiter newcomers = new SubmitLimiter(5, 300);
+
 	public PushController(PushService push, InternalGuard guard) {
 		this.push = push;
 		this.guard = guard;
@@ -52,7 +55,10 @@ public class PushController {
 		if (body.items() == null || body.client() == null || body.client().isBlank()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
-		if (!limiter.allow(body.client(), Instant.now())) {
+		Instant now = Instant.now();
+		if (!limiter.allow(body.client(), now)
+				|| (PushService.isPushEndpoint(body.endpoint()) && !push.knows(body.endpoint())
+						&& !newcomers.allow(body.client(), now))) {
 			throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
 		}
 		try {
