@@ -114,6 +114,13 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long>, Jpa
 	@EntityGraph(attributePaths = "work")
 	List<Nendoroid> findByNumberIn(Collection<String> numbers);
 
+	/** 공식 상품 번호로. 두 종이 한 상품인 세트는 둘 다 나온다. */
+	@EntityGraph(attributePaths = "work")
+	List<Nendoroid> findBySiteAndProductIdOrderByNumberValue(Nendoroid.Site site, long productId);
+
+	@EntityGraph(attributePaths = "work")
+	List<Nendoroid> findByNameJa(String nameJa);
+
 	long countByNameKoIsNotNull();
 
 	/** 작품(한글이 없으면 일본어 작품명)에 속한 넨도로이드 수. 수집률의 분모다. */

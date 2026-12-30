@@ -45,6 +45,9 @@ class CollectionApiTest {
 	private world.subculture.api.figure.FigureRepository figures;
 
 	@Autowired
+	private world.subculture.api.nendoroid.NendoroidLinker nendoroidLinker;
+
+	@Autowired
 	MockMvc mvc;
 
 	@Autowired
@@ -190,6 +193,68 @@ class CollectionApiTest {
 		mvc.perform(internal(get("/api/internal/users/" + other + "/records"))).andExpect(jsonPath("$.totalItems").value(1));
 		mvc.perform(internal(get("/api/internal/users/" + other + "/figure-records")))
 			.andExpect(jsonPath("$.totalItems").value(1));
+	}
+
+	@Test
+	void reservationStaysUntilItIsSentAgain() throws Exception {
+		String base = "/api/internal/users/" + userId + "/records/407";
+		mvc.perform(internal(put(base)).content(
+				"{\"status\":\"PREORDER\",\"pricePaid\":62000,\"reservation\":{\"shop\":\" 도키도키굿즈 \",\"releaseMonth\":\"2027-03\",\"releaseByHand\":true,\"deposit\":10000}}"))
+			.andExpect(jsonPath("$.reservation.shop").value("도키도키굿즈"))
+			.andExpect(jsonPath("$.reservation.releaseByHand").value(true));
+
+		// 예약 칸을 모르는 예전 화면이 저장해도 지워지지 않는다.
+		mvc.perform(internal(put(base)).content("{\"status\":\"OWNED\"}")).andExpect(status().isOk());
+		mvc.perform(internal(get(base)))
+			.andExpect(jsonPath("$.status").value("OWNED"))
+			.andExpect(jsonPath("$.reservation.releaseMonth").value("2027-03"))
+			.andExpect(jsonPath("$.reservation.deposit").value(10000));
+
+		mvc.perform(internal(put(base)).content("{\"status\":\"PREORDER\",\"reservation\":{\"releaseMonth\":\"2027-13\"}}"))
+			.andExpect(status().isBadRequest());
+		mvc.perform(internal(put(base)).content("{\"status\":\"PREORDER\",\"reservation\":{}}")).andExpect(status().isOk());
+		mvc.perform(internal(get(base))).andExpect(jsonPath("$.reservation.shop").doesNotExist());
+
+		mvc.perform(internal(put("/api/internal/users/" + userId + "/figure-records/999999"))
+			.content("{\"status\":\"PREORDER\",\"title\":\"피규어\",\"reservation\":{\"shop\":\"피규어팜\"}}"))
+			.andExpect(jsonPath("$.reservation.shop").value("피규어팜"));
+	}
+
+	@Test
+	void findsTheNextReleaseMonth() throws Exception {
+		String next = java.time.YearMonth.now(java.time.ZoneId.of("Asia/Seoul")).plusMonths(2).toString();
+		String title = "[%s년 %s월 발매] 넨도로이드 407 피규어 - 마토이 류코".formatted(next.substring(2, 4), next.substring(5));
+		ingest.ingest("dokidoki", new world.subculture.api.crawl.CrawledProduct("d1", title,
+				world.subculture.api.catalog.ProductType.FIGURE, null, 60000, null, "https://d/1", null));
+		ingest.finishCrawl();
+		nendoroidLinker.relink();
+		String number = products.findBySourceAndExternalId("dokidoki", "d1").orElseThrow().getNendoroidNumber();
+		org.assertj.core.api.Assertions.assertThat(number).isEqualTo("407");
+		mvc.perform(get("/api/release-months").param("items", "n:407,n:408,f:1,이상한값"))
+			.andExpect(jsonPath("$['n:407']").value(next))
+			.andExpect(jsonPath("$['n:408']").doesNotExist());
+
+		// 공식 발매 예정 월이 있으면 쇼핑몰보다 앞선다.
+		String later = java.time.YearMonth.parse(next).plusMonths(1).toString();
+		Nendoroid n = nendoroids.findByNumber("407").orElseThrow();
+		n.setUpcomingMonth(later);
+		nendoroids.save(n);
+		mvc.perform(get("/api/release-months").param("items", "n:407")).andExpect(jsonPath("$['n:407']").value(later));
+	}
+
+	@Test
+	void findsNendoroidsByOfficialProduct() throws Exception {
+		Nendoroid n = new Nendoroid("3222", 1143259, Nendoroid.Site.COM);
+		n.applyOfficial(new OfficialProduct(null, "ねんどろいど 鏡音レン NT", "ピアプロ", 6000, null, null, null, null), Instant.now());
+		nendoroids.save(n);
+		mvc.perform(get("/api/nendoroids/by-product").param("site", "COM").param("productId", "1143259"))
+			.andExpect(jsonPath("$[0].number").value("3222"));
+		// 번호가 다르면 이름으로 찾는다.
+		mvc.perform(get("/api/nendoroids/by-product").param("site", "COM").param("productId", "5").param("name", "ねんどろいど 407"))
+			.andExpect(jsonPath("$[0].number").value("407"));
+		mvc.perform(get("/api/nendoroids/by-product").param("site", "COM").param("productId", "5"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$", hasSize(0)));
 	}
 
 	@Test

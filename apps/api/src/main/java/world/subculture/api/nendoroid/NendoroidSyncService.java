@@ -4,11 +4,14 @@ import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -49,6 +52,9 @@ public class NendoroidSyncService {
 			+ "\"search_sales_origin\":false,\"tag\":[]}";
 
 	private static final int LIST_PAGE_SIZE = 60;
+
+	/** 이번 달부터 몇 달 뒤까지 찾을지. 예약은 보통 1년 안쪽으로 받는다. */
+	private static final int UPCOMING_MONTHS = 18;
 
 	private final PoliteFetcher fetcher;
 
@@ -157,10 +163,60 @@ public class NendoroidSyncService {
 						e.toString());
 			}
 		}
+		updateUpcoming();
 		linker.relink();
 		// 번호가 새로 확인된 넨도로이드 상품을 피규어 묶음에서 뺀다.
 		figures.relink();
 		log.info("넨도로이드 수집 완료: {}건 저장, 전체 {}건", savedInRun.get(), nendoroids.count());
+	}
+
+	/**
+	 * 공식 목록을 발매월로 찾아 앞으로의 발매 예정 월을 맞춘다. 발매가 밀리면 다음 실행에서 새 달로 바뀐다. 상품 페이지에는
+	 * 발매월이 없다. 한 달이라도 못 읽으면 잘못 지우지 않도록 아무것도 바꾸지 않는다.
+	 */
+	void updateUpcoming() {
+		Map<String, String> months = new HashMap<>();
+		YearMonth now = YearMonth.now(ZoneId.of("Asia/Seoul"));
+		try {
+			for (int i = 0; i < UPCOMING_MONTHS; i++) {
+				String month = now.plusMonths(i).toString();
+				String filter = LIST_FILTER.replace("\"release_date_from\":\"\"", "\"release_date_from\":\"" + month + "\"")
+					.replace("\"release_date_to\":\"\"", "\"release_date_to\":\"" + month + "\"");
+				for (int page = 0, total = 1; page * LIST_PAGE_SIZE < total; page++) {
+					Document doc = fetcher.get(listUrl(filter, page));
+					total = GoodSmileParser.parseComListTotal(doc);
+					if (total < 0) {
+						throw new IOException(month + " 목록의 전체 건수를 못 읽음");
+					}
+					// 여러 달에 걸린 상품은 가장 이른 달을 쓴다.
+					GoodSmileParser.parseComList(doc)
+						.forEach(item -> months.putIfAbsent(NendoroidIndex.key(item.number()), month));
+				}
+			}
+		}
+		catch (IOException e) {
+			log.warn("넨도로이드 발매 예정 월 읽기 실패: {}", e.toString());
+			return;
+		}
+		if (months.isEmpty()) {
+			log.warn("넨도로이드 발매 예정 월을 하나도 못 찾음. 바꾸지 않는다");
+			return;
+		}
+		List<Nendoroid> changed = nendoroids.findAll().stream().filter(n -> {
+			String month = months.get(NendoroidIndex.key(n.getNumber()));
+			if (Objects.equals(month, n.getUpcomingMonth())) {
+				return false;
+			}
+			n.setUpcomingMonth(month);
+			return true;
+		}).toList();
+		nendoroids.saveAll(changed);
+		log.info("넨도로이드 발매 예정 월: {}종, 바뀐 것 {}종", months.size(), changed.size());
+	}
+
+	private static String listUrl(String filter, int page) {
+		return "https://www.goodsmile.com/ja/search/list?filter=" + URLEncoder.encode(filter, StandardCharsets.UTF_8)
+				+ "&orderBy=1&limit=" + LIST_PAGE_SIZE + "&offset=" + page * LIST_PAGE_SIZE + "&couponId=null&searchIndex=-1";
 	}
 
 	/** 새 사이트의 최근 상품 목록에서 아직 모르는 번호를 찾는다. 색인에 있는 번호는 색인 쪽 주소를 쓴다. */
@@ -172,9 +228,7 @@ public class NendoroidSyncService {
 		for (int page = 0; page < properties.listPages(); page++) {
 			Document doc;
 			try {
-				doc = fetcher.get("https://www.goodsmile.com/ja/search/list?filter="
-						+ URLEncoder.encode(LIST_FILTER, StandardCharsets.UTF_8) + "&orderBy=1&limit=" + LIST_PAGE_SIZE
-						+ "&offset=" + page * LIST_PAGE_SIZE + "&couponId=null&searchIndex=-1");
+				doc = fetcher.get(listUrl(LIST_FILTER, page));
 			}
 			catch (IOException e) {
 				log.warn("넨도로이드 공식 목록 {}쪽 읽기 실패: {}", page + 1, e.toString());

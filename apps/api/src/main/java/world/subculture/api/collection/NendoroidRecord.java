@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -58,6 +59,9 @@ public class NendoroidRecord {
 	@Column(length = 500)
 	private String memo;
 
+	@Embedded
+	private Reservation reservation;
+
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
@@ -100,6 +104,15 @@ public class NendoroidRecord {
 
 	public String getMemo() {
 		return memo;
+	}
+
+	/** 적은 것이 없으면 null. */
+	public Reservation getReservation() {
+		return reservation;
+	}
+
+	public void setReservation(Reservation reservation) {
+		this.reservation = reservation;
 	}
 
 	public Instant getUpdatedAt() {
