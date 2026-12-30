@@ -84,7 +84,16 @@ class PushApiTest {
 	}
 
 	private ResultActions subscribe(String endpoint, String items) throws Exception {
-		return call("/subscribe", "{\"client\":\"c\",\"endpoint\":\"" + endpoint
+		// 시험끼리 횟수 제한을 나눠 쓰지 않게 매번 다른 사람으로 보낸다.
+		return subscribe("c" + System.nanoTime(), endpoint, items);
+	}
+
+	private ResultActions subscribeAs(String client, String endpoint) throws Exception {
+		return subscribe(client, endpoint, "[]");
+	}
+
+	private ResultActions subscribe(String client, String endpoint, String items) throws Exception {
+		return call("/subscribe", "{\"client\":\"" + client + "\",\"endpoint\":\"" + endpoint
 				+ "\",\"p256dh\":\"BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQ\",\"auth\":\"tBHItJI5svbpez7KI4CCXg\",\"items\":"
 				+ items + "}");
 	}
@@ -144,10 +153,14 @@ class PushApiTest {
 	@Test
 	void keepsWhatIsWatchedInStepWithTheBrowser() throws Exception {
 		watch(figure, true);
-		subscribe(ENDPOINT, "[{\"key\":\"n:407\",\"wish\":true},{\"key\":\"x:1\",\"wish\":true},{\"key\":\"f:1 or 1\",\"wish\":true}]")
+		sell("d", "이지치 니지카 1/7", 50000);
+		linker.relink();
+		String other = "f:" + products.findBySourceAndExternalId("shop", "d").orElseThrow().getFigure().getId();
+		// 도감에 없는 것은 저장하지 않는다.
+		subscribe(ENDPOINT, "[{\"key\":\"" + other + "\",\"wish\":true},{\"key\":\"n:99999\",\"wish\":true},{\"key\":\"f:987654321\",\"wish\":true},{\"key\":\"x:1\",\"wish\":true},{\"key\":\"f:1 or 1\",\"wish\":true}]")
 			.andExpect(status().isNoContent());
 		assertThat(subscriptions.count()).isEqualTo(1);
-		assertThat(watches.findAll()).extracting(w -> w.getItemKey()).containsExactly("n:407");
+		assertThat(watches.findAll()).extracting(w -> w.getItemKey()).containsExactly(other);
 
 		call("/unsubscribe", "{\"endpoint\":\"" + ENDPOINT + "\"}").andExpect(status().isNoContent());
 		assertThat(subscriptions.count()).isZero();
@@ -171,6 +184,17 @@ class PushApiTest {
 		assertThat(PushService.isPushEndpoint("https://web.push.apple.com/abc")).isTrue();
 		assertThat(PushService.isPushEndpoint("https://updates.push.services.mozilla.com/wpush/v2/abc")).isTrue();
 		assertThat(PushService.isPushEndpoint("https://wns2-par02p.notify.windows.com/w/?token=abc")).isTrue();
+	}
+
+	@Test
+	void stopsOnePersonFromAddingManyBrowsers() throws Exception {
+		for (int i = 0; i < 5; i++) {
+			subscribeAs("flood", ENDPOINT + i).andExpect(status().isNoContent());
+		}
+		subscribeAs("flood", ENDPOINT + 5).andExpect(status().isTooManyRequests());
+		// 이미 켠 브라우저는 계속 고칠 수 있고, 다른 사람도 켤 수 있다.
+		subscribeAs("flood", ENDPOINT + 0).andExpect(status().isNoContent());
+		subscribeAs("someone", ENDPOINT + 5).andExpect(status().isNoContent());
 	}
 
 	@Test

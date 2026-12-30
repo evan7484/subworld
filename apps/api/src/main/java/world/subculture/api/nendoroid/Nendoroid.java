@@ -300,6 +300,10 @@ public class Nendoroid {
 		return id;
 	}
 
+	public int getNumberValue() {
+		return numberValue;
+	}
+
 	public String getNumber() {
 		return number;
 	}

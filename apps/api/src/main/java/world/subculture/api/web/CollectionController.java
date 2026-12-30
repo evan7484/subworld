@@ -50,6 +50,9 @@ public class CollectionController {
 
 	private static final int MAX_PAGE_SIZE = 60;
 
+	/** 한 사람이 피규어 기록으로 DB를 채우지 못하게 막는다. 넨도로이드는 도감에 있는 것만 되므로 따로 세지 않는다. */
+	private static final int MAX_FIGURES = 5_000;
+
 	private final InternalGuard guard;
 
 	private final AppUserRepository users;
@@ -273,6 +276,9 @@ public class CollectionController {
 		}
 		FigureRecord record = figureRecords.findByUserIdAndFigureId(userId, figureId).orElseGet(() -> {
 			AppUser user = users.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+			if (figureRecords.countByUserId(userId) >= MAX_FIGURES) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "피규어 기록은 " + MAX_FIGURES + "개까지");
+			}
 			return new FigureRecord(user, figureId);
 		});
 		Figure figure = figures.findWithWorkById(figureId).orElse(null);

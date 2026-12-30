@@ -2,7 +2,9 @@ package world.subculture.api.web;
 
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +16,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import world.subculture.api.catalog.ProductRepository;
+import world.subculture.api.nendoroid.Nendoroid;
 import world.subculture.api.nendoroid.NendoroidRepository;
+import world.subculture.api.web.NendoroidController.NendoroidItem;
 
 /** 도감 항목의 발매 예정 월. 예약 기록에 발매월을 채울 때 쓴다. */
 @RestController
@@ -31,6 +35,43 @@ public class ReleaseMonthController {
 	public ReleaseMonthController(ProductRepository products, NendoroidRepository nendoroids) {
 		this.products = products;
 		this.nendoroids = nendoroids;
+	}
+
+	/** @param price 국내에서 파는 곳의 최저가. 파는 곳이 없으면 null */
+	public record NendoroidRelease(String month, Integer price, NendoroidItem nendoroid) {
+	}
+
+	/** 앞으로 나올(재판 포함) 넨도로이드 전부. 발매 월, 번호순. */
+	@GetMapping("/api/releases/nendoroids")
+	@Transactional(readOnly = true)
+	public List<NendoroidRelease> nendoroidReleases() {
+		String month = YearMonth.now(ZoneId.of("Asia/Seoul")).toString();
+		Map<String, String> months = new HashMap<>();
+		Map<String, Integer> prices = new HashMap<>();
+		List<String> numbers = new ArrayList<>(products.findUpcomingNendoroidNumbers(month));
+		nendoroids.findByUpcomingMonthGreaterThanEqual(month).forEach(n -> {
+			months.put(n.getNumber(), n.getUpcomingMonth());
+			if (!numbers.contains(n.getNumber())) {
+				numbers.add(n.getNumber());
+			}
+		});
+		if (numbers.isEmpty()) {
+			return List.of();
+		}
+		products.summarizeNendoroids(numbers, month).forEach(o -> {
+			prices.put(o.getItem(), o.getPrice());
+			if (o.getReleaseMonth() != null) {
+				months.putIfAbsent(o.getItem(), o.getReleaseMonth());
+			}
+		});
+		return nendoroids.findByNumberIn(numbers)
+			.stream()
+			.filter(n -> months.containsKey(n.getNumber()))
+			.sorted(Comparator.comparing((Nendoroid n) -> months.get(n.getNumber()))
+				.thenComparing(Nendoroid::getNumberValue, Comparator.reverseOrder())
+				.thenComparing(Nendoroid::getNumber))
+			.map(n -> new NendoroidRelease(months.get(n.getNumber()), prices.get(n.getNumber()), NendoroidItem.of(n)))
+			.toList();
 	}
 
 	/**

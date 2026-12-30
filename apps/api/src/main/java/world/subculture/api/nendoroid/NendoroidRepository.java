@@ -121,6 +121,12 @@ public interface NendoroidRepository extends JpaRepository<Nendoroid, Long>, Jpa
 	@EntityGraph(attributePaths = "work")
 	List<Nendoroid> findByNameJa(String nameJa);
 
+	@Query("select n from Nendoroid n left join fetch n.work")
+	List<Nendoroid> findAllWithWork();
+
+	/** 이 달 이후에 발매가 예정된 것. */
+	List<Nendoroid> findByUpcomingMonthGreaterThanEqual(String month);
+
 	long countByNameKoIsNotNull();
 
 	/** 작품(한글이 없으면 일본어 작품명)에 속한 넨도로이드 수. 수집률의 분모다. */
