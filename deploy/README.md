@@ -30,6 +30,8 @@
 
 방문 통계(GA4)는 Vercel의 `NEXT_PUBLIC_GA_ID`, 오류 수집(Sentry)은 Vercel의 `NEXT_PUBLIC_SENTRY_DSN`과 `cloudrun/.env`의 `SENTRY_DSN`을 넣으면 켜진다. 셋 다 공개돼도 되는 값이다. `NEXT_PUBLIC_`은 빌드할 때 들어가므로 넣은 뒤 다시 배포하고, API는 `deploy.sh`를 돌린다. GA 관리 화면의 "향상된 측정 → 페이지 조회 → 브라우저 기록 이벤트"는 꺼야 화면 이동을 두 번 세지 않는다.
 
+Neon 무료 한도(저장 용량, 켜져 있던 시간, 보낸 데이터)는 Vercel Cron이 매일 낮 12시쯤 `/usage/run`으로 확인해, 월요일마다 그리고 70%를 넘은 동안 매일 디스코드로 알린다. Vercel의 `NEON_USAGE_KEY`(이 프로젝트에만 쓸 수 있는 Neon 키)와 `DISCORD_WEBHOOK_URL`이 필요하다.
+
 ## 평소
 
 ```bash

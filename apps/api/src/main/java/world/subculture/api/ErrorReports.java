@@ -6,10 +6,11 @@ import io.sentry.Hint;
 import io.sentry.SentryEvent;
 import io.sentry.SentryOptions;
 import io.sentry.protocol.Request;
+import io.sentry.protocol.SentryTransaction;
 
 /** Sentry로 보내기 직전에 거른다. 오류를 고치는 데 필요 없는, 사람이 적은 값과 요청 헤더를 뺀다. */
 @Component
-public class ErrorReports implements SentryOptions.BeforeSendCallback {
+public class ErrorReports implements SentryOptions.BeforeSendCallback, SentryOptions.BeforeSendTransactionCallback {
 
 	@Override
 	public SentryEvent execute(SentryEvent event, Hint hint) {
@@ -17,14 +18,25 @@ public class ErrorReports implements SentryOptions.BeforeSendCallback {
 		if (event.getLogger() != null && event.getLogger().startsWith("org.apache.catalina")) {
 			return null;
 		}
-		Request request = event.getRequest();
-		if (request != null) {
-			Request slim = new Request();
-			slim.setUrl(request.getUrl());
-			slim.setMethod(request.getMethod());
-			event.setRequest(slim);
-		}
+		event.setRequest(slim(event.getRequest()));
 		event.setUser(null);
 		return event;
+	}
+
+	@Override
+	public SentryTransaction execute(SentryTransaction transaction, Hint hint) {
+		transaction.setRequest(slim(transaction.getRequest()));
+		transaction.setUser(null);
+		return transaction;
+	}
+
+	private static Request slim(Request request) {
+		if (request == null) {
+			return null;
+		}
+		Request slim = new Request();
+		slim.setUrl(request.getUrl());
+		slim.setMethod(request.getMethod());
+		return slim;
 	}
 }
