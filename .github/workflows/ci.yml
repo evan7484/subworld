@@ -99,4 +99,9 @@ jobs:
         run: |
           url="$(gcloud run services describe subworld-api --project "$PROJECT" --region "$REGION" --format 'value(status.url)')"
           curl -fsS -m 60 --retry 10 --retry-delay 3 --retry-all-errors "$url/actuator/health"
-          curl -fsS -m 60 -o /dev/null "$url/api/products?size=1"
+          # 읽기 API도 웹 서버만 부를 수 있다. 토큰은 서비스에 적힌 것을 쓰고 기록에는 가린다.
+          token="$(gcloud run services describe subworld-api --project "$PROJECT" --region "$REGION" --format json \
+            | jq -r '.spec.template.spec.containers[0].env[] | select(.name == "INTERNAL_API_TOKEN") | .value')"
+          echo "::add-mask::$token"
+          curl -fsS -m 60 -o /dev/null -H @- "$url/api/products?size=1" <<< "X-Internal-Token: $token"
+          test "$(curl -s -m 60 -o /dev/null -w '%{http_code}' "$url/api/products?size=1")" = 401

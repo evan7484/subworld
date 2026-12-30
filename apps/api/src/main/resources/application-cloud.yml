@@ -20,3 +20,13 @@ crawler:
   cron: "-"
   run-on-startup: false
   admin-token: ""
+
+# 웹 서버만 부르게 한다 (ApiLock).
+internal:
+  lock-all: true
+
+# 상태 확인은 누구나 부를 수 있으므로 DB를 깨우지 않는다.
+management:
+  health:
+    db:
+      enabled: false
