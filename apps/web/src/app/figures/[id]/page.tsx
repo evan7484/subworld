@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: PageProps<"/figures/[id]">): 
   if (!detail) return {};
   const { name, work } = detail.figure;
   return {
-    title: `${name} 피규어 가격 비교`,
-    description: `${work ? `${work.title} ` : ""}${name} 피규어를 파는 쇼핑몰의 가격을 비교합니다.`,
+    title: `${name} 피규어 최저가 비교`,
+    description: `${work ? `${work.title} ` : ""}${name} 피규어를 파는 쇼핑몰의 가격과 최저가를 비교합니다.`,
     alternates: { canonical: `/figures/${id}` },
   };
 }

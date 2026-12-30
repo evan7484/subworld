@@ -20,8 +20,8 @@ export async function generateMetadata({ params }: PageProps<"/works/[id]">): Pr
   const work = Number.isInteger(id) && id > 0 ? await fetchWork(id) : null;
   if (!work) return {};
   return {
-    title: `${work.title} 피규어·굿즈`,
-    description: `${work.title}의 피규어, 굿즈, 음반 ${formatCount(work.productCount)}개를 쇼핑몰별 가격과 발매 일정으로 모아 봅니다.`,
+    title: `${work.title} 피규어·굿즈 모음`,
+    description: `${work.title}의 피규어, 굿즈, 음반 ${formatCount(work.productCount)}개를 모아 쇼핑몰별 가격과 발매 일정을 봅니다.`,
     alternates: { canonical: `/works/${id}` },
   };
 }

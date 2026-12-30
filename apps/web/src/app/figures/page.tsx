@@ -13,8 +13,8 @@ import { figureRecordItem } from "@/lib/record-items";
 import { SORTS, sortFrom, type FigureItem } from "@/lib/types";
 
 export const metadata: Metadata = {
-  title: "피규어 도감",
-  description: "같은 피규어를 파는 쇼핑몰의 가격을 한눈에 비교하고, 가진 것과 찜한 것을 기록하세요.",
+  title: "피규어 최저가 비교·도감",
+  description: "같은 피규어를 파는 국내 쇼핑몰의 가격을 모아 최저가를 비교하고, 가진 것과 찜한 것을 기록합니다.",
   alternates: { canonical: "/figures" },
 };
 

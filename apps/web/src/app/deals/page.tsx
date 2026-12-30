@@ -6,7 +6,7 @@ import { first, pageFrom } from "@/lib/format";
 import { sortFrom } from "@/lib/types";
 
 export const metadata: Metadata = {
-  title: "가격 내린 상품",
+  title: "가격 내린 피규어·애니 굿즈",
   description: "최근 30일 안에 값이 내린 피규어와 애니 굿즈를 쇼핑몰별로 모았습니다.",
   alternates: { canonical: "/deals" },
 };
