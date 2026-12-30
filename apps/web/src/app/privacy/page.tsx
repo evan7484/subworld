@@ -109,7 +109,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           오류를 고치고 느린 화면을 찾기 위해 Sentry(Functional Software, Inc., 미국)에 오류 내용, 화면이 뜨는 데 걸린 시간,
-          화면 주소, 브라우저 종류를 보낼 수 있습니다.
+          화면 주소, 브라우저 종류를 보낼 수 있습니다. IP 주소로 어림한 대략의 지역(시·구)이 함께 남습니다.
           쿠키, 검색어, 계정 정보는 보내지 않으며 90일 안에 지워집니다.
         </p>
         <AnalyticsToggle />

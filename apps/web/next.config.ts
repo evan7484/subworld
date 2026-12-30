@@ -1,4 +1,5 @@
 import path from "node:path";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -16,4 +17,14 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// 압축된 코드의 오류 위치를 원래 파일과 줄로 보여 주도록 소스맵을 Sentry에 올린다. 브라우저용 소스맵은 올린 뒤 지운다.
+// 토큰은 Vercel에만 있어 로컬과 CI의 빌드는 그대로다.
+export default process.env.SENTRY_AUTH_TOKEN
+  ? withSentryConfig(nextConfig, {
+      org: "subworld",
+      project: "subworld-web",
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      sourcemaps: { delete: true },
+      telemetry: false,
+    })
+  : nextConfig;
